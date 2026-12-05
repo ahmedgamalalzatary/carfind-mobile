@@ -8,9 +8,9 @@ import withReleaseSigning from './plugins/with-release-signing.ts';
 // environment variables set by CI (.github/workflows) or a local .env; nothing secret lives here.
 
 /**
- * The app's identity, in one place. The store name, icon and ids are still open (contract 18):
- * `id` is a placeholder, and the store workflows (AAB, iOS) refuse to build while it is. The id
- * becomes the Android package and the iOS bundle id, and can never change once on a store.
+ * The app's identity, in one place. The id (owner's choice, 2026-12-05) is the Android package and
+ * the iOS bundle id, and can never change once on a store. The store name and icon are still open
+ * (contract 18).
  */
 const IDENTITY = {
   /** Internal name (Xcode project and scheme); people never see it. */
@@ -19,7 +19,7 @@ const IDENTITY = {
   displayName: 'CarFind',
   slug: 'carfind',
   scheme: 'carfind',
-  id: 'com.placeholder.carfind',
+  id: 'com.bittech.carfind',
 };
 
 /**
