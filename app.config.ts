@@ -62,6 +62,13 @@ const serverUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
 // Read like src/config/env.ts does: spaces trimmed, scheme in any case.
 const allowsCleartext = serverUrl.trim().toLowerCase().startsWith('http://');
 
+/**
+ * Google Maps (contract 9, owner's choice: Google on both platforms). The key comes from the build's
+ * environment (a CI secret or a local .env), never the repo. Without it Android shows an empty map and
+ * iOS falls back to Apple Maps (Google's iOS SDK is only built in with a key).
+ */
+const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim() || undefined;
+
 export default ({ config }: ConfigContext): ExpoConfig =>
   withReleaseSigning({
     ...config,
@@ -133,8 +140,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         },
       ],
       'expo-sharing',
+      ['react-native-maps', { androidGoogleMapsApiKey: googleMapsKey, iosGoogleMapsApiKey: googleMapsKey }],
     ],
     experiments: { typedRoutes: false },
     // Expo Go reads these two to switch the layout to right-to-left (builds use the plugin above).
-    extra: { supportsRTL: true, forcesRTL: true },
+    extra: { supportsRTL: true, forcesRTL: true, googleMapsOnIos: Boolean(googleMapsKey) },
   });

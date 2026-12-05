@@ -56,6 +56,25 @@ jest.mock('expo-audio', () => {
   };
 });
 
+// Maps: a plain view for the map (its camera methods reachable as mockMapMethods) and a pressable
+// marker named by its accessibility label.
+jest.mock('react-native-maps', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const mockMapMethods = {
+    animateToRegion: jest.fn(),
+    animateCamera: jest.fn(),
+    getCamera: jest.fn(async () => ({ zoom: 12, center: { latitude: 0, longitude: 0 }, heading: 0, pitch: 0 })),
+  };
+  const MapView = React.forwardRef(function MockMapView(props: { children?: React.ReactNode }, ref) {
+    React.useImperativeHandle(ref, () => mockMapMethods);
+    return React.createElement(View, { testID: 'map' }, props.children);
+  });
+  const Marker = (props: { accessibilityLabel?: string; onPress?: () => void }) =>
+    React.createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: props.accessibilityLabel, onPress: props.onPress });
+  return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google', mockMapMethods };
+});
+
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 
 jest.mock('@react-native-community/netinfo', () => jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'));

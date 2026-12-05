@@ -8,6 +8,7 @@ import { AppText, Card } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
+import { MapsScreen } from '@/features/maps/MapsScreen';
 import { RecordingPanel } from '@/features/recording/RecordingPanel';
 import { JobsHistory } from '@/features/sorting/JobsHistory';
 import { LatestJobCard } from '@/features/sorting/LatestJobCard';
@@ -130,7 +131,7 @@ export const CheckArea = () => (
   </PermissionGate>
 );
 
-export const MapsArea = () => <ComingSoon title="الخرائط" phase={10} about="أماكن اللوحات المطابقة على الخريطة." />;
+export const MapsArea = MapsScreen;
 
 export const TeamArea = () => (
   <ComingSoon title="الفريق" phase={12} about="أعضاء مجموعتك وصلاحياتهم وأجهزتهم واللوحات المطابقة." />

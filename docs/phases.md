@@ -165,6 +165,13 @@ Contract: 9.
 - Markers with clusters, my location, zoom, fit all; car card (copy, open in maps/navigation).
 - Results list with search, "on map / without coordinates", nearest-by-road sorting with fallback.
 - Decide the map provider and routing service at the start of the phase (ask the owner).
+- Built 2026-12-05, screen-tested; not yet seen on a phone. Owner's choice: Google Maps on both platforms
+  (react-native-maps). The key comes from the build environment `GOOGLE_MAPS_API_KEY` (GitHub secret of the same name in
+  the APK, AAB and IPA workflows), never the repo; without it Android shows an empty map and iOS falls back to Apple
+  Maps. Routing (owner left it to me): the OSRM public server, free and keyless, one table request per 50 cars, with
+  the straight-line estimate (×1.3 at ~35 km/h, marked "تقريباً") when it fails; only coordinates are sent. Markers group
+  cars at the same spot (about a metre). "My pins" are the latest results whose recorder is the signed-in user's name.
+  The map file's sheet list reuses the referral inspect route (the maps API has none).
 
 ## Phase 11: Lease certificates
 Contract: 10.
@@ -219,5 +226,5 @@ Contract: 0, 18.
 ## Before the phases that need them, ask the owner
 - Phase 0 (answered 2026-12-05): builds through GitHub Actions in a public repo, like realestate and tawsela.
 - Phase 5: a test session on the live AI pod .
-- Phase 10: map tiles and routing provider (free vs paid, API keys).
+- Phase 10 (answered 2026-12-05): Google Maps on both platforms; routing left to me (OSRM public server).
 - Phase 15: app name, package/bundle ids, icon, store texts, production domain, crash reporting.
