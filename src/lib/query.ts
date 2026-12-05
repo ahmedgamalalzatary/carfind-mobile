@@ -1,5 +1,6 @@
 // Server data cache (TanStack Query) with defaults that fit the backend.
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager } from '@tanstack/react-query';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 
@@ -20,4 +21,16 @@ export function createQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   });
+}
+
+/**
+ * Tells TanStack Query when the app comes back to the foreground, so queries that ask for it
+ * (permissions, contract 2) are read again. Returns the cleanup.
+ */
+export function connectAppFocus(): () => void {
+  focusManager.setEventListener((setFocused) => {
+    const subscription = AppState.addEventListener('change', (state: AppStateStatus) => setFocused(state === 'active'));
+    return () => subscription.remove();
+  });
+  return () => focusManager.setEventListener(() => undefined);
 }

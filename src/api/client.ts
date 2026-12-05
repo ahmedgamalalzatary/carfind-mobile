@@ -4,7 +4,8 @@
 // - Every failure is thrown as an ApiError with an Arabic message (see errors.ts).
 // - Timeouts and caller cancels (AbortSignal) on every request.
 // - On a 401 it asks `refreshSession` for new tokens once and repeats the request; requests that
-//   fail together share one refresh. If the refresh fails, `onUnauthorized` signs the user out.
+//   fail together share one refresh. If the server refuses the refresh, `onUnauthorized` signs the
+//   user out; if the refresh got no answer (offline), the session is kept.
 // - File uploads and downloads go through `transfers` (native, with progress), so big files never
 //   pass through JavaScript memory.
 import { ApiError, MESSAGES, errorFromResponse, toApiError } from './errors';
@@ -70,7 +71,10 @@ export type ApiClientOptions = {
   /** `<origin>/api` */
   baseUrl: string;
   getAccessToken: () => string | null | undefined;
-  /** Gets new tokens; resolves true when the request may be repeated. */
+  /**
+   * Gets new tokens: resolves true when the request may be repeated, false when the session is over.
+   * Throws when it got no answer (offline, timeout, 5xx); the session is then kept.
+   */
   refreshSession?: () => Promise<boolean>;
   /** Called once a session is over for good (refresh failed or impossible). */
   onUnauthorized?: () => void;
@@ -135,11 +139,9 @@ export function createApiClient(options: ApiClientOptions) {
   /** One refresh at a time: everyone who hits a 401 meanwhile waits for the same one. */
   function sharedRefresh(): Promise<boolean> {
     if (!refreshSession) return Promise.resolve(false);
-    refreshing ??= refreshSession()
-      .catch(() => false)
-      .finally(() => {
-        refreshing = null;
-      });
+    refreshing ??= refreshSession().finally(() => {
+      refreshing = null;
+    });
     return refreshing;
   }
 
@@ -154,7 +156,14 @@ export function createApiClient(options: ApiClientOptions) {
       return await send();
     } catch (error) {
       if (!(auth && error instanceof ApiError && error.status === 401)) throw error;
-      if (await sharedRefresh()) {
+      let refreshed: boolean;
+      try {
+        refreshed = await sharedRefresh();
+      } catch (refreshError) {
+        // No answer about the session (offline, timeout, 5xx): keep it, and report why.
+        throw toApiError(refreshError);
+      }
+      if (refreshed) {
         try {
           return await send();
         } catch (retryError) {

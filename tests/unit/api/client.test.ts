@@ -127,6 +127,17 @@ describe('expired session', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the session when the refresh itself cannot reach the server', async () => {
+    meEndpoint();
+    const onUnauthorized = jest.fn();
+    const refreshSession = async () => {
+      throw new TypeError('Network request failed');
+    };
+    const client = makeClient({ getAccessToken: () => 'old', refreshSession, onUnauthorized });
+    await expect(client.get('/me')).rejects.toMatchObject({ kind: 'network', message: MESSAGES.offline });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it('never refreshes for a request sent without the token', async () => {
     mockFetch().mockResolvedValue(fail(401, 'Unauthorized'));
     const refresh = jest.fn(async () => true);

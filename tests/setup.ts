@@ -14,3 +14,25 @@ beforeEach(() => {
     throw new Error(`Unexpected request to ${url}: fake it with tests/utils/api.ts`);
   }) as unknown as typeof fetch;
 });
+
+// Secure storage (tokens, the iOS device id): an in-memory keychain, emptied before each test.
+const mockSecureItems = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'AFTER_FIRST_UNLOCK',
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY',
+  getItemAsync: jest.fn(async (key: string) => mockSecureItems.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => {
+    mockSecureItems.set(key, value);
+  }),
+  deleteItemAsync: jest.fn(async (key: string) => {
+    mockSecureItems.delete(key);
+  }),
+}));
+beforeEach(() => mockSecureItems.clear());
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+jest.mock('expo-application', () => ({
+  getAndroidId: jest.fn(() => 'a1b2c3d4e5f60718'),
+  getIosIdForVendorAsync: jest.fn(async () => null),
+}));
+jest.mock('expo-device', () => ({ deviceName: 'هاتف أحمد', modelName: 'Pixel 9', manufacturer: 'Google' }));

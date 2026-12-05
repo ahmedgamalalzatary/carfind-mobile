@@ -1,18 +1,26 @@
-// The app's API client. Phase 1 plugs in the session: the access token, the refresh call and the
-// sign-out on a dead session; until then requests go out without a token.
+// The app's API client, tied to the session: it sends the access token, refreshes it on a 401
+// (features/auth/refresh.ts) and signs the user out when the session is over.
 import { serverConfig } from '@/config/env';
+import { refreshSession } from '@/features/auth/refresh';
+import { useSession } from '@/stores/session';
 
 import { createApiClient, type ApiClient } from './client';
+import { MESSAGES } from './errors';
 import { nativeTransfers } from './transfers';
 
 let client: ApiClient | null = null;
 
 export function api(): ApiClient {
-  client ??= createApiClient({
-    baseUrl: serverConfig().apiBaseUrl,
-    getAccessToken: () => null,
-    transfers: nativeTransfers,
-  });
+  if (!client) {
+    const created = createApiClient({
+      baseUrl: serverConfig().apiBaseUrl,
+      getAccessToken: () => useSession.getState().session?.accessToken,
+      refreshSession: () => refreshSession(created),
+      onUnauthorized: () => void useSession.getState().signOut(MESSAGES.sessionExpired),
+      transfers: nativeTransfers,
+    });
+    client = created;
+  }
   return client;
 }
 

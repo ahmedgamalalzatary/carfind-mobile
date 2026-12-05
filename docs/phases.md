@@ -38,6 +38,9 @@ Contract: 2, 3.
 - Device-bound help dialog with "copy message for the admin"; disabled account / group messages.
 - Logout (confirm); change password.
 - Load permissions and my group; role-based routing to the three homes (empty placeholders for now).
+- Done, following the backend where the contract differs: a new password needs **8** characters (backend
+  `ChangePasswordDTO`), not 6; the backend never refuses a login for a disabled group, so there is no
+  disabled-group message yet; removing the push token at logout waits for push (phase 14).
 
 ## Phase 2: App shell and shared field tools
 Contract: 2, 4, 16.

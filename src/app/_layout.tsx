@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,7 +8,9 @@ import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
-import { createQueryClient } from '@/lib/query';
+import { SplashView } from '@/features/auth/Brand';
+import { connectAppFocus, createQueryClient } from '@/lib/query';
+import { useSession } from '@/stores/session';
 import { ThemeProvider, useTheme } from '@/theme';
 
 // Arabic only: right-to-left everywhere. Builds force it natively (expo-localization plugin); this
@@ -20,12 +22,30 @@ if (!I18nManager.isRTL) {
 
 void SplashScreen.preventAutoHideAsync();
 
-function ThemedStack() {
+/** Signed-in screens and login are never reachable from the wrong side (contract 3). */
+function Navigation({ queryClient }: { queryClient: QueryClient }) {
   const { colors, scheme } = useTheme();
+  const status = useSession((s) => s.status);
+
+  // A new session never sees the previous user's data.
+  useEffect(() => {
+    if (status === 'signedOut') queryClient.clear();
+  }, [status, queryClient]);
+
+  if (status === 'restoring') return <SplashView />;
+
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }
@@ -33,7 +53,13 @@ function ThemedStack() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Changa: require('../../assets/fonts/Changa-Regular.ttf') });
   const [queryClient] = useState(createQueryClient);
+  const restore = useSession((s) => s.restore);
   const ready = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    void restore();
+    return connectAppFocus();
+  }, [restore]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -47,7 +73,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <ToastProvider>
             <ConfirmProvider>
-              <ThemedStack />
+              <Navigation queryClient={queryClient} />
             </ConfirmProvider>
           </ToastProvider>
         </ThemeProvider>
