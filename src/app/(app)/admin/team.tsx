@@ -1,3 +1,3 @@
-import { TeamArea } from '@/features/shell/areas';
+import { TeamScreen } from '@/features/team/TeamScreen';
 
-export default TeamArea;
+export default TeamScreen;

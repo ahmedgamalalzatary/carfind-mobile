@@ -16,6 +16,8 @@ export type ButtonProps = {
   loading?: boolean;
   fullWidth?: boolean;
   accessibilityHint?: string;
+  /** When the visible label is not enough on its own (e.g. one button per row). */
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -28,6 +30,7 @@ export function Button({
   loading = false,
   fullWidth = false,
   accessibilityHint,
+  accessibilityLabel,
   style,
 }: ButtonProps) {
   const { colors, radius, spacing, touchTarget } = useTheme();
@@ -44,7 +47,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}

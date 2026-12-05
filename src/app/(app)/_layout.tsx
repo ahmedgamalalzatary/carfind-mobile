@@ -6,6 +6,7 @@ import { ExportProvider } from '@/features/files/ExportSheet';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { ConnectionWatcher } from '@/features/network/network';
 import { UploadResults } from '@/features/recording/UploadResults';
+import { LocationResponder } from '@/features/team/LocationResponder';
 import { DrawerProvider } from '@/features/shell/Drawer';
 import { ShellHeader } from '@/features/shell/ShellHeader';
 import { useSession } from '@/stores/session';
@@ -40,6 +41,7 @@ export default function SignedInLayout() {
         <ExportProvider>
           <ConnectionWatcher />
           <UploadResults />
+          <LocationResponder />
           <Stack
             screenOptions={{
               headerShown: false,

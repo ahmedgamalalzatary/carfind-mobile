@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { BatchesTab } from './BatchesTab';
 import { CertificatesTab } from './CertificatesTab';
 import { DriveTab } from './DriveTab';
-import { Choices } from './parts';
+import { Choices } from '@/components/ui/Choices';
 import { canManageDrive } from './rules';
 
 type Tab = 'certificates' | 'batches' | 'drive';

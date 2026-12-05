@@ -17,7 +17,7 @@ import { useSortingStore } from '@/features/sorting/store';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { Choices } from './parts';
+import { Choices } from '@/components/ui/Choices';
 import { batchProgress, PAGE_SIZE, type CertificateBatch } from './rules';
 
 export function BatchesTab() {

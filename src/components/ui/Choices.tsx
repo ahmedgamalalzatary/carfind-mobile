@@ -1,8 +1,8 @@
-// Small pieces the certificate screens share: a row of tabs or radio choices, a label/value line,
+// Small shared pieces: a row of tabs or radio choices, a label/value line,
 // and a switch with its label.
 import { Pressable, Switch, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText } from './AppText';
 import { useTheme } from '@/theme';
 
 export function Choices<T extends string | number>({

@@ -195,6 +195,13 @@ Contract: 11.
 - Member locations: request snapshot (cooldown), map + unavailable list; and on every phone the quiet
   `/hubs/member-location` responder (`LocationRequested` → `ReportLocation` / `ReportUnavailable`).
 - Admin & group overview.
+- Built 2026-12-05, screen-tested; not yet seen on a phone. Only phones signed in as User keep the member-location hub
+  connected (the server asks the active members of the admin's group, never the admin); a phone answers only when
+  location permission is already granted and location is on (no prompt), with a fresh fix within 6 s or the last known
+  one (up to 2 minutes old), else "unavailable". It reconnects 30 s after a drop. Matched-plate search runs on the
+  server, which searches plate, member and recorder (not the vehicle); the source tabs and their counts cover the page
+  shown. The cooldown's seconds come from the server's 429 message. The member's data-file list is the group's data
+  files; with none selected the member cannot sort.
 
 ## Phase 13: Super admin
 Contract: 13.

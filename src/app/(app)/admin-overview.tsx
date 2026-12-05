@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { AdminOverviewScreen } from '@/features/team/AdminOverviewScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="admin-overview" />;
-}
+export default AdminOverviewScreen;

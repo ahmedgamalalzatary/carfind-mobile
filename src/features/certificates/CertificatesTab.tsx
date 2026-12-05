@@ -9,7 +9,7 @@ import { formatDateTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { CertificateSheet } from './CertificateSheets';
-import { Choices, LabeledSwitch } from './parts';
+import { Choices, LabeledSwitch } from '@/components/ui/Choices';
 import { useCertificates } from './queries';
 import { CERTIFICATE_FILTERS, CERTIFICATE_STATUS, certificateTitle, PAGE_SIZE, vehicleLine, type CertificateFilter, type CertificateItem } from './rules';
 

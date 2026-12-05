@@ -12,7 +12,7 @@ import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { driveCheck, rebuildIndex, retryFailed, systemStatus, triggerSync } from './api';
-import { LabeledSwitch } from './parts';
+import { LabeledSwitch } from '@/components/ui/Choices';
 import { certificateKeys, refreshCertificates, useSyncStatus, useSystemStatus } from './queries';
 import { BASELINE_PHASE, CERTIFICATE_STATUS, DRIVE_STATE, type CertificateStatus, type DriveCheck, type SystemStatus } from './rules';
 

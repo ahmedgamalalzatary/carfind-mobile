@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { MemberLocationsScreen } from '@/features/team/MemberLocationsScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="member-locations" />;
-}
+export default MemberLocationsScreen;

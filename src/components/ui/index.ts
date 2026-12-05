@@ -12,3 +12,4 @@ export { Banner, type BannerProps } from './Banner';
 export { PaginationBar, ThemedRefreshControl, type PaginationBarProps } from './PaginationBar';
 export { SearchBox, type SearchBoxProps } from './SearchBox';
 export { Badge, type BadgeTone } from './Badge';
+export { Choices, Field, LabeledSwitch } from './Choices';

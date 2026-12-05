@@ -13,7 +13,7 @@ import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
 import { retryCertificate, updateCertificate } from './api';
-import { Field } from './parts';
+import { Field } from '@/components/ui/Choices';
 import { certificateKeys, refreshCertificates, useCertificate } from './queries';
 import { canManageDrive, CERTIFICATE_STATUS, certificateTitle, editFormFrom, editPayload, editProblem, type CertificateDetail, type EditForm } from './rules';
 

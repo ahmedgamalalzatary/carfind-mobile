@@ -133,10 +133,6 @@ export const CheckArea = () => (
 
 export const MapsArea = MapsScreen;
 
-export const TeamArea = () => (
-  <ComingSoon title="الفريق" phase={12} about="أعضاء مجموعتك وصلاحياتهم وأجهزتهم واللوحات المطابقة." />
-);
-
 export const GroupsArea = () => <ComingSoon title="المجموعات" phase={13} about="إنشاء المجموعات وتعيين مشرفيها وحدود البيانات." />;
 export const AdminsArea = () => <ComingSoon title="المشرفون" phase={13} about="حسابات المشرفين واشتراكاتهم وميزاتهم." />;
 export const UsersArea = () => <ComingSoon title="المستخدمون" phase={13} about="حسابات الباحثين الميدانيين وصلاحياتهم ومجموعاتهم." />;
@@ -145,9 +141,6 @@ export const PAGES = {
   guidelines: { title: 'الإرشادات', phase: 14, about: 'شرح خطوة بخطوة لكل ميزة في التطبيق.' },
   settings: { title: 'الإعدادات', phase: 14, about: 'المظهر، تجربة التنبيهات، الإشعارات وحالة الـ GPS.' },
   account: { title: 'النظام والحساب', phase: 13, about: 'أرقام النظام وحسابك.' },
-  'member-locations': { title: 'مواقع الأعضاء', phase: 12, about: 'اطلب مواقع أعضاء فريقك في لحظة واحدة وشاهدها على الخريطة.' },
-  'matched-plates': { title: 'اللوحات المطابقة للمجموعة', phase: 12, about: 'كل لوحة مطلوبة وجدها فريقك، مع مكانها ووقتها.' },
-  'admin-overview': { title: 'المشرف والمجموعة', phase: 12, about: 'بياناتك ومجموعتك وعدد الأعضاء وحدود صلاحياتك.' },
 } as const;
 
 export type PageKey = keyof typeof PAGES;
