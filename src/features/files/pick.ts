@@ -10,6 +10,8 @@ const SPREADSHEET_TYPES = [
   'application/vnd.ms-excel',
   'application/vnd.ms-excel.sheet.macroEnabled.12',
   'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
+  'application/vnd.ms-excel.template.macroEnabled.12',
   'text/csv',
   'text/comma-separated-values',
   // Some phones label Excel files loosely; the extension is checked after picking.
@@ -37,10 +39,12 @@ export async function stageForUpload(file: PickedFile, name: string): Promise<st
   return target.uri;
 }
 
-/** An empty folder for one download; the server names the file inside. Ends with "/". */
-export function downloadFolder(): string {
-  const uri = freshFolder('downloads').uri;
-  return uri.endsWith('/') ? uri : `${uri}/`;
+/**
+ * Where one download is written, under the given name. An explicit file, not a folder: on Android a
+ * folder download is named after the URL's last segment ("download", "export"), with no extension.
+ */
+export function downloadTarget(name: string): string {
+  return new File(freshFolder('downloads'), name).uri;
 }
 
 /** The file name at the end of a local URI. */

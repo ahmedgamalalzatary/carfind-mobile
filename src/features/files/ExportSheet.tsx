@@ -8,12 +8,13 @@ import { AppText, Button, Sheet, useToast } from '@/components/ui';
 import { MIME, saveToDevice, shareFile } from '@/lib/files';
 import { useTheme } from '@/theme';
 
-import { downloadFolder, fileNameOf } from './pick';
+import { downloadTarget, fileNameOf } from './pick';
 
-/** Downloads into the given folder and returns the local file's URI. */
-export type Download = (folder: string, signal: AbortSignal) => Promise<string>;
+/** Downloads to the given local file and returns its URI. */
+export type Download = (target: string, signal: AbortSignal) => Promise<string>;
 
-type ExportApi = (title: string, download: Download, mimeType?: string) => void;
+/** `fileName` is the name the user sees when saving or sharing. */
+type ExportApi = (title: string, fileName: string, download: Download, mimeType?: string) => void;
 
 const ExportContext = createContext<ExportApi | null>(null);
 
@@ -29,10 +30,10 @@ export function ExportProvider({ children }: { children: ReactNode }) {
   const controller = useRef<AbortController | null>(null);
 
   const start = useCallback<ExportApi>(
-    (title, download, mimeType = MIME.xlsx) => {
+    (title, fileName, download, mimeType = MIME.xlsx) => {
       controller.current = new AbortController();
       setState({ step: 'downloading', title });
-      download(downloadFolder(), controller.current.signal).then(
+      download(downloadTarget(fileName), controller.current.signal).then(
         (uri) => setState({ step: 'ready', title, uri, mimeType }),
         (error: unknown) => {
           setState({ step: 'idle' });
@@ -54,13 +55,18 @@ export function ExportProvider({ children }: { children: ReactNode }) {
     const result = await saveToDevice(state.uri, fileNameOf(state.uri), state.mimeType).catch(() => 'failed' as const);
     if (result === 'saved') toast.show('تم حفظ الملف.', 'success');
     else if (result === 'failed') toast.show('تعذّر حفظ الملف. جرّب المشاركة.', 'error');
-    if (result !== 'cancelled') setState({ step: 'idle' });
+    // Stays open after a cancel or failure, so the file is not downloaded again.
+    if (result === 'saved' || result === 'shared') setState({ step: 'idle' });
   };
 
   const share = async () => {
     if (state.step !== 'ready') return;
-    await shareFile(state.uri, state.mimeType).catch(() => toast.show('تعذّرت مشاركة الملف.', 'error'));
-    setState({ step: 'idle' });
+    try {
+      await shareFile(state.uri, state.mimeType);
+      setState({ step: 'idle' });
+    } catch {
+      toast.show('تعذّرت مشاركة الملف. جرّب الحفظ على الهاتف.', 'error');
+    }
   };
 
   return (

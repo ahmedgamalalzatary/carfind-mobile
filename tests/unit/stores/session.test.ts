@@ -48,12 +48,61 @@ describe('session store', () => {
 
   it('replaces the tokens after a refresh, but not once signed out', async () => {
     await useSession.getState().signIn(makeSession());
-    await useSession.getState().replaceTokens(makeSession({ accessToken: 'access-2' }));
+    await useSession.getState().replaceTokens('refresh-0', makeSession({ accessToken: 'access-2', refreshToken: 'refresh-2' }));
     expect(useSession.getState().session?.accessToken).toBe('access-2');
 
     await useSession.getState().signOut();
-    await useSession.getState().replaceTokens(makeSession({ accessToken: 'access-3' }));
+    await useSession.getState().replaceTokens('refresh-2', makeSession({ accessToken: 'access-3' }));
     expect(useSession.getState().session).toBeNull();
     expect(await SecureStore.getItemAsync('session')).toBeNull();
+  });
+
+  it("never lets a late refresh for user A replace user B's session", async () => {
+    await useSession.getState().signIn(makeSession({ refreshToken: 'refresh-A' }));
+    await useSession.getState().signOut();
+    await useSession.getState().signIn(makeSession({ refreshToken: 'refresh-B', accessToken: 'access-B' }));
+
+    await useSession.getState().replaceTokens('refresh-A', makeSession({ refreshToken: 'refresh-A2', accessToken: 'access-A2' }));
+    expect(useSession.getState().session?.accessToken).toBe('access-B');
+    expect(JSON.parse((await SecureStore.getItemAsync('session'))!).accessToken).toBe('access-B');
+  });
+
+  it("never lets a late refusal for user A sign user B out", async () => {
+    await useSession.getState().signIn(makeSession({ refreshToken: 'refresh-B' }));
+    await useSession.getState().endSessionIfCurrent('refresh-A', 'انتهت الجلسة');
+    expect(useSession.getState().status).toBe('signedIn');
+    await useSession.getState().endSessionIfCurrent('refresh-B', 'انتهت الجلسة');
+    expect(useSession.getState()).toMatchObject({ status: 'signedOut', notice: 'انتهت الجلسة' });
+  });
+
+  it('never brings back a session whose save finished after the sign-out', async () => {
+    // The first save is slow: it starts, the user signs out, and only then does it land.
+    const realSave = jest.mocked(SecureStore.setItemAsync).getMockImplementation()!;
+    let releaseSave: () => void = () => undefined;
+    let saveStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => (saveStarted = resolve));
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(
+      (key, value, options) =>
+        new Promise<void>((resolve) => {
+          releaseSave = () => void realSave(key, value, options).then(resolve);
+          saveStarted();
+        }),
+    );
+    const signingIn = useSession.getState().signIn(makeSession());
+    await started;
+    const signingOut = useSession.getState().signOut();
+    releaseSave();
+    await Promise.all([signingIn, signingOut]);
+
+    resetSession();
+    await useSession.getState().restore();
+    expect(useSession.getState().status).toBe('signedOut');
+  });
+
+  it('throws away a saved session missing a field the app needs', async () => {
+    const { user, ...rest } = makeSession();
+    await SecureStore.setItemAsync('session', JSON.stringify({ ...rest, user: { id: user.id, role: user.role } }));
+    await useSession.getState().restore();
+    expect(useSession.getState().status).toBe('signedOut');
   });
 });

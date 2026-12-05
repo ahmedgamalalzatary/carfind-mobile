@@ -123,6 +123,12 @@ export function checkFileProblem(file: { name: string; size: number | null | und
   return null;
 }
 
+/** A file name without its extension: "حي الملز.xlsx" → "حي الملز". */
+export function baseName(name: string): string {
+  const extension = extensionOf(name);
+  return extension ? name.slice(0, -extension.length) : name;
+}
+
 /** A new name for a file, keeping its extension (the server reads the type from it). */
 export function withName(original: string, wanted: string): string {
   const extension = extensionOf(original);

@@ -17,18 +17,22 @@ const WANTED_MAX_MS = 8_000;
 
 let player: AudioPlayer | null = null;
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
+/** Bumped by every alert and stop; a sound still loading plays only if nothing happened since. */
+let generation = 0;
 
 function wantedPlayer(): AudioPlayer {
   player ??= createAudioPlayer(require('../../assets/audio/wanted-alert.m4a'));
   return player;
 }
 
-async function playWantedSound() {
+async function playWantedSound(mine: number) {
   try {
     await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'duckOthers' });
+    if (mine !== generation) return;
     const sound = wantedPlayer();
     sound.volume = 1;
     await sound.seekTo(0);
+    if (mine !== generation) return;
     sound.play();
   } catch {
     // The vibration still tells the user.
@@ -39,9 +43,10 @@ export const alerts = {
   /** A wanted plate: sound + strong vibration until stop() or a few seconds pass. */
   async wanted(): Promise<void> {
     alerts.stop();
+    const mine = generation;
     Vibration.vibrate([...VIBRATION.strong], true);
     stopTimer = setTimeout(() => alerts.stop(), WANTED_MAX_MS);
-    await playWantedSound();
+    await playWantedSound(mine);
   },
   /** A clean plate from a manual check. */
   clean() {
@@ -56,6 +61,7 @@ export const alerts = {
     Vibration.vibrate(VIBRATION.countdown);
   },
   stop() {
+    generation += 1;
     if (stopTimer) clearTimeout(stopTimer);
     stopTimer = null;
     Vibration.cancel();

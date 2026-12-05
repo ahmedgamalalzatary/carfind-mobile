@@ -16,7 +16,8 @@ export function parseServerUrl(raw: string | undefined | null): ServerConfig {
   const value = (raw ?? '').trim();
   if (!value) throw new Error('EXPO_PUBLIC_API_URL is not set: the app does not know its server');
 
-  const match = /^(https?):\/\/([^/\s]+)(\/.*)?$/i.exec(value);
+  // The host stops at a path, query or fragment; none of those belong in the origin.
+  const match = /^(https?):\/\/([^/?#\s]+)([/?#].*)?$/i.exec(value);
   if (!match) throw new Error(`EXPO_PUBLIC_API_URL must be an http(s) address like https://api.example.com, not "${value}"`);
 
   const origin = `${match[1]!.toLowerCase()}://${match[2]}`;

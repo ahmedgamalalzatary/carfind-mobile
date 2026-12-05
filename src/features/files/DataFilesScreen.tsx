@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { MIME } from '@/lib/files';
+import { exportFileName, MIME } from '@/lib/files';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -29,6 +29,7 @@ import { appendToDataFile, deleteDataFile, downloadDataFile, reorderDataFiles, t
 import { useExport } from './ExportSheet';
 import { fileKeys, useDataFiles, useImportStatus } from './queries';
 import {
+  baseName,
   DATA_FILE_RULES,
   dataFileAccess,
   IMPORT_STATUS_LABELS,
@@ -167,13 +168,18 @@ export function DataFilesScreen() {
             busy={busyId === item.id}
             canMoveUp={reorderable.includes(item) && reorderable.indexOf(item) > 0}
             canMoveDown={reorderable.includes(item) && reorderable.indexOf(item) < reorderable.length - 1}
-            canAppend={!full}
+            canAppend={!full && !waiting}
             position={index + 1}
             onToggle={() => void act(item.id, () => toggleDataFile(api(), item.id))}
             onMove={(direction) => move(item, direction)}
             onAppend={() => setAppendTo(item)}
             onDownload={() =>
-              startExport(`تنزيل «${item.fileName}»`, (folder, signal) => downloadDataFile(api(), item.id, folder, signal), MIME.xlsx)
+              startExport(
+                `تنزيل «${item.fileName}»`,
+                exportFileName(baseName(item.fileName), 'xlsx'),
+                (target, signal) => downloadDataFile(api(), item.id, target, signal),
+                MIME.xlsx,
+              )
             }
             onDelete={() => remove(item)}
           />

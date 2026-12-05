@@ -11,7 +11,7 @@ import { renderSignedIn } from '../../../utils/render';
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),
   stageForUpload: jest.fn(async (_file: unknown, name: string) => `file:///cache/uploads/${encodeURIComponent(name)}`),
-  downloadFolder: jest.fn(() => 'file:///cache/downloads/1/'),
+  downloadTarget: jest.fn((name: string) => `file:///cache/downloads/1/${name}`),
   fileNameOf: (uri: string) => decodeURIComponent(uri.split('/').at(-1) ?? ''),
 }));
 

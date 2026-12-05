@@ -46,7 +46,8 @@ export function isUsableFix(
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return false;
   if (latitude === 0 && longitude === 0) return false;
   if (now - position.timestamp > maxAgeMs) return false;
-  return accuracy !== null && accuracy <= maxAccuracyM;
+  // iOS reports a negative accuracy for an invalid fix.
+  return accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= maxAccuracyM;
 }
 
 async function ensurePermission(): Promise<void> {

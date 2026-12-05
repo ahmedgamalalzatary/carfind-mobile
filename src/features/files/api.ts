@@ -55,9 +55,9 @@ export const reorderDataFiles = (client: ApiClient, items: { id: string; sortOrd
 
 export const deleteDataFile = (client: ApiClient, id: string) => client.delete<boolean>(`/data-files/${id}`);
 
-/** Downloads into `folder` (ends with "/"); the server names the file. Returns its local URI. */
-export const downloadDataFile = (client: ApiClient, id: string, folder: string, signal?: AbortSignal) =>
-  client.download(`/data-files/${id}/download`, { destination: folder, signal });
+/** Downloads to the local file `target`; returns its URI. */
+export const downloadDataFile = (client: ApiClient, id: string, target: string, signal?: AbortSignal) =>
+  client.download(`/data-files/${id}/download`, { destination: target, signal });
 
 // ---------- check files ----------
 
@@ -87,5 +87,5 @@ export const replaceBankPlates = (client: ApiClient, args: UploadArgs & { bankNa
     signal: args.signal,
   });
 
-export const exportCheckFile = (client: ApiClient, id: string, folder: string, signal?: AbortSignal) =>
-  client.download(`/check-files/${id}/export`, { destination: folder, signal });
+export const exportCheckFile = (client: ApiClient, id: string, target: string, signal?: AbortSignal) =>
+  client.download(`/check-files/${id}/export`, { destination: target, signal });

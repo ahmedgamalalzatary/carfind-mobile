@@ -14,10 +14,15 @@ type SessionState = {
   notice: string | null;
   restore: () => Promise<void>;
   signIn: (session: Session) => Promise<void>;
-  /** New tokens from a refresh; ignored once the user has signed out meanwhile. */
-  replaceTokens: (session: Session) => Promise<void>;
+  /**
+   * New tokens from a refresh that started with `previousRefreshToken`. Ignored when that session is
+   * no longer the current one (signed out, or another user signed in meanwhile).
+   */
+  replaceTokens: (previousRefreshToken: string, session: Session) => Promise<void>;
   /** Ends the session on this phone. The first notice wins when several requests fail together. */
   signOut: (notice?: string) => Promise<void>;
+  /** Signs out only if the session with this refresh token is still the current one. */
+  endSessionIfCurrent: (refreshToken: string, notice?: string) => Promise<void>;
   clearNotice: () => void;
 };
 
@@ -25,6 +30,21 @@ const isExpired = (iso: string) => {
   const time = Date.parse(iso);
   return Number.isFinite(time) && time <= Date.now();
 };
+
+/**
+ * Secure storage always ends up holding what the store holds. Writes run one after another, and each
+ * writes the store's state at that moment, so a slow save can never bring back a signed-out session.
+ */
+let writes: Promise<void> = Promise.resolve();
+function writeCurrent(): Promise<void> {
+  writes = writes
+    .catch(() => undefined)
+    .then(() => {
+      const { status, session } = useSession.getState();
+      return status === 'signedIn' && session ? saveSession(session) : clearSession();
+    });
+  return writes.catch(() => undefined);
+}
 
 export const useSession = create<SessionState>()((set, get) => ({
   status: 'restoring',
@@ -46,20 +66,26 @@ export const useSession = create<SessionState>()((set, get) => ({
   },
 
   signIn: async (session) => {
-    await saveSession(session);
     set({ status: 'signedIn', session, notice: null });
+    await writeCurrent();
   },
 
-  replaceTokens: async (session) => {
-    if (get().status !== 'signedIn') return;
+  replaceTokens: async (previousRefreshToken, session) => {
+    const current = get();
+    if (current.status !== 'signedIn' || current.session?.refreshToken !== previousRefreshToken) return;
     set({ session });
-    await saveSession(session);
+    await writeCurrent();
   },
 
   signOut: async (notice) => {
     const wasSignedOut = get().status === 'signedOut';
     set({ status: 'signedOut', session: null, notice: wasSignedOut ? get().notice : (notice ?? null) });
-    await clearSession().catch(() => undefined);
+    await writeCurrent();
+  },
+
+  endSessionIfCurrent: async (refreshToken, notice) => {
+    if (get().session?.refreshToken !== refreshToken) return;
+    await get().signOut(notice);
   },
 
   clearNotice: () => set({ notice: null }),

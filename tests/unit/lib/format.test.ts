@@ -42,6 +42,12 @@ describe('formatDate', () => {
 });
 
 describe('parseServerDate', () => {
+  it('refuses numbers that are not a date, but keeps epoch 0', () => {
+    expect(parseServerDate(Number.NaN)).toBeNull();
+    expect(parseServerDate(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(parseServerDate(0)?.toISOString()).toBe('1970-01-01T00:00:00.000Z');
+  });
+
   it('reads a date without a zone as UTC', () => {
     expect(parseServerDate('2026-11-12T15:20:00')?.toISOString()).toBe('2026-11-12T15:20:00.000Z');
   });

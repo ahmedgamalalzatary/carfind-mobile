@@ -17,10 +17,13 @@ function parse(raw: string): Session | null {
       !value ||
       !isText(value.accessToken) ||
       !isText(value.refreshToken) ||
+      !isText(value.accessExpiresAt) ||
       !isText(value.refreshExpiresAt) ||
       !user ||
       !isText(user.id) ||
-      !isRole(user.role)
+      typeof user.fullName !== 'string' ||
+      !isRole(user.role) ||
+      !(user.subscriptionExpiresAt === null || typeof user.subscriptionExpiresAt === 'string')
     ) {
       return null;
     }

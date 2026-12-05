@@ -65,6 +65,21 @@ describe('errorFromResponse', () => {
 });
 
 describe('toApiError', () => {
+  it('reads native transfer timeouts (Android: "Unable to upload a file: timeout")', () => {
+    expect(toApiError(new Error('Unable to upload a file: timeout')).kind).toBe('timeout');
+    expect(toApiError(new Error('Unable to download a file: Read timed out')).kind).toBe('timeout');
+  });
+
+  it('keeps the HTTP status of a failed native download', () => {
+    expect(toApiError(new Error('Unable to download a file: HTTP 401'))).toMatchObject({ kind: 'http', status: 401 });
+    expect(toApiError(new Error('Unable to download a file: response has status 404'))).toMatchObject({
+      kind: 'http',
+      status: 404,
+      message: MESSAGES.notFound,
+    });
+    expect(toApiError(new Error('Unable to download a file: server returned HTTP 500'))).toMatchObject({ status: 500 });
+  });
+
   it('keeps an ApiError as it is', () => {
     const error = new ApiError({ kind: 'http', status: 404, message: 'x' });
     expect(toApiError(error)).toBe(error);

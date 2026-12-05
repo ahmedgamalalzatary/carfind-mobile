@@ -83,4 +83,32 @@ describe('LocationGuard', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'إغلاق' }));
     expect(await screen.findByText('بلا موقع')).toBeOnTheScreen();
   });
+
+  it('shares one acquisition between callers asking at the same time', async () => {
+    jest.mocked(getFreshFix).mockClear();
+    jest.mocked(getFreshFix).mockResolvedValue(fix);
+    function Twice() {
+      const getFix = useLocationGuard();
+      const [results, setResults] = useState('');
+      return (
+        <>
+          <Button
+            label="مرتين"
+            onPress={() =>
+              void Promise.all([getFix(), getFix()]).then((both) => setResults(both.map((f) => f?.latitude).join('|')))
+            }
+          />
+          <Text>{results}</Text>
+        </>
+      );
+    }
+    await renderWithProviders(
+      <LocationGuardProvider>
+        <Twice />
+      </LocationGuardProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'مرتين' }));
+    expect(await screen.findByText('24.7|24.7')).toBeOnTheScreen();
+    expect(getFreshFix).toHaveBeenCalledTimes(1);
+  });
 });

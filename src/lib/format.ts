@@ -16,7 +16,10 @@ const pad = (n: number, size = 2) => String(n).padStart(size, '0');
 export function parseServerDate(value: DateInput): Date | null {
   if (value === null || value === undefined || value === '') return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value === 'number') return new Date(value);
+  if (typeof value === 'number') {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
 
   let text = value.trim();
   // .NET sends up to 7 fraction digits; JavaScript reads 3.

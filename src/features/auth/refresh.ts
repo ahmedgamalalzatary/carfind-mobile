@@ -19,14 +19,17 @@ export async function refreshSession(client: ApiClient): Promise<boolean> {
   try {
     const { id } = await deviceIdentity();
     const next = await refreshRequest(client, session.refreshToken, id);
-    await useSession.getState().replaceTokens(next);
-    return useSession.getState().status === 'signedIn';
+    await useSession.getState().replaceTokens(session.refreshToken, next);
+    return useSession.getState().session?.refreshToken === next.refreshToken;
   } catch (error) {
     const apiError = toApiError(error);
     const refused = apiError.kind === 'http' && apiError.status !== null && apiError.status < 500;
     if (!refused) throw apiError;
     const problem = describeAuthError(apiError);
-    await useSession.getState().signOut(problem.kind === 'other' ? MESSAGES.sessionExpired : problem.message);
+    // Only the session this refresh was for: another user may have signed in meanwhile.
+    await useSession
+      .getState()
+      .endSessionIfCurrent(session.refreshToken, problem.kind === 'other' ? MESSAGES.sessionExpired : problem.message);
     return false;
   }
 }

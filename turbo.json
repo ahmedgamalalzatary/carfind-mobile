@@ -6,6 +6,10 @@
     "task:typecheck": { "inputs": ["$TURBO_DEFAULT$"], "outputs": [] },
     "task:lint": { "inputs": ["$TURBO_DEFAULT$"], "outputs": [] },
     "task:test": { "inputs": ["$TURBO_DEFAULT$"], "outputs": ["coverage/**"] },
-    "task:build": { "inputs": ["$TURBO_DEFAULT$", "!tests/**"], "env": ["EXPO_PUBLIC_API_URL"], "outputs": ["dist/**"] }
+    "task:build": {
+      "inputs": ["$TURBO_DEFAULT$", "!tests/**", ".env.local", ".env.production", ".env.production.local"],
+      "env": ["EXPO_PUBLIC_API_URL"],
+      "outputs": ["dist/**"]
+    }
   }
 }

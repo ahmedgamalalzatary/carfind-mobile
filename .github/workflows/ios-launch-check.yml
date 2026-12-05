@@ -38,7 +38,8 @@ jobs:
           xcrun simctl launch "$device" "$APP_ID" | tee results/launch.txt
           sleep 60
           xcrun simctl io "$device" screenshot results/screen.png
-          if xcrun simctl spawn "$device" launchctl list | grep -q "$APP_ID"; then
+          # launchctl lists loaded jobs too; only a numeric PID column means the app is alive.
+          if xcrun simctl spawn "$device" launchctl list | awk -v id="$APP_ID" 'index($3, id) && $1 ~ /^[0-9]+$/ { found = 1 } END { exit !found }'; then
             echo "running" | tee results/state.txt
           else
             echo "NOT RUNNING" | tee results/state.txt

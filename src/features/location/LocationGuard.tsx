@@ -49,7 +49,9 @@ export function LocationGuardProvider({ children }: { children: ReactNode }) {
       setProblem(reason);
     });
 
-  const getFix = useCallback<GetFix>(async () => {
+  const inFlight = useRef<Promise<Fix | null> | null>(null);
+
+  const acquire = useCallback(async (): Promise<Fix | null> => {
     for (;;) {
       controller.current = new AbortController();
       setAccuracy(null);
@@ -71,6 +73,14 @@ export function LocationGuardProvider({ children }: { children: ReactNode }) {
       }
     }
   }, []);
+
+  /** Callers asking at the same time share one acquisition (one progress sheet, one dialog). */
+  const getFix = useCallback<GetFix>(() => {
+    inFlight.current ??= acquire().finally(() => {
+      inFlight.current = null;
+    });
+    return inFlight.current;
+  }, [acquire]);
 
   const reply = (choice: 'act' | 'close') => {
     setProblem(null);

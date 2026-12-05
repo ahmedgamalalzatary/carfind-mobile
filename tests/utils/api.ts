@@ -26,7 +26,7 @@ export const fail = (status: number, message: string, errors: string[] = [messag
 /** A fetch mock that answers by `METHOD /path`; unknown routes answer 404. */
 export function routeFetch(routes: Record<string, (request: { query: URLSearchParams; body: unknown; headers: Headers }) => Response>) {
   return mockFetch().mockImplementation(async (url, init) => {
-    const [path = '', qs] = url.replace(/^.*\/api/, '').split('?');
+    const [path = '', qs] = url.replace(/^https?:\/\/[^/]+\/api(?=\/|\?|$)/, '').split('?');
     const handler = routes[`${init?.method ?? 'GET'} ${path}`];
     if (!handler) return fail(404, 'Resource Not Found');
     return handler({
@@ -42,7 +42,9 @@ export function hangingFetch() {
   return mockFetch().mockImplementation(
     (_url, init) =>
       new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+        const abort = () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+        if (init?.signal?.aborted) abort();
+        else init?.signal?.addEventListener('abort', abort);
       }),
   );
 }
@@ -50,7 +52,7 @@ export function hangingFetch() {
 /** The request a fetch mock received: method, path after /api, query, headers and parsed JSON body. */
 export function requestOf(fetchMock: jest.Mock, call = 0) {
   const [url, init] = fetchMock.mock.calls[call] as [string, RequestInit];
-  const [path, qs] = url.replace(/^.*\/api/, '').split('?');
+  const [path, qs] = url.replace(/^https?:\/\/[^/]+\/api(?=\/|\?|$)/, '').split('?');
   return {
     method: init.method,
     path,

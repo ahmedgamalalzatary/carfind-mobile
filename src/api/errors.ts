@@ -108,15 +108,29 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError({ kind: 'http', status, message, serverMessage, fieldErrors, traceId });
 }
 
+/**
+ * Native file transfers (expo-file-system) fail with text only, e.g. "Unable to download a file:
+ * HTTP 401" (Android) or "...: response has status 401" (iOS). The status is read back so a
+ * download gets the same session refresh and messages as any request.
+ */
+const NATIVE_HTTP_STATUS = /Unable to (?:download|upload) a file:.*?(?:HTTP|status:?)\s*(\d{3})/i;
+/** OkHttp says "timeout" or "Read timed out"; iOS "The request timed out." */
+const NATIVE_TIMEOUT = /\btimed?\s?out\b/i;
+
 /** Turns anything thrown while talking to the server into an ApiError. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   if (isRecord(error) || error instanceof Error) {
     const name = (error as { name?: unknown }).name;
     const code = (error as { code?: unknown }).code;
+    const text = String((error as { message?: unknown }).message ?? '');
     if (name === 'AbortError') return new ApiError({ kind: 'cancelled', message: MESSAGES.cancelled });
-    if (name === 'TimeoutError' || code === 'ETIMEDOUT') return new ApiError({ kind: 'timeout', message: MESSAGES.timeout });
-    if (error instanceof TypeError || /network/i.test(String((error as { message?: unknown }).message))) {
+    const status = NATIVE_HTTP_STATUS.exec(text)?.[1];
+    if (status) return errorFromResponse(Number(status), null);
+    if (name === 'TimeoutError' || code === 'ETIMEDOUT' || NATIVE_TIMEOUT.test(text)) {
+      return new ApiError({ kind: 'timeout', message: MESSAGES.timeout });
+    }
+    if (error instanceof TypeError || /network/i.test(text)) {
       return new ApiError({ kind: 'network', message: MESSAGES.offline });
     }
   }

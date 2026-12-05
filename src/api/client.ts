@@ -150,15 +150,28 @@ export function createApiClient(options: ApiClientOptions) {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
+  /** Waits for the shared refresh, but gives up at once when this caller cancels. */
+  function awaitRefresh(signal: AbortSignal | undefined): Promise<boolean> {
+    const refresh = sharedRefresh();
+    if (!signal) return refresh;
+    const cancelled = () => new ApiError({ kind: 'cancelled', message: MESSAGES.cancelled });
+    if (signal.aborted) return Promise.reject(cancelled());
+    return new Promise<boolean>((resolve, reject) => {
+      const onAbort = () => reject(cancelled());
+      signal.addEventListener('abort', onAbort, { once: true });
+      refresh.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  }
+
   /** Runs `send`, and on a 401 refreshes once and runs it again. */
-  async function withSession<T>(auth: boolean, send: () => Promise<T>): Promise<T> {
+  async function withSession<T>(auth: boolean, send: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     try {
       return await send();
     } catch (error) {
       if (!(auth && error instanceof ApiError && error.status === 401)) throw error;
       let refreshed: boolean;
       try {
-        refreshed = await sharedRefresh();
+        refreshed = await awaitRefresh(signal);
       } catch (refreshError) {
         // No answer about the session (offline, timeout, 5xx): keep it, and report why.
         throw toApiError(refreshError);
@@ -213,7 +226,7 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   function request<T = unknown>(method: string, path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> {
-    return withSession(opts.auth !== false, () => fetchOnce<T>(method, path, body, opts));
+    return withSession(opts.auth !== false, () => fetchOnce<T>(method, path, body, opts), opts.signal);
   }
 
   function requireTransfers(): Transfers {
@@ -227,7 +240,7 @@ export function createApiClient(options: ApiClientOptions) {
     for (const [key, value] of Object.entries(opts.fields ?? {})) {
       if (value !== null && value !== undefined && value !== '') fields[key] = String(value);
     }
-    return withSession(true, async () => {
+    const send = async () => {
       try {
         const result = await native.upload({
           url: `${root}${path}${buildQuery(opts.query)}`,
@@ -246,7 +259,8 @@ export function createApiClient(options: ApiClientOptions) {
         if (apiError.kind === 'timeout') throw new ApiError({ kind: 'timeout', message: MESSAGES.uploadTimeout });
         throw apiError;
       }
-    });
+    };
+    return withSession(true, send, opts.signal);
   }
 
   async function download(path: string, opts: DownloadOptions): Promise<string> {
@@ -261,9 +275,10 @@ export function createApiClient(options: ApiClientOptions) {
           signal: opts.signal,
         });
       } catch (error) {
+        // A failed native download keeps its HTTP status (see toApiError), so a 401 refreshes too.
         throw toApiError(error);
       }
-    });
+    }, opts.signal);
   }
 
   return {

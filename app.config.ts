@@ -41,7 +41,8 @@ function buildNumber(): number {
  * Only then does the build allow cleartext traffic; an https server keeps both platforms strict.
  */
 const serverUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
-const allowsCleartext = serverUrl.startsWith('http://');
+// Read like src/config/env.ts does: spaces trimmed, scheme in any case.
+const allowsCleartext = serverUrl.trim().toLowerCase().startsWith('http://');
 
 export default ({ config }: ConfigContext): ExpoConfig =>
   withReleaseSigning({

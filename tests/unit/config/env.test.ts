@@ -1,6 +1,11 @@
 import { parseServerUrl } from '@/config/env';
 
 describe('parseServerUrl', () => {
+  it('keeps a query string or fragment out of the origin', () => {
+    expect(parseServerUrl('https://api.example.com?tenant=1').apiBaseUrl).toBe('https://api.example.com/api');
+    expect(parseServerUrl('https://api.example.com:8443#x').origin).toBe('https://api.example.com:8443');
+  });
+
   it('builds the API and hubs addresses from the server origin', () => {
     expect(parseServerUrl('https://api.example.com')).toEqual({
       origin: 'https://api.example.com',

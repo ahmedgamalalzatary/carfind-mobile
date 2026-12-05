@@ -11,7 +11,7 @@ import { renderSignedIn } from '../../../utils/render';
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),
   stageForUpload: jest.fn(async (_file: unknown, name: string) => `file:///cache/uploads/${name}`),
-  downloadFolder: jest.fn(() => 'file:///cache/downloads/1/'),
+  downloadTarget: jest.fn((name: string) => `file:///cache/downloads/1/${name}`),
   fileNameOf: (uri: string) => decodeURIComponent(uri.split('/').at(-1) ?? ''),
 }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
@@ -132,6 +132,22 @@ describe('CheckFilesScreen for an admin', () => {
     await fireEvent.press(within(card).getByRole('button', { name: 'تنزيل' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'مشاركة' }));
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/downloads/1/المجمع ديسمبر.xlsx', expect.anything()));
-    expect(transfers().download.mock.calls[0]![0]).toMatchObject({ url: 'https://api.test/api/check-files/c1/export' });
+    expect(transfers().download.mock.calls[0]![0]).toMatchObject({
+      url: 'https://api.test/api/check-files/c1/export',
+      // A named file with the date, never a bare folder (Android would call it "export").
+      destination: expect.stringMatching(/^file:\/\/\/cache\/downloads\/1\/المجمع ديسمبر \d{4}-\d{2}-\d{2} \d{2}-\d{2}\.xlsx$/),
+    });
+  });
+
+  it('keeps the file ready when sharing fails, so the user can save it instead', async () => {
+    server();
+    transfers().download.mockResolvedValue('file:///cache/downloads/1/a.xlsx');
+    jest.mocked(Sharing.shareAsync).mockRejectedValueOnce(new Error('no share'));
+    await renderSignedIn(<CheckFilesScreen />);
+    const card = await screen.findByLabelText('ملف تشييك المجمع ديسمبر.xlsx');
+    await fireEvent.press(within(card).getByRole('button', { name: 'تنزيل' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'مشاركة' }));
+    expect(await screen.findByText('تعذّرت مشاركة الملف. جرّب الحفظ على الهاتف.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'حفظ على الهاتف' })).toBeOnTheScreen();
   });
 });

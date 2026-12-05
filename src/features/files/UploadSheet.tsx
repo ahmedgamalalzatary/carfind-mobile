@@ -52,6 +52,8 @@ export function UploadSheet({
   const [duplicate, setDuplicate] = useState(false);
   const [progress, setProgress] = useState<TransferProgress | null>(null);
   const controller = useRef<AbortController | null>(null);
+  /** Bumped on close: a closed upload that settles late must not touch the next one. */
+  const attempt = useRef(0);
   const uploading = progress !== null;
 
   const reset = () => {
@@ -63,6 +65,7 @@ export function UploadSheet({
   };
 
   const close = () => {
+    attempt.current += 1;
     controller.current?.abort();
     reset();
     onClose();
@@ -85,17 +88,23 @@ export function UploadSheet({
 
   const submit = async () => {
     if (!file || uploading) return;
+    const mine = ++attempt.current;
+    const current = () => mine === attempt.current;
     setProblem(null);
     setDuplicate(false);
-    controller.current = new AbortController();
+    const abort = new AbortController();
+    controller.current = abort;
     setProgress({ loaded: 0, total: file.size ?? 0, fraction: 0 });
     try {
       const finalName = renameable ? withName(file.name, name) : file.name;
       const staged = await stageForUpload(file, finalName);
-      await run({ fileUri: staged, onProgress: setProgress, signal: controller.current.signal });
+      if (!current()) return;
+      await run({ fileUri: staged, onProgress: (p) => current() && setProgress(p), signal: abort.signal });
+      if (!current()) return;
       reset();
       onClose();
     } catch (error) {
+      if (!current()) return;
       const apiError = error instanceof ApiError ? error : toApiError(error);
       setProgress(null);
       if (apiError.kind === 'cancelled') return;

@@ -56,6 +56,8 @@ describe('isUsableFix', () => {
     expect(isUsableFix(position(24.7, 46.7, 120), NOW, opts)).toBe(false);
     expect(isUsableFix(position(24.7, 46.7, null), NOW, opts)).toBe(false);
     expect(isUsableFix(position(124.7, 46.7, 10), NOW, opts)).toBe(false);
+    // iOS marks an invalid fix with a negative accuracy.
+    expect(isUsableFix(position(24.7, 46.7, -1), NOW, opts)).toBe(false);
   });
 });
 

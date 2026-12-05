@@ -1,3 +1,5 @@
+import { waitFor } from '@testing-library/react-native';
+
 import { createApiClient, type ApiClientOptions, type Transfers } from '@/api/client';
 import { MESSAGES } from '@/api/errors';
 
@@ -138,6 +140,19 @@ describe('expired session', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
+  it('lets the caller cancel while waiting for a refresh, without stopping the refresh', async () => {
+    meEndpoint();
+    let finishRefresh: (ok: boolean) => void = () => undefined;
+    const refreshSession = jest.fn(() => new Promise<boolean>((resolve) => (finishRefresh = resolve)));
+    const client = makeClient({ getAccessToken: () => 'old', refreshSession });
+    const controller = new AbortController();
+    const waiting = client.get('/me', { signal: controller.signal });
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled());
+    controller.abort();
+    await expect(waiting).rejects.toMatchObject({ kind: 'cancelled' });
+    finishRefresh(true);
+  });
+
   it('never refreshes for a request sent without the token', async () => {
     mockFetch().mockResolvedValue(fail(401, 'Unauthorized'));
     const refresh = jest.fn(async () => true);
@@ -176,6 +191,22 @@ describe('file transfers', () => {
     expect(args.fields).toEqual({ name: 'ملف' });
     args.onProgress?.({ bytesSent: 50, totalBytes: 200 });
     expect(onProgress).toHaveBeenCalledWith({ loaded: 50, total: 200, fraction: 0.25 });
+  });
+
+  it('refreshes and retries a download refused with 401 (status read from the native error)', async () => {
+    const transfers = fakeTransfers({ status: 200, body: '' });
+    transfers.download
+      .mockRejectedValueOnce(new Error('Unable to download a file: HTTP 401'))
+      .mockResolvedValueOnce('file:///saved.xlsx');
+    let token = 'old';
+    const refreshSession = jest.fn(async () => {
+      token = 'fresh';
+      return true;
+    });
+    const client = makeClient({ transfers, getAccessToken: () => token, refreshSession });
+    await expect(client.download('/data-files/1/download', { destination: 'file:///d/a.xlsx' })).resolves.toBe('file:///saved.xlsx');
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(transfers.download.mock.calls[1]![0].headers.Authorization).toBe('Bearer fresh');
   });
 
   it('turns an upload error reply into an ApiError', async () => {

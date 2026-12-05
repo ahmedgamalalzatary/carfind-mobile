@@ -22,7 +22,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
-import { MIME } from '@/lib/files';
+import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
@@ -30,7 +30,7 @@ import { useTheme } from '@/theme';
 import { deleteCheckFile, exportCheckFile, replaceBankPlates, toggleCheckFile, uploadCheckFile, type ReplaceResult } from './api';
 import { useExport } from './ExportSheet';
 import { fileKeys, useBanks, useCheckFiles } from './queries';
-import { activeCheckFile, CHECK_FILE_RULES, filterCheckFiles, type CheckFile, type CheckFileFilter } from './rules';
+import { activeCheckFile, baseName, CHECK_FILE_RULES, filterCheckFiles, type CheckFile, type CheckFileFilter } from './rules';
 import { UploadSheet } from './UploadSheet';
 
 const FILTERS: { value: CheckFileFilter; label: string }[] = [
@@ -205,7 +205,12 @@ export function CheckFilesScreen() {
                     variant="secondary"
                     disabled={busyId === item.id}
                     onPress={() =>
-                      startExport(`تنزيل «${item.fileName}»`, (folder, signal) => exportCheckFile(api(), item.id, folder, signal), MIME.xlsx)
+                      startExport(
+                        `تنزيل «${item.fileName}»`,
+                        exportFileName(baseName(item.fileName), 'xlsx'),
+                        (target, signal) => exportCheckFile(api(), item.id, target, signal),
+                        MIME.xlsx,
+                      )
                     }
                   />
                   <Button label="حذف" size="sm" variant="danger" disabled={busyId === item.id} onPress={() => remove(item)} />

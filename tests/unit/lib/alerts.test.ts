@@ -55,4 +55,15 @@ describe('alerts', () => {
     await expect(alerts.wanted()).resolves.toBeUndefined();
     expect(Vibration.vibrate).toHaveBeenCalledWith(VIBRATION.strong, true);
   });
+
+  it('stays silent when stopped while the sound is still loading', async () => {
+    let finishMode: () => void = () => undefined;
+    jest.mocked(setAudioModeAsync).mockImplementationOnce(() => new Promise<void>((resolve) => (finishMode = resolve)));
+    player.play.mockClear();
+    const playing = alerts.wanted();
+    alerts.stop();
+    finishMode();
+    await playing;
+    expect(player.play).not.toHaveBeenCalled();
+  });
 });
