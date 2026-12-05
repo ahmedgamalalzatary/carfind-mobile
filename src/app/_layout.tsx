@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
 import { SplashView } from '@/features/auth/Brand';
+import { connectOnlineManager } from '@/features/network/network';
 import { connectAppFocus, createQueryClient } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -58,7 +59,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     void restore();
-    return connectAppFocus();
+    const disconnectFocus = connectAppFocus();
+    const disconnectOnline = connectOnlineManager();
+    return () => {
+      disconnectFocus();
+      disconnectOnline();
+    };
   }, [restore]);
 
   useEffect(() => {

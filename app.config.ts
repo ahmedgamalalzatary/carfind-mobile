@@ -67,7 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       package: IDENTITY.id,
       versionCode: buildNumber(),
       adaptiveIcon: {
-        backgroundColor: '#0E1116',
+        backgroundColor: '#000000',
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',
@@ -83,11 +83,20 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         {
           image: './assets/splash-icon.png',
           imageWidth: 160,
-          backgroundColor: '#F6F7F9',
-          dark: { image: './assets/splash-icon.png', backgroundColor: '#0E1116' },
+          backgroundColor: '#F5F5F5',
+          dark: { image: './assets/splash-icon.png', backgroundColor: '#000000' },
         },
       ],
       ['expo-build-properties', { android: { usesCleartextTraffic: allowsCleartext } }],
+      [
+        'expo-location',
+        { locationWhenInUsePermission: 'يحتاج كارفايند موقعك لتسجيل مكان كل لوحة تفحصها أو تسجلها.' },
+      ],
+      [
+        'expo-audio',
+        { microphonePermission: 'يحتاج كارفايند الميكروفون لتسمع اللوحات التي تنطقها في التشييك والتسجيل.' },
+      ],
+      'expo-sharing',
     ],
     experiments: { typedRoutes: false },
     // Expo Go reads these two to switch the layout to right-to-left (builds use the plugin above).

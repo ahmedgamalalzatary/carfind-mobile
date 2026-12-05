@@ -43,7 +43,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 /** Where each role lands after login (contract 3). */
 export const HOME_BY_ROLE = {
-  SuperAdmin: '/super-admin',
-  Admin: '/admin',
-  User: '/user',
+  SuperAdmin: '/super-admin/groups',
+  Admin: '/admin/sorting',
+  User: '/user/sorting',
 } as const satisfies Record<Role, string>;

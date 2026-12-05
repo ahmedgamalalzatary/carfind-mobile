@@ -1,12 +1,10 @@
 // Change password (contract 3): current, new, confirm. The backend asks for at least 8 characters and
 // a new password different from the current one.
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
 import { AppText, Button, Card, Screen, TextField, useToast } from '@/components/ui';
-import { useTheme } from '@/theme';
 
 import { changePassword } from './api';
 
@@ -30,7 +28,6 @@ function messageFor(error: unknown): string {
 }
 
 export function ChangePasswordScreen({ onDone }: { onDone: () => void }) {
-  const { spacing } = useTheme();
   const toast = useToast();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -62,13 +59,8 @@ export function ChangePasswordScreen({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Screen>
-      <View style={{ gap: spacing.xs }}>
-        <AppText variant="headline" weight="bold" accessibilityRole="header">
-          تغيير كلمة المرور
-        </AppText>
-        <AppText color="textMuted">{`كلمة المرور الجديدة ${MIN_PASSWORD} أحرف على الأقل.`}</AppText>
-      </View>
+    <Screen edges={['bottom', 'left', 'right']}>
+      <AppText color="textMuted">{`كلمة المرور الجديدة ${MIN_PASSWORD} أحرف على الأقل.`}</AppText>
 
       {problem ? (
         <Card tone="danger" accessibilityRole="alert">

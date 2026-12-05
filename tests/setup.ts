@@ -36,3 +36,15 @@ jest.mock('expo-application', () => ({
   getIosIdForVendorAsync: jest.fn(async () => null),
 }));
 jest.mock('expo-device', () => ({ deviceName: 'هاتف أحمد', modelName: 'Pixel 9', manufacturer: 'Google' }));
+
+// Sound: one fake player, reachable in tests as jest.requireMock('expo-audio').mockPlayer.
+jest.mock('expo-audio', () => {
+  const mockPlayer = { play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(async () => undefined), volume: 0 };
+  return {
+    mockPlayer,
+    createAudioPlayer: jest.fn(() => mockPlayer),
+    setAudioModeAsync: jest.fn(async () => undefined),
+  };
+});
+
+jest.mock('@react-native-community/netinfo', () => jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'));

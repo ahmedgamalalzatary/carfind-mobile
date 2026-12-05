@@ -1,37 +1,35 @@
 // Design tokens: the only place colours, spacing, sizes and type live. Screens and components read
 // them through useTheme(); no hard-coded colours or sizes anywhere else.
 //
-// Direction: a field tool used outdoors, in a car, often at night. Calm ink neutrals, one confident
-// blue for actions, and two loud signal colours kept for what matters: red = wanted, green = clean.
+// Direction (owner, 2026-12-05: black, white and green): a field tool used outdoors, in a car, often
+// at night. Pure neutral greys from white to black, one green for actions and for "clean", and two
+// signal colours kept only for safety: red = wanted / destructive, amber = warning.
 
 const palette = {
-  ink950: '#0B0E13',
-  ink900: '#11151C',
-  ink850: '#161B23',
-  ink800: '#1D232D',
-  ink700: '#2A3240',
-  ink500: '#5B6575',
-  ink400: '#8892A2',
-  ink200: '#C9CFD8',
-  ink100: '#E4E8EE',
-  ink50: '#F4F6F9',
+  black: '#000000',
+  gray950: '#0A0A0A',
+  gray900: '#121212',
+  gray850: '#1A1A1A',
+  gray700: '#2E2E2E',
+  gray500: '#6B6B6B',
+  gray400: '#A3A3A3',
+  gray200: '#D4D4D4',
+  gray100: '#E8E8E8',
+  gray50: '#F5F5F5',
   white: '#FFFFFF',
 
-  blue600: '#1D5BD8',
-  blue500: '#2F6FEB',
-  blue400: '#5B8EF5',
-  blue100: '#DCE7FD',
-  blue900: '#14264A',
+  // The brand green: deep enough for white text in the light theme (5:1), bright on black.
+  green800: '#116B37',
+  green700: '#15803D',
+  green500: '#22C55E',
+  green400: '#4ADE80',
+  green100: '#DCFCE7',
+  green950: '#06301A',
 
   red600: '#C9302C',
   red500: '#E5484D',
   red100: '#FDE2E1',
   red900: '#4A1515',
-
-  green600: '#1F8A55',
-  green500: '#30A46C',
-  green100: '#DDF3E6',
-  green900: '#123A26',
 
   amber600: '#B7791F',
   amber500: '#F5A524',
@@ -62,43 +60,43 @@ export type ColorTokens = {
 };
 
 export const lightColors: ColorTokens = {
-  background: palette.ink50,
+  background: palette.gray50,
   surface: palette.white,
   surfaceRaised: palette.white,
-  border: palette.ink100,
-  text: palette.ink900,
-  textMuted: palette.ink500,
+  border: palette.gray100,
+  text: palette.black,
+  textMuted: palette.gray500,
   textOnPrimary: palette.white,
-  primary: palette.blue600,
-  primaryPressed: palette.blue500,
-  primarySoft: palette.blue100,
+  primary: palette.green700,
+  primaryPressed: palette.green800,
+  primarySoft: palette.green100,
   danger: palette.red600,
   dangerSoft: palette.red100,
-  success: palette.green600,
+  success: palette.green700,
   successSoft: palette.green100,
   warning: palette.amber600,
   warningSoft: palette.amber100,
-  backdrop: 'rgba(11, 14, 19, 0.5)',
+  backdrop: 'rgba(0, 0, 0, 0.5)',
 };
 
 export const darkColors: ColorTokens = {
-  background: palette.ink950,
-  surface: palette.ink900,
-  surfaceRaised: palette.ink850,
-  border: palette.ink700,
-  text: palette.ink100,
-  textMuted: palette.ink400,
-  textOnPrimary: palette.white,
-  primary: palette.blue500,
-  primaryPressed: palette.blue400,
-  primarySoft: palette.blue900,
+  background: palette.black,
+  surface: palette.gray950,
+  surfaceRaised: palette.gray850,
+  border: palette.gray700,
+  text: palette.white,
+  textMuted: palette.gray400,
+  textOnPrimary: palette.black,
+  primary: palette.green500,
+  primaryPressed: palette.green400,
+  primarySoft: palette.green950,
   danger: palette.red500,
   dangerSoft: palette.red900,
   success: palette.green500,
-  successSoft: palette.green900,
+  successSoft: palette.green950,
   warning: palette.amber500,
   warningSoft: palette.amber900,
-  backdrop: 'rgba(0, 0, 0, 0.6)',
+  backdrop: 'rgba(0, 0, 0, 0.7)',
 };
 
 /** 4-point spacing scale. */

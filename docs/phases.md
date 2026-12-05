@@ -50,6 +50,10 @@ Contract: 2, 4, 16.
 - Location guard: fresh accurate fix, GPS-off / permission dialogs, open settings.
 - Alerts: wanted sound (plays in silent mode), vibration patterns (strong, light, gentle, countdown).
 - File helpers: save to device / share, Arabic file names with dates; pagination, pull-to-refresh, search box.
+- Done. Colours changed to black, white and green (owner, 2026-12-05); red only for wanted / destructive, amber for
+  warnings. Plate rules copied from the backend's `PlateNormalizer` (including English plate letters). The admin's
+  tabs are the four work areas + team (profile in the menu); the super admin's are groups, admins, users, recording,
+  check (account in the menu). Every area is a placeholder naming its phase.
 
 ## Phase 3: Check files and data files
 Contract: 8.1, 8.2, 2 (row limits).
