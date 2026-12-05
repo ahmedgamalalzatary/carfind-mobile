@@ -9,6 +9,8 @@ import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
 import { RecordingPanel } from '@/features/recording/RecordingPanel';
+import { LatestJobCard } from '@/features/sorting/LatestJobCard';
+import { StartSortPanel } from '@/features/sorting/StartSortPanel';
 import { useTheme } from '@/theme';
 
 import { ComingSoon } from './ComingSoon';
@@ -54,9 +56,15 @@ const CHECK_FILES_LINK = {
 } as const;
 
 export const SortingArea = () => (
-  <ScrollView>
+  <ScrollView keyboardShouldPersistTaps="handled">
+    <Padded>
+      <LatestJobCard />
+    </Padded>
+    <Padded>
+      <StartSortPanel />
+    </Padded>
     <FileLinks links={[DATA_FILES_LINK, CHECK_FILES_LINK]} />
-    <ComingSoon title="الفرز والإحالة" phase={8} about="ارفع قائمة إحالة وطابقها مع ملفات البيانات لتعرف أين شوهدت السيارات." />
+    <ComingSoon title="سجل الفرز والنتائج" phase={9} about="كل عمليات الفرز ونتائجها التفصيلية والتصدير والمشاركة." />
   </ScrollView>
 );
 

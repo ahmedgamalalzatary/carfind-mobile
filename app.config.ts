@@ -20,6 +20,24 @@ const IDENTITY = {
   id: 'com.placeholder.carfind',
 };
 
+/**
+ * "Open with" (contract 8.3): referral spreadsheets opened from another app (WhatsApp, Files, mail)
+ * come to the sorting screen. Android matches by MIME type, iOS by document type.
+ */
+export const SPREADSHEET_MIME_TYPES = [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-excel.sheet.macroEnabled.12',
+  'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
+  'text/csv',
+  'text/comma-separated-values',
+];
+export const SPREADSHEET_UTIS = [
+  'org.openxmlformats.spreadsheetml.sheet',
+  'com.microsoft.excel.xls',
+  'public.comma-separated-values-text',
+];
+
 /** Shown in the store and in settings. Raise it for each store release. */
 const VERSION = '1.0.0';
 
@@ -61,12 +79,25 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       infoPlist: {
         CFBundleDevelopmentRegion: 'ar',
         ITSAppUsesNonExemptEncryption: false,
+        CFBundleDocumentTypes: [{ CFBundleTypeName: 'Spreadsheet', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', LSItemContentTypes: SPREADSHEET_UTIS }],
+        // Opened files are copied into the app (its Inbox), not edited in place.
+        LSSupportsOpeningDocumentsInPlace: false,
         ...(allowsCleartext ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}),
       },
     },
     android: {
       package: IDENTITY.id,
       versionCode: buildNumber(),
+      intentFilters: [
+        {
+          action: 'VIEW',
+          category: ['DEFAULT'],
+          data: SPREADSHEET_MIME_TYPES.flatMap((mimeType) => [
+            { scheme: 'content', mimeType },
+            { scheme: 'file', mimeType },
+          ]),
+        },
+      ],
       adaptiveIcon: {
         backgroundColor: '#000000',
         foregroundImage: './assets/android-icon-foreground.png',

@@ -137,6 +137,14 @@ Contract: 8.3.
   file; sort a certificate batch (latest or picked); preconditions with clear messages; job status polling; latest-job
   card.
 - "Open with" from other apps (Android intent / iOS document types) routes the file here.
+- Built 2026-12-05, screen-tested; "Open with" not yet tried on a phone. Following the backend: pasted plates are
+  sent one per line (the server splits on lines only); the referral sheets, plate columns and columns to show go as
+  indexed form fields; the file password goes in the inspect query. An encrypted file fails inside the server's Excel
+  reader as a 500 whose error text names the password, which the app reads to ask for it (`ApiError.serverErrors`).
+  Sorting the active check file takes no filter type (the server has none for it). "Open with" is the VIEW intent and
+  iOS document types for Excel/CSV: the file waits on the sorting screen behind "استخدام الملف", named from its type
+  when it has no extension (the server checks it). Android's "Share" to the app is not handled (it needs a native
+  share-intent module). The latest-job card hides on "إخفاء" (the job itself stays for phase 9's history).
 
 ## Phase 9: Sorting: results and history
 Contract: 8.4.

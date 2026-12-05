@@ -37,6 +37,8 @@ export class ApiError extends Error {
   /** The server's own message, for logs; the screen shows `message`. */
   readonly serverMessage: string | null;
   readonly fieldErrors: FieldErrors | null;
+  /** The reply's `errors` list as sent (e.g. an exception's text on a 500), for telling cases apart. */
+  readonly serverErrors: string[];
   readonly traceId: string | null;
 
   constructor(init: {
@@ -45,6 +47,7 @@ export class ApiError extends Error {
     status?: number | null;
     serverMessage?: string | null;
     fieldErrors?: FieldErrors | null;
+    serverErrors?: string[];
     traceId?: string | null;
   }) {
     super(init.message);
@@ -53,6 +56,7 @@ export class ApiError extends Error {
     this.status = init.status ?? null;
     this.serverMessage = init.serverMessage ?? null;
     this.fieldErrors = init.fieldErrors ?? null;
+    this.serverErrors = init.serverErrors ?? [];
     this.traceId = init.traceId ?? null;
   }
 }
@@ -105,7 +109,7 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
     message = arabic ?? known ?? message;
   }
 
-  return new ApiError({ kind: 'http', status, message, serverMessage, fieldErrors, traceId });
+  return new ApiError({ kind: 'http', status, message, serverMessage, fieldErrors, serverErrors: listed, traceId });
 }
 
 /**
