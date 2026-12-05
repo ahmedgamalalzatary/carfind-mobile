@@ -6,7 +6,7 @@ import { DUPLICATE_NAME_MESSAGE } from '@/features/files/UploadSheet';
 
 import { ok, requestOf, routeFetch, transfers, uploadReply } from '../../../utils/api';
 import { dataFile, dataFilesReply, permissionsReply, signedInAs } from '../../../utils/auth';
-import { renderSignedIn } from '../../../utils/render';
+import { renderSignedIn, settleQueries } from '../../../utils/render';
 
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),
@@ -27,6 +27,8 @@ function server(opts: { items?: unknown[]; header?: Record<string, unknown>; per
 
 beforeEach(() => signedInAs('User'));
 
+
+afterEach(settleQueries);
 describe('DataFilesScreen', () => {
   it('shows the group, totals and capacity', async () => {
     server();

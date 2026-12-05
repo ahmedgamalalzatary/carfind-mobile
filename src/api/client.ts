@@ -65,6 +65,8 @@ export type Transfers = {
     onProgress?: (progress: { bytesWritten: number; totalBytes: number }) => void;
     signal?: AbortSignal;
   }): Promise<string>;
+  /** Writes bytes to a local file (replacing it). */
+  writeFile(destination: string, bytes: Uint8Array): Promise<void>;
 };
 
 export type ApiClientOptions = {
@@ -189,7 +191,14 @@ export function createApiClient(options: ApiClientOptions) {
     }
   }
 
-  async function fetchOnce<T>(method: string, path: string, body: unknown, opts: RequestOptions): Promise<T> {
+  /** One request; `read` turns a successful response into the result. */
+  async function fetchOnce<T>(
+    method: string,
+    path: string,
+    body: unknown,
+    opts: RequestOptions,
+    read: (response: Response) => Promise<T> = async (response) => unwrap<T>(response.status, parseBody(await response.text())),
+  ): Promise<T> {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -214,7 +223,7 @@ export function createApiClient(options: ApiClientOptions) {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
-      return unwrap<T>(response.status, parseBody(await response.text()));
+      return await read(response);
     } catch (error) {
       if (timedOut) throw new ApiError({ kind: 'timeout', message: MESSAGES.timeout });
       if (opts.signal?.aborted) throw new ApiError({ kind: 'cancelled', message: MESSAGES.cancelled });
@@ -281,6 +290,24 @@ export function createApiClient(options: ApiClientOptions) {
     }, opts.signal);
   }
 
+  /**
+   * A file the server builds from a POST body (e.g. a combined export): native downloads only GET,
+   * so the reply is read here and written to `destination`. Returns the file's URI.
+   */
+  async function downloadPost(path: string, body: unknown, opts: DownloadOptions): Promise<string> {
+    const native = requireTransfers();
+    const read = async (response: Response) => {
+      if (response.status < 200 || response.status >= 300) throw errorFromResponse(response.status, parseBody(await response.text()));
+      await native.writeFile(opts.destination, new Uint8Array(await response.arrayBuffer()));
+      return opts.destination;
+    };
+    return withSession(
+      true,
+      () => fetchOnce('POST', path, body, { signal: opts.signal, query: opts.query, timeoutMs: 120_000 }, read),
+      opts.signal,
+    );
+  }
+
   return {
     request,
     get: <T = unknown>(path: string, opts?: RequestOptions) => request<T>('GET', path, undefined, opts),
@@ -290,6 +317,7 @@ export function createApiClient(options: ApiClientOptions) {
     delete: <T = unknown>(path: string, opts?: RequestOptions) => request<T>('DELETE', path, undefined, opts),
     upload,
     download,
+    downloadPost,
   };
 }
 

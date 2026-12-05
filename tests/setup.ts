@@ -58,5 +58,6 @@ jest.mock('@/api/transfers', () => ({
     download: jest.fn(async ({ url }: { url: string }) => {
       throw new Error(`Unexpected download from ${url}: fake it with transfers()`);
     }),
+    writeFile: jest.fn(async () => undefined),
   },
 }));

@@ -1,16 +1,18 @@
 // Every area of the shells, as placeholders until its phase (docs/phases.md). Areas behind a
 // permission explain themselves when it is off.
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText, Card } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
+import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { useTheme } from '@/theme';
 
 import { ComingSoon } from './ComingSoon';
 
 /** Links to the file pages, which work before the area itself is built. */
-function FileLinks({ links }: { links: { href: '/data-files' | '/check-files'; title: string; about: string }[] }) {
+function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | '/check-history'; title: string; about: string }[] }) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md, padding: spacing.lg }}>
@@ -28,10 +30,20 @@ function FileLinks({ links }: { links: { href: '/data-files' | '/check-files'; t
   );
 }
 
+function Padded({ children }: { children: ReactNode }) {
+  const { spacing } = useTheme();
+  return <View style={{ padding: spacing.lg, paddingBottom: 0 }}>{children}</View>;
+}
+
 const DATA_FILES_LINK = {
   href: '/data-files',
   title: 'ملفات البيانات',
   about: 'اللوحات التي رصدها فريقك، والتي يبحث فيها الفرز.',
+} as const;
+const CHECK_HISTORY_LINK = {
+  href: '/check-history',
+  title: 'سجل التشييك',
+  about: 'كل جلسة ولوحة فحصتها، مع التصدير والتعديل والتحويل إلى ملف بيانات.',
 } as const;
 const CHECK_FILES_LINK = {
   href: '/check-files',
@@ -54,9 +66,12 @@ export const RecordingArea = () => (
 
 export const CheckArea = () => (
   <PermissionGate needs="canCheck">
-    <ScrollView>
-      <FileLinks links={[CHECK_FILES_LINK]} />
-      <ComingSoon title="التشييك" phase={4} about="انطق اللوحات أثناء القيادة لتعرف فوراً إن كانت مطلوبة، أو افحص لوحة يدوياً." />
+    <ScrollView keyboardShouldPersistTaps="handled">
+      <Padded>
+        <ManualCheckCard />
+      </Padded>
+      <FileLinks links={[CHECK_HISTORY_LINK, CHECK_FILES_LINK]} />
+      <ComingSoon title="التشييك المباشر" phase={5} about="انطق اللوحات أثناء القيادة لتعرف فوراً إن كانت مطلوبة." />
     </ScrollView>
   </PermissionGate>
 );

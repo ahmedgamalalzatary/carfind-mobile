@@ -75,6 +75,10 @@ Contract: 5 (manual check, history).
   (row vs whole-session scope), delete row, stop active session, delete one / all, Excel exports (single, multi-select,
   all), convert to data file (new or append).
 - Everything here is plain REST, so it is built and tested before the hard real-time part.
+- Done, following the backend: the manual check is blocked while no check file is active (the server would answer
+  "clean" for every plate); search and the wanted/clean filter work on the loaded page (the list endpoints page but
+  do not search); "stop an active session" moves to phase 5, because only the live-check hub can stop one (no REST
+  route); the combined Excel is a POST, so the app reads the reply and writes the file itself.
 
 ## Phase 5: Live check, real time
 Contract: 5 (before starting, running, each plate).

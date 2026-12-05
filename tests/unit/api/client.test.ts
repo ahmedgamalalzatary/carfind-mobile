@@ -170,6 +170,7 @@ describe('file transfers', () => {
       download: jest.fn<ReturnType<Transfers['download']>, Parameters<Transfers['download']>>(
         async () => 'file:///saved.xlsx',
       ),
+      writeFile: jest.fn<ReturnType<Transfers['writeFile']>, Parameters<Transfers['writeFile']>>(async () => undefined),
     };
   }
 
@@ -207,6 +208,25 @@ describe('file transfers', () => {
     await expect(client.download('/data-files/1/download', { destination: 'file:///d/a.xlsx' })).resolves.toBe('file:///saved.xlsx');
     expect(refreshSession).toHaveBeenCalledTimes(1);
     expect(transfers.download.mock.calls[1]![0].headers.Authorization).toBe('Bearer fresh');
+  });
+
+  it('downloads a POST-built file by writing the reply bytes', async () => {
+    const transfers = fakeTransfers({ status: 200, body: '' });
+    const fetchMock = mockFetch().mockResolvedValue(new Response(new Uint8Array([7, 8, 9]), { status: 200 }));
+    await expect(
+      makeClient({ transfers }).downloadPost('/check-sessions/multi-export', { sessionIds: ['a'] }, { destination: 'file:///d/x.xlsx' }),
+    ).resolves.toBe('file:///d/x.xlsx');
+    expect(requestOf(fetchMock)).toMatchObject({ method: 'POST', body: { sessionIds: ['a'] } });
+    expect(transfers.writeFile).toHaveBeenCalledWith('file:///d/x.xlsx', new Uint8Array([7, 8, 9]));
+  });
+
+  it('turns a refused POST download into an ApiError without writing', async () => {
+    const transfers = fakeTransfers({ status: 200, body: '' });
+    mockFetch().mockResolvedValue(fail(400, 'يجب تحديد جلسة واحدة على الأقل للتصدير.'));
+    await expect(
+      makeClient({ transfers }).downloadPost('/check-sessions/multi-export', { sessionIds: [] }, { destination: 'file:///d/x.xlsx' }),
+    ).rejects.toMatchObject({ status: 400, message: 'يجب تحديد جلسة واحدة على الأقل للتصدير.' });
+    expect(transfers.writeFile).not.toHaveBeenCalled();
   });
 
   it('turns an upload error reply into an ApiError', async () => {

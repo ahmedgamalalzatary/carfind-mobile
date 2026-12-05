@@ -33,4 +33,11 @@ export const nativeTransfers: Transfers = {
     if (!file) throw Object.assign(new Error('Download paused'), { name: 'AbortError' });
     return file.uri;
   },
+
+  async writeFile(destination, bytes) {
+    const file = new File(destination);
+    if (file.exists) file.delete();
+    file.create({ intermediates: true });
+    file.write(bytes);
+  },
 };

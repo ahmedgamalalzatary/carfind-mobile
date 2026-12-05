@@ -65,6 +65,7 @@ export function requestOf(fetchMock: jest.Mock, call = 0) {
 type FakeTransfers = {
   upload: jest.Mock<Promise<{ status: number; body: string }>, [Record<string, unknown>]>;
   download: jest.Mock<Promise<string>, [Record<string, unknown>]>;
+  writeFile: jest.Mock<Promise<void>, [string, Uint8Array]>;
 };
 
 /** The app's native transfer layer (mocked in tests/setup.ts), to program uploads and downloads. */

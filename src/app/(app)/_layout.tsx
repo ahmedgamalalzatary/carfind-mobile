@@ -18,6 +18,7 @@ const PAGE_TITLES: Record<string, string> = {
   settings: 'الإعدادات',
   'data-files': 'ملفات البيانات',
   'check-files': 'ملفات التشييك',
+  'check-history': 'سجل التشييك',
 };
 
 export default function SignedInLayout() {
