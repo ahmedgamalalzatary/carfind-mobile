@@ -1,0 +1,100 @@
+# Builds the signed Android App Bundle (.aab) for Google Play. Runs only when started by hand, for a
+# release, and only from main (the build number is main's commit count, so each upload is higher).
+#
+# Needs, in the repository settings:
+#   variable EXPO_PUBLIC_API_URL       the production server, https only
+#   secret ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_STORE_PASSWORD,
+#          ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD   the Play upload key
+# and the real app id in app.config.ts (IDENTITY.id), which can never change once on Google Play.
+name: Android AAB
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Check the release settings
+        run: |
+          # A public repo's logs are public: never print the server address.
+          if [ -n "$EXPO_PUBLIC_API_URL" ]; then echo "::add-mask::$EXPO_PUBLIC_API_URL"; fi
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Store builds run from main only (this is $GITHUB_REF)"; exit 1; }
+          test -n "$EXPO_PUBLIC_API_URL" || { echo "::error::Set the EXPO_PUBLIC_API_URL repository variable to the production server"; exit 1; }
+          case "$EXPO_PUBLIC_API_URL" in https://*) ;; *) echo "::error::A store build needs the production server over https"; exit 1 ;; esac
+          case "$EXPO_PUBLIC_API_URL" in *localhost*|*127.0.0.1*|*10.0.2.2*|*192.168.*|*example.com*) echo "::error::A store build must not point at a local or example address"; exit 1 ;; esac
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the app identity
+        run: |
+          if grep -q "com.placeholder" app.config.ts; then
+            echo "::error::Set the real app id in app.config.ts (IDENTITY.id) before a store build"
+            exit 1
+          fi
+
+      - name: Set the build number
+        run: echo "APP_BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint, test, build
+        run: pnpm check
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Unpack the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Add the ANDROID_UPLOAD_KEYSTORE_BASE64 secret first"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "ANDROID_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build the bundle
+        working-directory: android
+        env:
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Name the bundle and show who signed it
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/carfind-${APP_BUILD_NUMBER}.aab"
+          keytool -printcert -jarfile out/*.aab | grep -E "Owner|SHA256" || true
+          echo "Built AAB #${APP_BUILD_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carfind-android-aab
+          path: out/*.aab
+          retention-days: 30

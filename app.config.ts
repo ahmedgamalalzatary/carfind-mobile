@@ -1,0 +1,95 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+import withReleaseSigning from './plugins/with-release-signing.ts';
+
+// The app's Expo config. Values that differ per build (server URL, build number, signing) come from
+// environment variables set by CI (.github/workflows) or a local .env; nothing secret lives here.
+
+/**
+ * The app's identity, in one place. The store name, icon and ids are still open (contract 18):
+ * `id` is a placeholder, and the store workflows (AAB, iOS) refuse to build while it is. The id
+ * becomes the Android package and the iOS bundle id, and can never change once on a store.
+ */
+const IDENTITY = {
+  /** Internal name (Xcode project and scheme); people never see it. */
+  name: 'CarFind',
+  /** The name under the icon. Temporary until the owner picks the store name. */
+  displayName: 'CarFind',
+  slug: 'carfind',
+  scheme: 'carfind',
+  id: 'com.placeholder.carfind',
+};
+
+/** Shown in the store and in settings. Raise it for each store release. */
+const VERSION = '1.0.0';
+
+/**
+ * The store build number (Android versionCode, iOS buildNumber). CI sets APP_BUILD_NUMBER to the
+ * commit count, so each upload is higher than the last; local builds use 1.
+ */
+function buildNumber(): number {
+  const raw = process.env.APP_BUILD_NUMBER;
+  if (raw === undefined || raw === '') return 1;
+  if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 2100000000) {
+    throw new Error(`APP_BUILD_NUMBER must be a whole number from 1 to 2100000000, not "${raw}"`);
+  }
+  return Number(raw);
+}
+
+/**
+ * The backend has no HTTPS domain yet (contract 18), so test builds may point at plain http.
+ * Only then does the build allow cleartext traffic; an https server keeps both platforms strict.
+ */
+const serverUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
+const allowsCleartext = serverUrl.startsWith('http://');
+
+export default ({ config }: ConfigContext): ExpoConfig =>
+  withReleaseSigning({
+    ...config,
+    name: IDENTITY.displayName,
+    slug: IDENTITY.slug,
+    scheme: IDENTITY.scheme,
+    version: VERSION,
+    orientation: 'portrait',
+    icon: './assets/icon.png',
+    userInterfaceStyle: 'automatic',
+    ios: {
+      bundleIdentifier: IDENTITY.id,
+      buildNumber: String(buildNumber()),
+      supportsTablet: true,
+      infoPlist: {
+        CFBundleDevelopmentRegion: 'ar',
+        ITSAppUsesNonExemptEncryption: false,
+        ...(allowsCleartext ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}),
+      },
+    },
+    android: {
+      package: IDENTITY.id,
+      versionCode: buildNumber(),
+      adaptiveIcon: {
+        backgroundColor: '#0E1116',
+        foregroundImage: './assets/android-icon-foreground.png',
+        backgroundImage: './assets/android-icon-background.png',
+        monochromeImage: './assets/android-icon-monochrome.png',
+      },
+    },
+    plugins: [
+      'expo-router',
+      'expo-font',
+      'expo-secure-store',
+      ['expo-localization', { supportsRTL: true, forcesRTL: true }],
+      [
+        'expo-splash-screen',
+        {
+          image: './assets/splash-icon.png',
+          imageWidth: 160,
+          backgroundColor: '#F6F7F9',
+          dark: { image: './assets/splash-icon.png', backgroundColor: '#0E1116' },
+        },
+      ],
+      ['expo-build-properties', { android: { usesCleartextTraffic: allowsCleartext } }],
+    ],
+    experiments: { typedRoutes: false },
+    // Expo Go reads these two to switch the layout to right-to-left (builds use the plugin above).
+    extra: { supportsRTL: true, forcesRTL: true },
+  });

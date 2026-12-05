@@ -1,0 +1,54 @@
+# Opens the simulator app from the last successful "iOS IPA" build on this branch, and keeps a
+# screenshot and any crash reports. It builds nothing. The run fails if the app is not running after a minute.
+name: iOS launch check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  launch:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the last built app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p results
+          latest="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ios-ipa.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId,headSha -q '.[] | "\(.databaseId) \(.headSha)"')"
+          test -n "$latest" || { echo "::error::No successful iOS IPA run on $GITHUB_REF_NAME. Build one first."; exit 1; }
+          run="${latest% *}"
+          sha="${latest#* }"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n carfind-ios-simulator -D downloaded || { echo "::error::Run $run has no simulator app: it is too old or expired. Build a new one."; exit 1; }
+          ditto -x -k downloaded/app-simulator.zip app
+          echo "APP_ID=$(cat downloaded/app-id.txt)" >> "$GITHUB_ENV"
+          echo "APP_PATH=$(ls -d app/*.app | head -1)" >> "$GITHUB_ENV"
+          echo "Checked commit ${sha::7} from iOS IPA run $run" | tee results/checked.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the app and keep what happens
+        run: |
+          device="$(xcrun simctl list devices available | grep -m1 -E 'iPhone [0-9]+ ' | grep -oE '[0-9A-F-]{36}')"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$APP_PATH"
+          xcrun simctl launch "$device" "$APP_ID" | tee results/launch.txt
+          sleep 60
+          xcrun simctl io "$device" screenshot results/screen.png
+          if xcrun simctl spawn "$device" launchctl list | grep -q "$APP_ID"; then
+            echo "running" | tee results/state.txt
+          else
+            echo "NOT RUNNING" | tee results/state.txt
+          fi
+          cp ~/Library/Logs/DiagnosticReports/CarFind* results/ 2>/dev/null || true
+          grep -q '^running' results/state.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-launch-check
+          path: results
+          retention-days: 7

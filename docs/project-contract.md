@@ -1,0 +1,417 @@
+# Project contract: CARFIND mobile app rewrite
+
+Version 1, 2026-12-05. This is the only source for **what the app does**. The old Flutter app is never read again
+(owner's rule, 2026-12-05). For **how to talk to the server** (exact request/response fields), read the backend
+(`bank_System/backend`, newest copy: git ref `upstream/main`, 8ae1854). When this contract and the backend disagree
+on an API detail, the backend wins; when they disagree on a feature, ask the owner.
+
+## 0. Ground rules
+
+**Owner's two rules (2026-12-05):**
+1. Read only from the backend code, never from the old app.
+2. The entire UI and logic will be changed to make them perfect. This contract lists **what** the app must be able to
+   do (features, business rules, server behaviour). Screen layouts, flows, wording, limits and how things work inside
+   the app are ours to redesign; anything here that describes the old app's look or wording is a hint, not a requirement.
+
+- Expo (SDK 58), React Native, **TypeScript** (owner, 2026-12-05: the whole app and repo), pnpm, turbo. Android + iOS. Shipped through Google Play and the App Store
+  (no OTA patching). A **new app id**, separate from the old app.
+- Arabic only, right-to-left everywhere. Font: Changa (`assets/fonts/Changa-Regular.ttf`). Logos in `assets/images/`.
+- Dark and light themes (user switch, remembered).
+- Dates shown in Arabic 12-hour style with seconds: `الخميس، 2026/11/12 - 05:20:00 م` (ص/م). Numbers with thousands separators.
+- TDD for logic and behaviour; one phase at a time; one commit per phase; green before each commit.
+- Every server error becomes a clear Arabic message (section 15). Never show raw exceptions.
+- Every destructive action asks for confirmation first. Every long action shows progress; uploads can be cancelled.
+
+## 1. Glossary (business words)
+
+| Arabic | Meaning in the app |
+| --- | --- |
+| باحث ميداني / مستخدم | Field user (role User) |
+| مشرف / أدمن | Group admin (role Admin) |
+| سوبر أدمن / المشرف العام | Super admin (role SuperAdmin) |
+| مجموعة | A team: one admin + members; holds shared data files |
+| ملف التشييك / ملف الفحص البنكي المجمّع (Check file) | Banks' list of **wanted** plates (bank name, vehicle type, chassis). Exactly one file is the **active reference** (مرجع نشط) that field checks compare against |
+| ملف بيانات / الداتا (Data file) | **Historical sightings**: plates seen in the field, with vehicle type, district, street, GPS, time, notes, recorder. Sorting searches these |
+| تشييك مباشر (Live check) | Speak plates into the phone; the server's AI hears them and checks each against the active check file in real time |
+| تسجيل (Recording) | Record up to 5 minutes of spoken plates, then upload; the server transcribes it later |
+| تفريغ | Upload + transcribe a recording ("discharge") |
+| تشييك يدوي / إدراج يدوي (Manual check) | Type one plate to check it now |
+| مطلوبة / مطابقة | Wanted / matched (plate is in the active check file) |
+| سليمة / غير مطلوبة | Clean / not wanted |
+| إحالة (Referral) | A list of plates from a financing body that we want to locate |
+| فرز (Sorting) | Matching a referral list against the data files to find where those cars were seen |
+| فرز جديد (New) / فرز كلي (Full) | New = skip plates already sorted before (recommended); Full = check against everything |
+| شهادة تأجير (Certificate) | Lease certificate PDF synced from Google Drive, plate extracted by OCR, grouped in batches (دفعات) |
+| أرشيف التسجيلات | Editable table of all plates transcribed from recordings |
+
+Saudi plate: up to 3 Arabic letters + up to 4 digits, shown as `أ ب ج 1234` (letters spaced), sent to the API
+compact (`ابج1234`).
+
+## 2. Roles, permissions, account state
+
+**Roles** (from login / token): `SuperAdmin`, `Admin`, `User`.
+
+**Permissions** (`GET /api/Auth/me/permissions`; refresh on app start and when returning to the app):
+
+| Permission | Allows |
+| --- | --- |
+| `canManageCheckFiles` | Upload / delete / export check files, list banks, replace a bank's plates |
+| `canUploadDataFiles` | Upload data files; delete, download, append only files **they uploaded** |
+| `canSort` | Run sorting (referral upload/paste, sort the check file, sort a certificate batch) |
+| `canRecord` (default on) | Recording sessions tab |
+| `canCheck` (default on) | Live check tab and manual checks |
+| sortable data files | Which data files the user may sort against (empty = all of the group's files) |
+
+SuperAdmin always has record + check. The backend enforces everything (policies `ManageCheckFiles`,
+`UploadDataFiles`, `Sort`, roles); the app hides or disables what the user cannot use and explains why
+(e.g. "صلاحية الفرز غير مفعلة لحسابك (CanSort) — تواصل مع المشرف لتفعيلها").
+
+**Subscription**: each user/admin has an expiry date or is unlimited.
+- Expired: red banner "اشتراكك منتهي. تواصل مع الأدمن للتجديد." The user is **not** logged out.
+- 4 days or less left: amber banner with the remaining time (days / hours / minutes, Arabic plural forms) and the date.
+  The banner can be dismissed for the current app session.
+- Unlimited: green badge "غير محدود (دائم)".
+- The server sends push reminders at 4 days, 3 days, 2 days, 1 day and 2 hours before expiry.
+
+**Disabled account / disabled group**: the server refuses; show "عذراً، هذا الحساب معطل حالياً من قِبل إدارة النظام…"
+or "تم تعطيل المجموعة التابع لها حسابك…" and return to login.
+
+**Data row limit**: a group or user may have a max number of data-file rows (or unlimited). Show usage
+"استهلاك السعة: X / Y صف", warn when little is left, block uploads/appends when full.
+
+## 3. Start, login, session
+
+- **Splash**: logo + app name "كارفايند" + tagline "تسجيل • تشييك • موقع • فرز". Restore the saved session, then go to
+  the role's home (SuperAdmin → super-admin dashboard, Admin → admin dashboard, User → user shell) or to login.
+- **Login**: email + password, plus a stable **device id** (16–128 chars, survives reinstall where the OS allows) and a
+  readable device name. Validation: both fields required.
+  - "Remember me" saves the **email only** (owner decision; no passwords on the phone).
+  - Wrong credentials, disabled account and "account bound to another device" each get their own message.
+  - **Device bound to another phone**: show a help dialog explaining that the admin or super admin must reset the device,
+    with a "copy message for the admin" button that copies a ready Arabic request including the email.
+  - Success toast: "مرحباً بك يا {name} ({role})".
+- Tokens: access + refresh (`POST /api/Auth/refresh`); refresh once on 401, with one refresh in flight at a time;
+  if refresh fails → back to login with "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً".
+- **Logout** (confirmation dialog): remove the push token from the server, `POST /api/Auth/logout`, clear local data.
+- **Change password** (from drawer/profile): current, new (min 6), confirm (must match).
+- My group: `GET /api/Auth/me/group`.
+
+## 4. App shell and navigation
+
+**User shell** (bottom tabs, a tab is hidden without its permission):
+1. الفرز والإحالة (Sorting and referral) — section 8
+2. التسجيل (Recording) — section 6, needs `canRecord`
+3. التشييك (Live check) — section 5, needs `canCheck`
+4. الخرائط (Maps) — section 9
+5. الملف الشخصي (Profile) — section 12
+
+**Admin dashboard**: the same five work areas plus a team area (section 11). **Super-admin dashboard**: section 13
+(super admin can also use record/check).
+
+**Side drawer** (all roles): profile, change password, lease certificates (section 10), guidelines, settings, logout.
+Admin adds: team members, member locations map, group matched plates, admin & group overview.
+Super admin adds: account, certificates with Drive sync.
+
+**Global**:
+- No-internet screen/banner with tips (Wi-Fi/data on, airplane mode off, coverage) and a retry button; a toast when the
+  connection returns.
+- Shared Excel files opened from another app (e.g. WhatsApp "open with") go straight to the sorting page as a new
+  referral file (toast "تم استيراد ملف الإحالة في صفحة الفرز: {name}").
+- Files the user downloads can be **saved to the device** (user picks a place) or **shared** (system share sheet).
+
+## 5. Live check (التشييك المباشر)
+
+Purpose: the user drives and speaks plates; each plate comes back within seconds marked wanted or clean.
+
+**Before starting**
+- GPS must be on and permission granted; the start button stays locked ("تفعيل الـ GPS لبدء التشييك المباشر") until then.
+  A banner with a "تشغيل" button opens the phone settings.
+- Optional session info: recorder name (max 200 chars), district, street, Excel sheet name.
+- Show the active check file ("المرجع النشط: {file}"); if none, warn.
+- Microphone permission; refuse to start during a phone call.
+
+**Running** (SignalR hub `/hubs/live-check`, JWT):
+- Client → server: `StartSession(recorderName, district, street, excelSheetName)`, `SendAudioChunk(bytes)`,
+  `UpdateLocation(lat, lng)`, `StopSession()`.
+- Server → client: `SessionStarted`, `PlateChecked`, `SessionStopped`, `AiDisconnected {message}`, `Error {message}`.
+- Audio: PCM16, 16 kHz, mono, ~200 ms chunks, sent continuously while the session runs (screen locked too).
+- If start takes longer than ~15 s: clear timeout message. If the server says a session is already active: "يرجى إيقاف أي
+  جلسة نشطة سابقة من السجل، ثم إعادة المحاولة."
+- Location sent regularly during the session.
+- Keep the screen awake; on Android run a foreground service (mic + location) with the notification
+  "CARFIND: تشييك لحظي نشط".
+- Network quality pill: connection type (Wi-Fi / 4G-5G / offline) and ping to the server every ~5 s:
+  < 100 ms excellent, < 250 ms OK, ≥ 250 ms weak (explain that plates may arrive late).
+- Short network loss: buffer a little audio (bounded) and reconnect automatically; tell the user.
+- `AiDisconnected`: stop, keep what was received, tell the user they can start a new session.
+- **Auto-stop after 10 minutes with no plate**, with a message.
+- Stop button "إنهاء": wait for the last plates, then show the session as completed.
+- Hint while listening: "انطق اللوحة كاملة بصوت واضح (قل «تعديل» للتصحيح)" — saying «تعديل» corrects the previous plate (handled by the server/AI).
+
+**Each plate** (card view and table view, switchable):
+- Plate, status badge (مطلوبة red / سليمة green), observed vehicle type, vehicle type in the check file, bank name,
+  district/street, recorder, time, GPS link, "مُعدّلة" if edited.
+- **Wanted plate**: play `assets/audio/wanted-alert.m4a` ("إنتباه، سيارة مطلوبة") loudly even in silent mode, strong
+  continuous vibration, highlight the plate. Clean manual entry: one light vibration.
+- Search box (plate letters/digits), copy plate, copy location link, open location in maps.
+- Plates of the running session survive an app restart (kept on the device until synced with the server list).
+- "Clear screen" (تفريغ شاشة الرصد) only when no session runs; data stays in history.
+- Export the plates on screen as Excel (save or share).
+
+**Manual check** (card on this page): plate input (see 16), optional vehicle type; needs GPS; result dialog:
+wanted (bank, vehicle type in file, observed type, district, street, time) or clean.
+`POST /api/check-sessions/manual-check`.
+
+**History** (سجل الجلسات), two tabs:
+- *Sessions*: list with search (name/recorder), status (مكتملة / قيد التسجيل / فشلت-منقطعة), totals (all / matched /
+  unmatched); expand to see the session's plates (paged, searchable). Per session: download/share Excel, delete
+  (not while recording), stop an active session. Multi-select → combined Excel (download/share). Delete all.
+- *All plates*: every live-check plate, paged, search (plate/street/district/recorder), filter all / matched / clean,
+  download/share Excel of all.
+- Edit a plate row: plate, vehicle type, district, street, recorder name; scope "this plate only" or "whole session"
+  (district + street + recorder applied to every plate of the session; plate and type only to this row).
+  `PUT /api/check-sessions/plates/{id}`. Delete a row (confirm).
+- **Convert to data file**: all live-check plates not yet converted → append to an existing data file or create a new
+  one (default name "لوحات تشييك {date}"); report how many were added, or "no new plates".
+- Endpoints: `GET /api/check-sessions`, `GET .../{id}/plates`, `GET .../plates`, `GET .../{id}/export`,
+  `POST .../multi-export`, `GET .../export`, `POST .../convert-to-data-file`, `DELETE .../{id}`, `DELETE /api/check-sessions`.
+
+## 6. Recording sessions (التسجيل)
+
+Purpose: record a stretch of spoken plates, upload it, the server's AI extracts and checks the plates.
+
+**Session info (required before recording)**: recorder name *, district *, current street * (with clear button);
+optional Excel sheet name (default "ManualCheck"). GPS on.
+
+**GPS tracking mode**: Auto (point every N seconds, default 2) or Manual (a "pin" button during recording drops a point).
+Show the number of captured points and a weak-signal warning (accuracy worse than ~25 m).
+Points go to `POST /api/recording-sessions/{id}/gps-points` with their position in the audio (`audio_offset_ms`).
+
+**Recording**
+- Refuse to start during a phone call. Microphone permission.
+- Audio: AAC (m4a), mono, 44.1 kHz, ~96 kbps.
+- **Max 5 minutes**: gentle vibration + message at 4:00 ("تبقى دقيقة واحدة"), countdown pulses in the last 30 s,
+  auto-stop at 5:00, then wait for the user: "تفريغ" (upload) or "حذف" (discard).
+- **Incoming call → auto-pause**; resume only after the call; if resume fails, keep what was recorded.
+- Pause / resume buttons; timer; foreground service notification "CARFIND: تسجيل ميداني نشط".
+- After stopping, the recording is **kept on the phone** until uploaded. Upload ("تفريغ") runs in the background so the
+  user can start a new recording right away.
+- **Pending recordings** (saved but not uploaded, e.g. no network): banner "توجد ملفات معلّقة اضغط لتفريغ الكل (N)".
+- Upload flow: create session `POST /api/recording-sessions` → GPS points → `POST .../{id}/complete` (audio file) →
+  poll `GET .../{id}/status` (about every second) → toast "تم تفريغ التسجيل بنجاح واستخراج N لوحة" or failure with retry.
+- If any plate in the result is wanted: popup "تم رصد لوحات مطابقة!" listing them (alert sound + vibration).
+- Also allowed: finish a session by picking an existing audio file (m4a/mp3/wav).
+
+**Manual plate insertion during a session**: plate input + optional vehicle type, uses current GPS and the session info;
+`POST /api/recording-sessions/manual-check`. A wanted result pauses the recording and alerts.
+
+**Sessions list**: search; filter all / completed / pending / failed (with counts); each card: name, street, status
+(تم / جارٍ التفريغ / فشل / قيد الانتظار), duration, GPS points, matched / unmatched counts.
+Actions: details, view plates, re-transcribe (`POST .../{id}/retry`, also for failed), download/share Excel
+(`GET .../{id}/export`), edit district/street (`PATCH .../{id}`; not while processing), append plates to a data file
+(`POST .../{id}/append-to-data-file`, mode All / MatchedOnly / UnmatchedOnly), play/download/share audio
+(`GET .../{id}/audio`), delete (not while processing). Multi-select: delete, share audio files; download all audio.
+Delete all (`DELETE /api/recording-sessions`).
+
+**Details**: type (voice / manual check), recorder, district, street, sheet, tracking mode, start/end, duration,
+total plates, matched plates, GPS points, failure reason if failed.
+
+**Session plates** (`GET .../{id}/plates`, `GET .../{id}/matched`): paged, search (plate/district/street), copy all,
+per plate: bank, vehicle type in check file, district, street, recorder, time, copy plate, copy location link.
+
+**Recording archive** (tab "تفريغ اللوحات المسجلة"): table of all transcribed plates: plate, type, recorder, district,
+street, notes, location, date, match status. Search; edit a row (scope: this row, or district+street for the whole
+session) `PATCH /api/recording-archive/{id}`; delete row; quick-add a plate (plate, recorder, type); clear all
+(confirm); export/share Excel; convert to a data file (new or append, default name "أرشيف تسجيلات {date}").
+
+## 7. (reserved — merged into 5 and 6)
+
+## 8. Sorting and referral (الفرز والإحالة)
+
+Two tabs: **Sorting** and **Referral history**.
+
+**8.1 Data files (بيانات الفرز)**
+- List: name, row count, uploader ("مرفوع بواسطتك"), status (processing / completed / failed), on/off switch for
+  sorting, drag to reorder sort priority (`PATCH /api/data-files/reorder`).
+- Badges: not allowed to sort against (admin restriction), read-only (someone else's file: may sort, not download/edit).
+- Header: group name, total rows, capacity usage (section 2).
+- Upload (`canUploadDataFiles`): Excel, optional password for encrypted files, progress + cancel, up to 200 MB;
+  then watch `GET .../{id}/import-status` until completed ("تم اعتماد ملف البيانات بنجاح (N لوحة)").
+  **Duplicate name** → offer "تغيير اسم الملف وإعادة الرفع" with a new name.
+- Append rows to own file (`POST .../{id}/append`), download own file, delete own file (confirm).
+
+**8.2 Check files (ملفات التشييك)** — page reachable from sorting and live check
+- List with search, filter all / active / disabled; card: name, total plates, uploader, upload time.
+- Set as active reference / deactivate (`PATCH .../{id}/toggle-active`). Warning when none is active.
+- Upload (`canManageCheckFiles`): Excel or CSV, not empty, max 50 MB, progress + cancel.
+- **Replace one bank's plates** in the active file: choose the bank (from `GET /api/check-files/banks`, with plate
+  counts, or type a name) + an Excel/CSV file → result: deleted, inserted, duplicates skipped, columns detected
+  (plate, vehicle type, chassis).
+- Download / share (`GET .../{id}/export`), delete (confirm).
+
+**8.3 Start a sort**
+- Filter type: **New** (recommended, excludes already sorted) or **Full**.
+- Source A — **referral file** (Excel/CSV): pick or receive from another app → `POST /api/referral-jobs/upload/inspect`
+  (with password if encrypted) → choose sheets (all / selected), the plate column per sheet (auto-detected first column
+  by default), optional referral columns to include, and historical (data) columns to show → `POST .../upload`.
+- Source B — **paste plates**: one per line or comma separated, live count of detected plates + preview chips →
+  `POST .../paste`.
+- Source C — **sort the active check file**: `POST .../from-check-file`.
+- Source D — **sort a certificate batch**: latest batch or pick one; warning "تحذير !! يرجى التأكد من الشهادة قبل السحب";
+  shows if the batch is still processing (`POST /api/certificates/sort`).
+- Preconditions with clear messages: `canSort`, at least one data file, an active check file (for C).
+- Then poll the job until done: "اكتملت معالجة مهمة الفرز بنجاح! تم العثور على X لوحة مطابقة من أصل Y".
+- Latest job card on the sorting tab with quick actions (copy results, download/share report, clear).
+
+**8.4 Referral job results**
+- Job list (paged): status (processing / completed / failed), filter type, source (file / paste / check file /
+  certificates batch), created time, totals: plates, matched, unmatched, skipped. Stats strip: total jobs, processing,
+  uploaded plates.
+- Results (`GET .../{id}/results`): an interactive spreadsheet view (zoomable, columns can be hidden/shown) or a list
+  view; duplicates coloured; columns = plate + chosen referral columns + chosen historical columns (vehicle type, district,
+  street, GPS, time, notes, recorder). Search. Copy all / copy one plate / open location.
+- Unmatched tab (`GET .../{id}/unmatched`, paged), search, copy.
+- Per matched row: edit the historical record (plate, vehicle, location link or coordinates, date, recorder, note;
+  `PATCH /api/HistoricalPlates/{id}`, syncs other results), remove from this result only, or delete from the data file
+  permanently (`DELETE .../{id}/results/{matchResultId}`).
+- Append all plates of the job to the active check file under a bank name (suggested banks list), reporting appended
+  and skipped-already-present counts (`POST .../{id}/append-All-to-check-file`).
+- WhatsApp share (`GET .../{id}/share/whatsapp`).
+- Export full report / matched only / unmatched only (download or share); multi-select jobs → combined Excel
+  (`POST .../export-combined`).
+- Delete a job, delete all jobs (confirm).
+
+## 9. Maps (الخرائط)
+
+- Three sources: **Latest** (latest sort results, `GET /api/maps/latest`), **My pins** (latest results filtered to
+  cars recorded by me), **Uploaded file** (`GET /api/maps/uploaded-file`).
+- Upload / replace / delete a map file (Excel, choose sheet; admins and users without a group only):
+  `POST` / `DELETE /api/maps/uploaded-file`.
+- Map with car markers (clusters when several cars share a spot), my location marker, zoom, fit all.
+- Car card: plate (copy), make, model, colour, year, vehicle type, district, street, recorder, recorded time, notes,
+  source; copy coordinates; open in Google Maps / navigation.
+- Results list: search (plate/street/district), tabs "on the map" / "without coordinates"; **sort by nearest by road**:
+  driving distance and time from my location (routing service; fall back to straight-line estimate when it fails);
+  show "2.3 كم • 5 د".
+- Location permission / GPS-off dialogs with buttons to open settings.
+
+## 10. Lease certificates (شهادات التأجير)
+
+**All users** (drawer): tabs Certificates and Batches.
+- Certificates (`GET /api/certificates`): search by plate or file name, filters (today / all / by batch / extracted),
+  include old indexed files, paged. Card: plate (or "بدون لوحة مستخرجة"), status (Pending, Processing, Extracted,
+  NeedsReview, Failed, Indexed), batch no., added date, Drive date, make / model / colour / lessor, "مُعدلة" if edited.
+- Detail sheet: all fields, extraction attempts, local copy available, deleted from Drive.
+- PDF viewer (`GET .../{id}/view`): pages, next/previous, download (`.../download`), share.
+- Batches (`GET .../batches`): batch no., date, totals (total / extracted / review / failed), progress; latest batch
+  banner; sort a batch (needs `canSort`, New/Full; result shows plates sent).
+
+**Admin / SuperAdmin** extra tab Drive sync: status and KPIs (`GET /api/admin/certificates/status`), sync now
+(`POST .../sync`), sync status details (workers, queue, baseline indexing, Drive API stats; `GET .../sync-status`),
+live Drive check (`POST .../drive-check`), rebuild index (`POST .../index/rebuild`, confirm), retry one
+(`POST .../{id}/retry`), retry all failed with option to include stuck (`POST .../retry-failed?includeStuck=`),
+manual edit (plate digits, plate letters, make, model, colour, lessor; `PATCH .../{id}`).
+
+## 11. Admin: team (المشرف)
+
+- **Members** (`GET /api/admin/users`, search, paged): name, email, active, joined date, permission chips.
+  Member detail; edit name + email (valid email); remove from group (confirm); **reset device** (confirm, explains the
+  user binds the new phone on next login).
+- **Member permissions** (3 switches: manage check files, upload data files, sort) `PUT /api/admin/users/{id}/permissions`.
+- **Data files the member may sort against** (search, select all/none) `GET/PUT /api/admin/users/{id}/data-file-permissions`;
+  note when the member's sort permission is off.
+- **Matched plates** for the group (`GET /api/admin/matched-plates`) or one member
+  (`GET /api/admin/users/{id}/matched-plates`): source (live check / recording archive) with counts, search
+  (plate, vehicle, member), table + details (raw plate, recorder, type, district/street, time, notes, map link), copy.
+- **Member locations** (one-shot snapshot, no continuous tracking): button "طلب المواقع" → `POST /api/member-locations/request`
+  (cooldown between requests, show seconds left) → members' phones answer over hub `/hubs/member-location`.
+  Map with available members, list of unavailable ones ("الجهاز مقفل أو خدمة الموقع غير مفعلة"), focus member,
+  fit all, copy coordinates, open in Google Maps, snapshot time.
+- **Every logged-in phone** keeps `/hubs/member-location` connected quietly: on `LocationRequested(requestId)` it takes
+  one GPS reading and calls `ReportLocation(requestId, lat, lng)`, or `ReportUnavailable(requestId)` if it can't.
+- Admin & group overview page: admin info, group, member count, scope of admin powers.
+
+## 12. Profile, settings, guidelines
+
+- **Profile**: name, email, role, group; subscription card (status, expiry, remaining time); permissions card (each of
+  the 5 permissions on/off with a one-line explanation); my wanted-plate matches of the current session; change
+  password; logout.
+- **Settings**: theme dark/light; alert sound test ("تجربة"); vibration test; push notifications on/off (off removes
+  the token from the server, on registers it; respects a previous "off" on app start); GPS status + open phone settings;
+  app info (user, role, subscription, app version, server status); open guidelines.
+- **Guidelines** (in-app help, searchable, filter by audience, expand/collapse all; each item has steps, optional tip
+  and warning). Topics to write (fresh wording):
+  - Field user: voice recording; live check; wanted alerts (sound even in silent mode, vibration; test in settings);
+    battery settings so the OS doesn't stop the app (Unrestricted battery, Autostart on Xiaomi/Huawei/Oppo); subscription
+    and renewal; working with weak internet.
+  - Admin: managing members; member locations map; data-file permissions; group matched plates and export; resetting a
+    member's device.
+  - Super admin: users and admins; subscriptions (quick months / exact date / unlimited); groups; data and check files;
+    push notifications.
+  - Footer: "contact your group admin or the system admin" for help.
+
+## 13. Super admin (لوحة التحكم المركزية)
+
+Tabs: Groups, Admins, Users, System & account.
+
+- **Overview**: counts of groups (active of total), admins (active), users (active); refresh; logout.
+- **Admins** (`/api/super-admin/admins`): search, list (group managed, record/check chips, subscription), create (name,
+  email valid, password min 6), edit (name, email, optional new password), activate/deactivate (confirm; cannot
+  deactivate yourself), reset device, subscription, features (record / check switches).
+  *No delete for admins: the backend has no such route.*
+- **Users** (`/api/super-admin/users`): search (name, email, group), filters all / active / disabled / without group /
+  expired subscription + by group; KPIs. Create (name, email, password, optional group via lookup, permissions: manage
+  check files, upload data files, sort). Edit (name, email, optional new password). Activate/deactivate (confirm).
+  Reset device. Subscription. Features (record / check). Permissions + sortable data files. Assign to group / move /
+  remove from group. Data row limit (number ≥ 0 or unlimited; "set at group level" note). Delete (confirm; the server
+  moves the user's data and check files to the group admin and reports how many).
+- **Groups** (`/api/super-admin/groups`): search (name/admin), filters all / active / disabled / without admin; KPIs.
+  Create (name, optional admin via lookup), edit (name, admin), activate/deactivate (confirm; disabling blocks members),
+  assign admin, data row limit, delete (only when empty). Group details: members list with search, add member, remove
+  member, supervisor card.
+- **Subscription sheet** (users and admins): current status; three modes: quick months (+1, +2, +3, +6, +12;
+  extends from the current expiry if still valid, else from now; live preview of the new date), exact date + time
+  (must be in the future), unlimited. `PUT .../{id}/subscription`.
+- Lookups for pickers: `GET /api/LookUp/{groups|users|admins}?searchTerm=` (search-as-you-type dialog).
+
+## 14. Push notifications
+
+- Register the FCM token after login (`POST /api/Notifications/device-token`), remove on logout or when switched off
+  (`POST .../device-token/remove`). Android 13+ asks for notification permission. Failures never block the user.
+- Known pushes: subscription reminders, certificate alerts, broadcast messages from the super admin.
+- In foreground: show an in-app toast; in background: system notification (channel "تنبيهات CARFIND").
+
+## 15. Errors and messages
+
+Map server responses to Arabic: no internet; timeout (long uploads say so); 401 → session expired; 403 → no permission;
+404 → item not found; 409 → already exists (e.g. duplicate file name, duplicate email); 400 → invalid data (show the
+server's message when it gives one); 5xx → temporary server error; wrong file password; device bound to another phone;
+account/group disabled. Success messages are short toasts.
+
+## 16. Shared pieces
+
+- **Plate input**: two modes — free text ("أ ب ج 1234" or "1234 أ ب ج") and boxes (3 letters + 4 digits). Arabic-Indic
+  digits converted to 0–9. Normalise: unify أ/إ/آ→ا, ة→ه, ى→ي; spoken words for letters/digits (e.g. "ألف باء جيم
+  واحد اثنين ثلاثة أربعة" → "ا ب ج 1234"); letters before digits; compact form for the API.
+- **Excel export**: every export can be saved to a chosen place or shared; sensible Arabic file names with the date.
+- **Location guard**: a fresh, accurate GPS fix (never 0,0) is required for checks and recordings; dialogs for GPS off /
+  permission denied / permanently denied (open settings). Show progress while getting the fix.
+- **Strong alerts**: wanted-plate sound plays even in silent mode; vibration patterns: strong (match), light (clean),
+  gentle (4:00 warning), countdown pulses (last 30 s).
+- Pagination bar, pull-to-refresh, empty states with a hint, loading states, search boxes.
+
+## 17. Not carried over (old app had it, backend doesn't support it)
+
+- Live-check warnings `LatencyWarning`, `NetworkLagDetected`, `ConnectionQualityWarning`, `WeakConnection` (never sent).
+- `AccountDeactivated` hub event (disabled on the server).
+- Delete admin; referral "append unmatched to check file"; paged referral "matched" list (no routes).
+- Offline wanted-vehicle cache / on-phone voice scanner (fake demo data).
+- Saved passwords, Shorebird patches, Firebase Remote Config update dialog.
+- Sentry: decide crash reporting separately (not part of this contract).
+
+## 18. Open items (ask before building those parts)
+
+- App name, package id / bundle id, icon for the new app.
+- Production API base URL (and HTTPS domain) for the new app.
+- Whether a "please update" prompt is wanted on top of store updates.
+- Crash reporting tool.

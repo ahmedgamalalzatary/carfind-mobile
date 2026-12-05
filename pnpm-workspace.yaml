@@ -1,0 +1,6 @@
+allowBuilds:
+  # Install scripts pnpm may run. Anything not listed stops the install.
+  '@parcel/watcher': true
+  esbuild: true
+  unrs-resolver: false
+  sharp: false

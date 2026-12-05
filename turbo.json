@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".env", "tsconfig.json", "eslint.config.ts", "app.config.ts"],
+  "tasks": {
+    "task:typecheck": { "inputs": ["$TURBO_DEFAULT$"], "outputs": [] },
+    "task:lint": { "inputs": ["$TURBO_DEFAULT$"], "outputs": [] },
+    "task:test": { "inputs": ["$TURBO_DEFAULT$"], "outputs": ["coverage/**"] },
+    "task:build": { "inputs": ["$TURBO_DEFAULT$", "!tests/**"], "env": ["EXPO_PUBLIC_API_URL"], "outputs": ["dist/**"] }
+  }
+}

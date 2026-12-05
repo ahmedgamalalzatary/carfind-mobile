@@ -1,0 +1,170 @@
+# Rewrite phases
+
+The plan for building everything in `project-contract.md`, one phase at a time. Each phase: TDD, green tests + lint
+before its one commit, then the owner's OK before the next phase starts. Sections in brackets point to the contract.
+The backend (`upstream/main` 8ae1854) is the only reference for API shapes; the old app is never read.
+
+**Stack (decided in phase 0, kept for all phases):** Expo SDK 58, TypeScript (strict), pnpm, turbo, Expo Router
+(file-based navigation), TanStack Query (server data, caching, polling), Zustand (small app state: session,
+settings), `jest-expo` + React Native Testing Library, ESLint. Tests live in `tests/`, beside `src/`, as in
+realestate: `tests/unit` (logic), `tests/ui` (screens rendered and tapped, `fetch` faked by `tests/utils/api.ts`,
+no server), and launch checks in GitHub (the built app opened on an Android emulator and an iOS simulator). Every command runs through turbo: `pnpm lint`, `pnpm typecheck`, `pnpm test`,
+`pnpm build` (JS bundle export), and `pnpm check` for all four. Installable builds come from GitHub Actions
+(Android APK, Android AAB, iOS IPA), started by hand. Native features (mic streaming, foreground service,
+background audio) need a real build, not Expo Go.
+
+**Done means, for every phase:** tests for the phase's logic and behaviour pass; lint and the full test suite pass;
+the screens work on an Android device or emulator against the real backend where the phase talks to the
+server; no old-app code or design used.
+
+---
+
+## Phase 0: Foundation
+Contract: 0, 15.
+- Folder layout, TypeScript, turbo, Expo Router, ESLint, Jest + RNTL set up (tests/unit, tests/ui, tests/utils).
+- Arabic RTL forced on both platforms; Changa (or the chosen) font loading.
+- Design system: colours for dark and light themes, spacing, type scale, radius; base components (button, text field,
+  card, sheet, dialog, toast, empty state, loading, error state).
+- Config: API base URL per environment (dev / production) from env, not hard-coded.
+- API client: base URL, JSON, timeouts, cancel, upload/download with progress, the error → Arabic message mapping (15).
+- Arabic date / number formatting helpers.
+- GitHub repo with CI (`pnpm check`) and hand-started build workflows: APK (+ emulator copy), AAB (signed, main
+  only), unsigned iOS archive + IPA (+ simulator app); Android and iOS launch checks open those copies.
+
+## Phase 1: Login and session
+Contract: 2, 3.
+- Splash + session restore; login (email, password, device id + device name); remember email only.
+- Token storage (secure storage), refresh with one refresh at a time, auto logout when refresh fails.
+- Device-bound help dialog with "copy message for the admin"; disabled account / group messages.
+- Logout (confirm); change password.
+- Load permissions and my group; role-based routing to the three homes (empty placeholders for now).
+
+## Phase 2: App shell and shared field tools
+Contract: 2, 4, 16.
+- User shell tabs (hidden by permission), admin and super-admin homes, side drawer per role.
+- Subscription banner, no-internet screen/banner, permission-denied explanations.
+- Plate input (free text + boxes) and plate normaliser (letters, digits, Arabic-Indic digits, spoken words, API form).
+- Location guard: fresh accurate fix, GPS-off / permission dialogs, open settings.
+- Alerts: wanted sound (plays in silent mode), vibration patterns (strong, light, gentle, countdown).
+- File helpers: save to device / share, Arabic file names with dates; pagination, pull-to-refresh, search box.
+
+## Phase 3: Check files and data files
+Contract: 8.1, 8.2, 2 (row limits).
+- Check files: list, search/filter, upload (Excel/CSV, ≤ 50 MB, progress, cancel), set active / deactivate, replace one
+  bank's plates (bank list + file, result summary), download/share, delete.
+- Data files: list, on/off, drag to reorder, read-only / not-allowed badges, capacity usage, upload (password,
+  ≤ 200 MB, progress, cancel, import-status polling, duplicate name → rename and re-upload), append, download, delete.
+- These come early because live check, recording and sorting all depend on them.
+
+## Phase 4: Manual check and live-check history
+Contract: 5 (manual check, history).
+- Manual check card with result dialog (wanted / clean) and alerts.
+- History: sessions list, expandable session plates (paged, search), all-plates tab with filters, edit plate row
+  (row vs whole-session scope), delete row, stop active session, delete one / all, Excel exports (single, multi-select,
+  all), convert to data file (new or append).
+- Everything here is plain REST, so it is built and tested before the hard real-time part.
+
+## Phase 5: Live check, real time
+Contract: 5 (before starting, running, each plate).
+- SignalR connection to `/hubs/live-check` with JWT; start / stop; events (started, plate checked, stopped, AI
+  disconnected, error); start timeout.
+- Microphone PCM16 16 kHz mono streaming in ~200 ms chunks (native module), screen awake, Android foreground service,
+  screen locked keeps working; refuse during phone calls.
+- Location updates during the session; network quality pill (type + ping); bounded audio buffer and auto reconnect.
+- Plates list (cards / table), wanted alert, search, copy, open location, clear screen, export; plates survive an app
+  restart; auto-stop after 10 minutes with no plate.
+- Tested on a real phone against the real backend and AI pod (owner present for the live test).
+
+## Phase 6: Recording sessions
+Contract: 6 (recording, upload, sessions list, details, plates).
+- Session info form, GPS tracking (auto every N s / manual pin), points with audio offsets.
+- AAC recording, 5-minute cap with 4:00 warning and countdown, pause/resume, auto-pause on incoming call, foreground
+  service.
+- Recordings kept on the phone until uploaded; background upload (create → GPS points → complete → status polling);
+  pending recordings banner "upload all"; matched-plates popup; finish from an existing audio file.
+- Manual plate insertion during a session (wanted result pauses recording).
+- Sessions list (search, status filters, counts), details, plates, retry, edit district/street, append to data file,
+  audio play/download/share, Excel, delete one / selected / all.
+
+## Phase 7: Recording archive
+Contract: 6 (archive).
+- Archive table, search, edit row (row vs session scope), delete row, quick-add plate, clear all, export/share,
+  convert to data file.
+
+## Phase 8: Sorting: start a job
+Contract: 8.3.
+- Filter type New / Full; referral file (pick, or opened from another app) → inspect → sheets, plate column per sheet,
+  referral columns, historical columns, password → upload; paste plates with live count + preview; sort the active check
+  file; sort a certificate batch (latest or picked); preconditions with clear messages; job status polling; latest-job
+  card.
+- "Open with" from other apps (Android intent / iOS document types) routes the file here.
+
+## Phase 9: Sorting: results and history
+Contract: 8.4.
+- Job list (paged) with stats; results as an interactive spreadsheet (zoom, hide/show columns, duplicate colouring) and
+  as a list; unmatched tab; search, copy, open location.
+- Edit historical record, remove from result / delete from data file, append all to the check file under a bank name,
+  WhatsApp share, exports (full / matched / unmatched / combined from multi-select), delete one / all.
+
+## Phase 10: Maps
+Contract: 9.
+- Map sources Latest / My pins / Uploaded file; upload / replace / delete map file (role-limited).
+- Markers with clusters, my location, zoom, fit all; car card (copy, open in maps/navigation).
+- Results list with search, "on map / without coordinates", nearest-by-road sorting with fallback.
+- Decide the map provider and routing service at the start of the phase (ask the owner).
+
+## Phase 11: Lease certificates
+Contract: 10.
+- Certificates list (search, filters, include indexed, paged), card, detail, PDF viewer (pages, download, share).
+- Batches list, latest batch banner, sort a batch.
+- Admin / super admin Drive tab: status, sync now, sync details, live Drive check, rebuild index, retry one / failed
+  (with stuck), manual edit.
+
+## Phase 12: Admin team tools
+Contract: 11.
+- Members list (search, paged), detail, edit, remove from group, reset device.
+- Member permissions and sortable data files.
+- Group and per-member matched plates (source filter, search, table, details).
+- Member locations: request snapshot (cooldown), map + unavailable list; and on every phone the quiet
+  `/hubs/member-location` responder (`LocationRequested` → `ReportLocation` / `ReportUnavailable`).
+- Admin & group overview.
+
+## Phase 13: Super admin
+Contract: 13.
+- Overview counts; admins (create, edit, activate/deactivate, reset device, features, subscription); users (filters,
+  KPIs, create with permissions, edit, activate/deactivate, reset device, features, permissions + sortable files, group
+  assign/move/remove, data row limit, delete with transfer report); groups (filters, KPIs, create, edit, activate /
+  deactivate, assign admin, row limit, delete when empty, group details and members).
+- Subscription sheet (quick months with preview, exact date+time, unlimited); lookup search dialogs.
+
+## Phase 14: Profile, settings, guidelines, push
+Contract: 12, 14.
+- Profile (info, subscription, permissions explained, my matches, change password, logout).
+- Settings (theme, sound test, vibration test, push on/off, GPS status, app info).
+- Guidelines written fresh per audience, searchable, expand/collapse.
+- FCM: permission, token register/remove, foreground toast, background notifications, channel.
+
+## Phase 15: Hardening and store release
+Contract: 0, 18.
+- Full pass on real Android and iOS devices: every role, every permission combination, weak network, GPS off,
+  permission denied, long sessions, battery behaviour, light/dark, small and large screens, accessibility labels.
+- Performance (long lists, big tables), app size, crash reporting (if the owner picks a tool).
+- App name, ids, icon, splash, store listings (owner decides every public-facing text), privacy texts, signing,
+  production base URL over HTTPS, production builds from the AAB / iOS workflows, submission to Google Play and the App Store.
+
+---
+
+## Order and dependencies
+
+0 → 1 → 2 → 3 → (4 → 5) → (6 → 7) → (8 → 9) → 10 → 11 → 12 → 13 → 14 → 15
+
+- 4 needs the active check file (3); 5 builds on 4's plate model and alerts (2).
+- 6 and 7 need data files (3) for "append / convert".
+- 8 needs data files, check files (3) and, for the certificate source, the batch list (built minimal in 8, full in 11).
+- 10 reads sort results (9). 12 and 13 can move earlier if the owner wants admins working sooner.
+
+## Before the phases that need them, ask the owner
+- Phase 0 (answered 2026-12-05): builds through GitHub Actions in a public repo, like realestate and tawsela.
+- Phase 5: a test session on the live AI pod .
+- Phase 10: map tiles and routing provider (free vs paid, API keys).
+- Phase 15: app name, package/bundle ids, icon, store texts, production domain, crash reporting.
