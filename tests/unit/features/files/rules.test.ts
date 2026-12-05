@@ -1,0 +1,190 @@
+import {
+  activeCheckFile,
+  checkFileProblem,
+  CHECK_FILE_RULES,
+  dataFileAccess,
+  DATA_FILE_RULES,
+  filterCheckFiles,
+  importOutcome,
+  isImporting,
+  moveFile,
+  quotaInfo,
+  withName,
+  type CheckFile,
+  type DataFile,
+} from '@/features/files/rules';
+
+import { permissionsReply } from '../../../utils/auth';
+
+const file = (overrides: Partial<DataFile> = {}): DataFile => ({
+  id: 'f1',
+  fileName: 'حي الملز.xlsx',
+  rowCount: 1200,
+  isActiveForFiltering: true,
+  sortOrder: 1,
+  requiresPassword: false,
+  ownerName: 'أحمد علي',
+  importStatus: 'Completed',
+  createdAt: '2026-12-01T10:00:00',
+  ...overrides,
+});
+
+const me = (role: 'User' | 'Admin' | 'SuperAdmin' = 'User') => ({ role, fullName: 'أحمد علي' });
+
+describe('dataFileAccess', () => {
+  it('lets a user with upload permission manage only their own files', () => {
+    const perms = permissionsReply({ canUploadDataFiles: true }) as never;
+    expect(dataFileAccess(file(), me(), perms)).toMatchObject({ mine: true, canManage: true, readOnly: false });
+    expect(dataFileAccess(file({ ownerName: 'سارة' }), me(), perms)).toMatchObject({ mine: false, canManage: false, readOnly: true });
+  });
+
+  it('keeps even own files read-only without upload permission (as the backend)', () => {
+    const perms = permissionsReply({ canUploadDataFiles: false }) as never;
+    expect(dataFileAccess(file(), me(), perms)).toMatchObject({ canManage: false, readOnly: true });
+  });
+
+  it('lets the admin and super admin manage every file in scope', () => {
+    expect(dataFileAccess(file({ ownerName: 'سارة' }), me('Admin'), permissionsReply() as never).canManage).toBe(true);
+    expect(dataFileAccess(file({ ownerName: 'سارة' }), me('SuperAdmin'), permissionsReply() as never).canManage).toBe(true);
+  });
+
+  it('flags files the admin did not allow this user to sort against', () => {
+    const perms = permissionsReply({ sortableDataFileIds: ['f2'] }) as never;
+    expect(dataFileAccess(file({ id: 'f1' }), me(), perms).sortBlocked).toBe(true);
+    expect(dataFileAccess(file({ id: 'f2' }), me(), perms).sortBlocked).toBe(false);
+    expect(dataFileAccess(file(), me(), permissionsReply({ sortableDataFileIds: [] }) as never).sortBlocked).toBe(false);
+    expect(dataFileAccess(file(), me('Admin'), permissionsReply({ sortableDataFileIds: ['f2'] }) as never).sortBlocked).toBe(false);
+  });
+});
+
+describe('quotaInfo', () => {
+  it('shows usage against the limit', () => {
+    expect(quotaInfo({ groupTotalRows: 2500, maxRows: 10000, remainingRows: 7500 })).toEqual({
+      text: 'استهلاك السعة: 2,500 / 10,000 صف',
+      level: 'ok',
+      fraction: 0.25,
+    });
+  });
+
+  it('warns with 10% or less left, and blocks when full', () => {
+    expect(quotaInfo({ groupTotalRows: 9200, maxRows: 10000, remainingRows: 800 }).level).toBe('low');
+    expect(quotaInfo({ groupTotalRows: 10000, maxRows: 10000, remainingRows: 0 }).level).toBe('full');
+  });
+
+  it('says unlimited without a limit', () => {
+    expect(quotaInfo({ groupTotalRows: 2500, maxRows: null, remainingRows: null })).toEqual({
+      text: 'استهلاك السعة: 2,500 صف (غير محدود)',
+      level: 'unlimited',
+      fraction: 0,
+    });
+  });
+});
+
+describe('isImporting', () => {
+  it('is true while pending or processing', () => {
+    expect(isImporting('Pending')).toBe(true);
+    expect(isImporting('Processing')).toBe(true);
+    expect(isImporting('Completed')).toBe(false);
+    expect(isImporting('Failed')).toBe(false);
+  });
+});
+
+describe('moveFile', () => {
+  const list = [file({ id: 'a', sortOrder: 1 }), file({ id: 'b', sortOrder: 2 }), file({ id: 'c', sortOrder: 3 })];
+
+  it('swaps with the neighbour and numbers the order from 1', () => {
+    expect(moveFile(list, 'c', 'up')).toEqual([
+      { id: 'a', sortOrder: 1 },
+      { id: 'c', sortOrder: 2 },
+      { id: 'b', sortOrder: 3 },
+    ]);
+    expect(moveFile(list, 'a', 'down')?.map((i) => i.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('does nothing at the ends', () => {
+    expect(moveFile(list, 'a', 'up')).toBeNull();
+    expect(moveFile(list, 'c', 'down')).toBeNull();
+  });
+});
+
+describe('checkFileProblem', () => {
+  it('accepts Excel and CSV within the size', () => {
+    expect(checkFileProblem({ name: 'a.xlsx', size: 1000 }, DATA_FILE_RULES)).toBeNull();
+    expect(checkFileProblem({ name: 'A.CSV', size: 1000 }, CHECK_FILE_RULES)).toBeNull();
+  });
+
+  it('refuses other types, empty and too big files', () => {
+    expect(checkFileProblem({ name: 'a.pdf', size: 10 }, DATA_FILE_RULES)).toBe('اختر ملف Excel أو CSV.');
+    expect(checkFileProblem({ name: 'a.xlsx', size: 0 }, DATA_FILE_RULES)).toBe('الملف فارغ.');
+    expect(checkFileProblem({ name: 'a.xlsx', size: 51 * 1024 * 1024 }, CHECK_FILE_RULES)).toBe('حجم الملف أكبر من 50 م.ب.');
+    expect(checkFileProblem({ name: 'a.xlsx', size: 201 * 1024 * 1024 }, DATA_FILE_RULES)).toBe('حجم الملف أكبر من 200 م.ب.');
+  });
+});
+
+describe('withName', () => {
+  it('keeps the original extension', () => {
+    expect(withName('حي الملز.xlsx', 'حي الملز 2')).toBe('حي الملز 2.xlsx');
+    expect(withName('a.xlsx', 'b.xlsx')).toBe('b.xlsx');
+    expect(withName('a.csv', '  ')).toBe('a.csv');
+    expect(withName('a.xlsx', 'b/c')).toBe('b c.xlsx');
+  });
+});
+
+describe('check files', () => {
+  const files: CheckFile[] = [
+    { id: '1', fileName: 'بنك الراجحي.xlsx', totalPlates: 900, isActive: false, uploaderName: 'سارة', createdAt: '2026-12-01T10:00:00' },
+    { id: '2', fileName: 'المجمع ديسمبر.xlsx', totalPlates: 5000, isActive: true, uploaderName: 'أحمد', createdAt: '2026-12-03T10:00:00' },
+  ];
+
+  it('filters by name and state', () => {
+    expect(filterCheckFiles(files, 'راجحي', 'all').map((f) => f.id)).toEqual(['1']);
+    expect(filterCheckFiles(files, '', 'active').map((f) => f.id)).toEqual(['2']);
+    expect(filterCheckFiles(files, '', 'disabled').map((f) => f.id)).toEqual(['1']);
+    expect(filterCheckFiles(files, '', 'all')).toHaveLength(2);
+  });
+
+  it('finds the active reference', () => {
+    expect(activeCheckFile(files)?.id).toBe('2');
+    expect(activeCheckFile([files[0]!])).toBeNull();
+  });
+});
+
+describe('importOutcome', () => {
+  const upload = { id: 'f1', kind: 'upload' as const, name: 'a.xlsx' };
+  const append = { id: 'f1', kind: 'append' as const, name: 'a.xlsx', before: { rowCount: 100, importError: null } };
+
+  it('waits for an upload to complete or fail', () => {
+    expect(importOutcome(upload, { status: 'Processing', rowCount: 0, importError: null })).toEqual({ done: false });
+    expect(importOutcome(upload, { status: 'Completed', rowCount: 340, importError: null })).toEqual({
+      done: true,
+      ok: true,
+      rowCount: 340,
+      added: 340,
+    });
+    expect(importOutcome(upload, { status: 'Failed', rowCount: 0, importError: 'ملف تالف' })).toEqual({
+      done: true,
+      ok: false,
+      error: 'ملف تالف',
+    });
+  });
+
+  it('sees an append finish by its row count, not its status', () => {
+    expect(importOutcome(append, { status: 'Completed', rowCount: 100, importError: null })).toEqual({ done: false });
+    expect(importOutcome(append, { status: 'Completed', rowCount: 160, importError: null })).toEqual({
+      done: true,
+      ok: true,
+      rowCount: 160,
+      added: 60,
+    });
+  });
+
+  it('sees an append refused by a new import error', () => {
+    expect(importOutcome(append, { status: 'Completed', rowCount: 100, importError: 'امتلأت السعة' })).toEqual({
+      done: true,
+      ok: false,
+      error: 'امتلأت السعة',
+    });
+    const hadError = { ...append, before: { rowCount: 100, importError: 'قديم' } };
+    expect(importOutcome(hadError, { status: 'Completed', rowCount: 100, importError: 'قديم' })).toEqual({ done: false });
+  });
+});

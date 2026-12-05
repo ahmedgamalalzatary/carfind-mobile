@@ -27,3 +27,10 @@ export function renderWithProviders(ui: ReactElement, opts: { theme?: 'light' | 
   );
   return render(ui, { wrapper: Providers });
 }
+
+/** Like renderWithProviders, plus what the signed-in area adds (file export). */
+export function renderSignedIn(ui: ReactElement) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded late so tests can mock its modules first
+  const { ExportProvider } = require('@/features/files/ExportSheet') as typeof import('@/features/files/ExportSheet');
+  return renderWithProviders(<ExportProvider>{ui}</ExportProvider>);
+}

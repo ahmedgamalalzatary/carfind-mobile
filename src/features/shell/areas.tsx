@@ -1,11 +1,49 @@
 // Every area of the shells, as placeholders until its phase (docs/phases.md). Areas behind a
 // permission explain themselves when it is off.
+import { router } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { AppText, Card } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
+import { useTheme } from '@/theme';
 
 import { ComingSoon } from './ComingSoon';
 
+/** Links to the file pages, which work before the area itself is built. */
+function FileLinks({ links }: { links: { href: '/data-files' | '/check-files'; title: string; about: string }[] }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.md, padding: spacing.lg }}>
+      {links.map((link) => (
+        <Pressable key={link.href} accessibilityRole="button" accessibilityLabel={link.title} onPress={() => router.push(link.href)}>
+          <Card>
+            <AppText variant="title" weight="bold">
+              {link.title}
+            </AppText>
+            <AppText color="textMuted">{link.about}</AppText>
+          </Card>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const DATA_FILES_LINK = {
+  href: '/data-files',
+  title: 'ملفات البيانات',
+  about: 'اللوحات التي رصدها فريقك، والتي يبحث فيها الفرز.',
+} as const;
+const CHECK_FILES_LINK = {
+  href: '/check-files',
+  title: 'ملفات التشييك',
+  about: 'قوائم البنوك للوحات المطلوبة، والمرجع النشط.',
+} as const;
+
 export const SortingArea = () => (
-  <ComingSoon title="الفرز والإحالة" phase={8} about="ارفع قائمة إحالة وطابقها مع ملفات البيانات لتعرف أين شوهدت السيارات." />
+  <ScrollView>
+    <FileLinks links={[DATA_FILES_LINK, CHECK_FILES_LINK]} />
+    <ComingSoon title="الفرز والإحالة" phase={8} about="ارفع قائمة إحالة وطابقها مع ملفات البيانات لتعرف أين شوهدت السيارات." />
+  </ScrollView>
 );
 
 export const RecordingArea = () => (
@@ -16,7 +54,10 @@ export const RecordingArea = () => (
 
 export const CheckArea = () => (
   <PermissionGate needs="canCheck">
-    <ComingSoon title="التشييك" phase={4} about="انطق اللوحات أثناء القيادة لتعرف فوراً إن كانت مطلوبة، أو افحص لوحة يدوياً." />
+    <ScrollView>
+      <FileLinks links={[CHECK_FILES_LINK]} />
+      <ComingSoon title="التشييك" phase={4} about="انطق اللوحات أثناء القيادة لتعرف فوراً إن كانت مطلوبة، أو افحص لوحة يدوياً." />
+    </ScrollView>
   </PermissionGate>
 );
 

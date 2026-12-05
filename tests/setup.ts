@@ -48,3 +48,15 @@ jest.mock('expo-audio', () => {
 });
 
 jest.mock('@react-native-community/netinfo', () => jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'));
+
+// Native uploads and downloads: a fake the tests program through tests/utils/api.ts (transfers()).
+jest.mock('@/api/transfers', () => ({
+  nativeTransfers: {
+    upload: jest.fn(async ({ url }: { url: string }) => {
+      throw new Error(`Unexpected upload to ${url}: fake it with transfers()`);
+    }),
+    download: jest.fn(async ({ url }: { url: string }) => {
+      throw new Error(`Unexpected download from ${url}: fake it with transfers()`);
+    }),
+  },
+}));

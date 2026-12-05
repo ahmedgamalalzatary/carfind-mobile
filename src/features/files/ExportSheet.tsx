@@ -1,0 +1,92 @@
+// Getting a file from the server onto the phone (contract 4): download it, then save it to a place
+// the user picks or share it.
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+
+import { toApiError } from '@/api/errors';
+import { AppText, Button, Sheet, useToast } from '@/components/ui';
+import { MIME, saveToDevice, shareFile } from '@/lib/files';
+import { useTheme } from '@/theme';
+
+import { downloadFolder, fileNameOf } from './pick';
+
+/** Downloads into the given folder and returns the local file's URI. */
+export type Download = (folder: string, signal: AbortSignal) => Promise<string>;
+
+type ExportApi = (title: string, download: Download, mimeType?: string) => void;
+
+const ExportContext = createContext<ExportApi | null>(null);
+
+type State =
+  | { step: 'idle' }
+  | { step: 'downloading'; title: string }
+  | { step: 'ready'; title: string; uri: string; mimeType: string };
+
+export function ExportProvider({ children }: { children: ReactNode }) {
+  const { colors, spacing } = useTheme();
+  const toast = useToast();
+  const [state, setState] = useState<State>({ step: 'idle' });
+  const controller = useRef<AbortController | null>(null);
+
+  const start = useCallback<ExportApi>(
+    (title, download, mimeType = MIME.xlsx) => {
+      controller.current = new AbortController();
+      setState({ step: 'downloading', title });
+      download(downloadFolder(), controller.current.signal).then(
+        (uri) => setState({ step: 'ready', title, uri, mimeType }),
+        (error: unknown) => {
+          setState({ step: 'idle' });
+          const apiError = toApiError(error);
+          if (apiError.kind !== 'cancelled') toast.show(apiError.message, 'error');
+        },
+      );
+    },
+    [toast],
+  );
+
+  const close = () => {
+    controller.current?.abort();
+    setState({ step: 'idle' });
+  };
+
+  const save = async () => {
+    if (state.step !== 'ready') return;
+    const result = await saveToDevice(state.uri, fileNameOf(state.uri), state.mimeType).catch(() => 'failed' as const);
+    if (result === 'saved') toast.show('تم حفظ الملف.', 'success');
+    else if (result === 'failed') toast.show('تعذّر حفظ الملف. جرّب المشاركة.', 'error');
+    if (result !== 'cancelled') setState({ step: 'idle' });
+  };
+
+  const share = async () => {
+    if (state.step !== 'ready') return;
+    await shareFile(state.uri, state.mimeType).catch(() => toast.show('تعذّرت مشاركة الملف.', 'error'));
+    setState({ step: 'idle' });
+  };
+
+  return (
+    <ExportContext.Provider value={start}>
+      {children}
+      <Sheet visible={state.step !== 'idle'} title={state.step === 'idle' ? '' : state.title} onClose={close}>
+        {state.step === 'downloading' ? (
+          <View style={{ alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
+            <ActivityIndicator size="large" color={colors.primary} />
+            <AppText>جارٍ تجهيز الملف…</AppText>
+            <Button label="إلغاء" variant="secondary" onPress={close} />
+          </View>
+        ) : state.step === 'ready' ? (
+          <View style={{ gap: spacing.md }}>
+            <AppText weight="bold">{fileNameOf(state.uri)}</AppText>
+            <Button label="حفظ على الهاتف" onPress={() => void save()} fullWidth />
+            <Button label="مشاركة" variant="secondary" onPress={() => void share()} fullWidth />
+          </View>
+        ) : null}
+      </Sheet>
+    </ExportContext.Provider>
+  );
+}
+
+export function useExport(): ExportApi {
+  const api = useContext(ExportContext);
+  if (!api) throw new Error('useExport must be used inside ExportProvider');
+  return api;
+}

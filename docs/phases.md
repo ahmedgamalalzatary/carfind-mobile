@@ -62,6 +62,11 @@ Contract: 8.1, 8.2, 2 (row limits).
 - Data files: list, on/off, drag to reorder, read-only / not-allowed badges, capacity usage, upload (password,
   ≤ 200 MB, progress, cancel, import-status polling, duplicate name → rename and re-upload), append, download, delete.
 - These come early because live check, recording and sorting all depend on them.
+- Done, following the backend: data files are reordered with up/down buttons (no drag); "mine" is matched by the
+  owner's name, since the list sends no owner id; an append keeps the file "Completed", so its end is seen by the row
+  count or a new import error; a new check file becomes the active reference by itself (server rule); any member may
+  switch the active reference (the route has no permission policy). Both pages open from the sorting tab, check files
+  also from the live-check tab, until those tabs are built.
 
 ## Phase 4: Manual check and live-check history
 Contract: 5 (manual check, history).

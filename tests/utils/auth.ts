@@ -39,3 +39,39 @@ export async function signedInAs(role: Role = 'User') {
   resetSession();
   await useSession.getState().signIn(makeSession({}, role));
 }
+
+export const dataFile = (overrides: Record<string, unknown> = {}) => ({
+  id: 'f1',
+  fileName: 'حي الملز.xlsx',
+  rowCount: 1200,
+  isActiveForFiltering: true,
+  sortOrder: 1,
+  requiresPassword: false,
+  ownerName: 'أحمد علي',
+  importStatus: 'Completed',
+  createdAt: '2026-12-01T10:00:00',
+  ...overrides,
+});
+
+export const dataFilesReply = (items: unknown[], header: Record<string, unknown> = {}) => ({
+  header: {
+    totalFilesCount: items.length,
+    groupTotalRows: 2500,
+    currentUserRows: 1200,
+    groupName: 'فريق الشمال',
+    maxRows: 10000,
+    remainingRows: 7500,
+    ...header,
+  },
+  items,
+});
+
+export const checkFile = (overrides: Record<string, unknown> = {}) => ({
+  id: 'c1',
+  fileName: 'المجمع ديسمبر.xlsx',
+  totalPlates: 5000,
+  isActive: true,
+  uploaderName: 'سارة',
+  createdAt: '2026-12-03T10:00:00',
+  ...overrides,
+});

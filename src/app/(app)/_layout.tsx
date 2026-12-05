@@ -2,6 +2,7 @@
 // pages the menu opens. A role's tabs are open to that role only.
 import { Stack } from 'expo-router';
 
+import { ExportProvider } from '@/features/files/ExportSheet';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { ConnectionWatcher } from '@/features/network/network';
 import { DrawerProvider } from '@/features/shell/Drawer';
@@ -15,6 +16,8 @@ const PAGE_TITLES: Record<string, string> = {
   certificates: 'شهادات التأجير',
   guidelines: 'الإرشادات',
   settings: 'الإعدادات',
+  'data-files': 'ملفات البيانات',
+  'check-files': 'ملفات التشييك',
 };
 
 export default function SignedInLayout() {
@@ -28,29 +31,31 @@ export default function SignedInLayout() {
   return (
     <DrawerProvider>
       <LocationGuardProvider>
-        <ConnectionWatcher />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            header: ({ options }) => <ShellHeader title={options.title ?? ''} back />,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Stack.Protected guard={role === 'User'}>
-            <Stack.Screen name="user" />
-          </Stack.Protected>
-          <Stack.Protected guard={role === 'Admin'}>
-            <Stack.Screen name="admin" />
-            {page('member-locations', 'مواقع الأعضاء')}
-            {page('matched-plates', 'اللوحات المطابقة للمجموعة')}
-            {page('admin-overview', 'المشرف والمجموعة')}
-          </Stack.Protected>
-          <Stack.Protected guard={role === 'SuperAdmin'}>
-            <Stack.Screen name="super-admin" />
-            {page('account', 'النظام والحساب')}
-          </Stack.Protected>
-          {Object.entries(PAGE_TITLES).map(([name, title]) => page(name, title))}
-        </Stack>
+        <ExportProvider>
+          <ConnectionWatcher />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              header: ({ options }) => <ShellHeader title={options.title ?? ''} back />,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Stack.Protected guard={role === 'User'}>
+              <Stack.Screen name="user" />
+            </Stack.Protected>
+            <Stack.Protected guard={role === 'Admin'}>
+              <Stack.Screen name="admin" />
+              {page('member-locations', 'مواقع الأعضاء')}
+              {page('matched-plates', 'اللوحات المطابقة للمجموعة')}
+              {page('admin-overview', 'المشرف والمجموعة')}
+            </Stack.Protected>
+            <Stack.Protected guard={role === 'SuperAdmin'}>
+              <Stack.Screen name="super-admin" />
+              {page('account', 'النظام والحساب')}
+            </Stack.Protected>
+            {Object.entries(PAGE_TITLES).map(([name, title]) => page(name, title))}
+          </Stack>
+        </ExportProvider>
       </LocationGuardProvider>
     </DrawerProvider>
   );

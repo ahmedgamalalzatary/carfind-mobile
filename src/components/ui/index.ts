@@ -11,3 +11,4 @@ export { ToastProvider, useToast, type ToastTone } from './Toast';
 export { Banner, type BannerProps } from './Banner';
 export { PaginationBar, ThemedRefreshControl, type PaginationBarProps } from './PaginationBar';
 export { SearchBox, type SearchBoxProps } from './SearchBox';
+export { Badge, type BadgeTone } from './Badge';

@@ -59,3 +59,19 @@ export function requestOf(fetchMock: jest.Mock, call = 0) {
     body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
   };
 }
+
+type FakeTransfers = {
+  upload: jest.Mock<Promise<{ status: number; body: string }>, [Record<string, unknown>]>;
+  download: jest.Mock<Promise<string>, [Record<string, unknown>]>;
+};
+
+/** The app's native transfer layer (mocked in tests/setup.ts), to program uploads and downloads. */
+export function transfers(): FakeTransfers {
+  return jest.requireMock<{ nativeTransfers: FakeTransfers }>('@/api/transfers').nativeTransfers;
+}
+
+/** An upload reply in the backend's envelope. */
+export const uploadReply = (status: number, data: unknown, message = 'Success') => ({
+  status,
+  body: JSON.stringify({ success: status < 400, message, data, errors: status < 400 ? null : [message], statusCode: status }),
+});
