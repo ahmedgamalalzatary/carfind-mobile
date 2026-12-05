@@ -1,10 +1,11 @@
 // The signed-in area (contract 4): each role's tabs, the side menu, the location guard, and the
-// pages the menu opens. A role's tabs are open to that role only.
+// pages the menu opens, and the results of recording uploads. A role's tabs are open to that role only.
 import { Stack } from 'expo-router';
 
 import { ExportProvider } from '@/features/files/ExportSheet';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { ConnectionWatcher } from '@/features/network/network';
+import { UploadResults } from '@/features/recording/UploadResults';
 import { DrawerProvider } from '@/features/shell/Drawer';
 import { ShellHeader } from '@/features/shell/ShellHeader';
 import { useSession } from '@/stores/session';
@@ -19,6 +20,8 @@ const PAGE_TITLES: Record<string, string> = {
   'data-files': 'ملفات البيانات',
   'check-files': 'ملفات التشييك',
   'check-history': 'سجل التشييك',
+  recordings: 'التسجيلات السابقة',
+  'recording-plates': 'لوحات التسجيل',
 };
 
 export default function SignedInLayout() {
@@ -34,6 +37,7 @@ export default function SignedInLayout() {
       <LocationGuardProvider>
         <ExportProvider>
           <ConnectionWatcher />
+          <UploadResults />
           <Stack
             screenOptions={{
               headerShown: false,

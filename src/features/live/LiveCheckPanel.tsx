@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { AppText, Badge, Banner, Button, Card, TextField, useToast } from '@/components/ui';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
+import { Latest } from '@/lib/latest';
 import { useTheme } from '@/theme';
 
 import { foregroundService } from '../../../modules/carfind-foreground';
@@ -29,17 +30,6 @@ const GPS_MESSAGES: Record<Exclude<GpsState, 'ready' | 'checking'>, string> = {
 };
 
 type Listener = { current: ((data: ArrayBuffer, rate: number, channels: number) => void) | null };
-
-/** The newest value of something the session reads later (the native stream). */
-class Latest<T> {
-  constructor(private value: T) {}
-  get(): T {
-    return this.value;
-  }
-  set(value: T): void {
-    this.value = value;
-  }
-}
 
 /**
  * The session lives as long as the screen: created once (a new instance would lose the running

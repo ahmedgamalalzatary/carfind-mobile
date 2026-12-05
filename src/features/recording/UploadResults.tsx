@@ -1,0 +1,74 @@
+// What happens to an upload after the user moved on (contract 6): a toast when the transcription is
+// done or failed, and a popup with the wanted plates. Mounted once for the whole signed-in area.
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText, Button, Card, Sheet, useToast } from '@/components/ui';
+import { alerts } from '@/lib/alerts';
+import { formatPlate } from '@/lib/plate';
+import { useTheme } from '@/theme';
+
+import { recordingUploads, type RecordingUploads } from './pending';
+import { refreshRecordings } from './queries';
+import { uploadDoneMessage, type RecordedPlate } from './rules';
+
+export const MATCHED_TITLE = 'تم رصد لوحات مطابقة!';
+
+export function UploadResults({ uploads = recordingUploads }: { uploads?: RecordingUploads }) {
+  const { spacing } = useTheme();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [matched, setMatched] = useState<{ name: string; plates: RecordedPlate[] } | null>(null);
+
+  useEffect(
+    () =>
+      uploads.subscribe((event) => {
+        if (event.kind === 'uploadFailed') {
+          toast.show(`تعذّر رفع التسجيل: ${event.message} التسجيل محفوظ على الهاتف.`, 'error');
+          return;
+        }
+        void refreshRecordings(queryClient);
+        if (event.kind === 'done') {
+          toast.show(uploadDoneMessage(event.plates), 'success');
+          if (event.matched.length) {
+            setMatched({ name: event.displayName, plates: event.matched });
+            void alerts.wanted();
+          }
+        } else if (event.kind === 'failed') {
+          toast.show(`فشل تفريغ «${event.displayName}». أعد المحاولة من «التسجيلات السابقة».`, 'error');
+        } else {
+          toast.show(`تفريغ «${event.displayName}» يأخذ وقتاً. تابع حالته في «التسجيلات السابقة».`, 'info');
+        }
+      }),
+    [uploads, toast, queryClient],
+  );
+
+  const close = () => {
+    alerts.stop();
+    setMatched(null);
+  };
+
+  return (
+    <Sheet visible={matched !== null} title={MATCHED_TITLE} onClose={close}>
+      {matched ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText color="textMuted">{`في تسجيل «${matched.name}»`}</AppText>
+          {matched.plates.map((p) => (
+            <Card key={p.id} tone="danger" accessibilityLabel={`لوحة مطلوبة ${formatPlate(p.normalizedPlate)}`}>
+              <AppText variant="title" weight="bold">
+                {formatPlate(p.normalizedPlate)}
+              </AppText>
+              {p.bankName ? <AppText>{`البنك: ${p.bankName}`}</AppText> : null}
+              {p.vehicleTypeInCheckFile ? <AppText color="textMuted">{`النوع في ملف التشييك: ${p.vehicleTypeInCheckFile}`}</AppText> : null}
+              {[p.district, p.street].filter(Boolean).length ? (
+                <AppText color="textMuted">{[p.district, p.street].filter(Boolean).join(' - ')}</AppText>
+              ) : null}
+            </Card>
+          ))}
+          <Button label="تم" onPress={close} fullWidth />
+        </View>
+      ) : null}
+    </Sheet>
+  );
+}

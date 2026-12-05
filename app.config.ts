@@ -95,7 +95,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       ],
       [
         'expo-audio',
-        { microphonePermission: 'يحتاج كارفايند الميكروفون لتسمع اللوحات التي تنطقها في التشييك والتسجيل.' },
+        {
+          microphonePermission: 'يحتاج كارفايند الميكروفون لتسمع اللوحات التي تنطقها في التشييك والتسجيل.',
+          // A field recording keeps going with the screen locked.
+          enableBackgroundRecording: true,
+        },
       ],
       'expo-sharing',
     ],

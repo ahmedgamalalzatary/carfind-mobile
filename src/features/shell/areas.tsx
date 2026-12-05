@@ -8,6 +8,7 @@ import { AppText, Card } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
+import { RecordingPanel } from '@/features/recording/RecordingPanel';
 import { useTheme } from '@/theme';
 
 import { ComingSoon } from './ComingSoon';
@@ -61,7 +62,11 @@ export const SortingArea = () => (
 
 export const RecordingArea = () => (
   <PermissionGate needs="canRecord">
-    <ComingSoon title="التسجيل" phase={6} about="سجّل اللوحات بصوتك حتى 5 دقائق، ثم ارفع التسجيل للتفريغ." />
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+      <Padded>
+        <RecordingPanel />
+      </Padded>
+    </ScrollView>
   </PermissionGate>
 );
 

@@ -19,7 +19,7 @@ let player: AudioPlayer | null = null;
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
 /** Bumped by every alert and stop; a sound still loading plays only if nothing happened since. */
 let generation = 0;
-/** While live check records, the alarm must not switch the audio session out of recording. */
+/** While live check or a recording runs, the alarm must not switch the audio session out of recording. */
 let recording = false;
 
 export function setRecordingActive(active: boolean) {
@@ -38,6 +38,7 @@ async function playWantedSound(mine: number) {
       shouldPlayInBackground: true,
       interruptionMode: 'duckOthers',
       allowsRecording: recording,
+      allowsBackgroundRecording: recording,
     });
     if (mine !== generation) return;
     const sound = wantedPlayer();

@@ -109,6 +109,16 @@ Contract: 6 (recording, upload, sessions list, details, plates).
 - Manual plate insertion during a session (wanted result pauses recording).
 - Sessions list (search, status filters, counts), details, plates, retry, edit district/street, append to data file,
   audio play/download/share, Excel, delete one / selected / all.
+- Built 2026-12-05, unit- and screen-tested; not yet tried on a phone (the first APK build also compiles the native
+  module). Following the backend: the server session is created at upload time (create → points → complete), so a
+  recording made offline waits on the phone and each upload step is remembered and resumed; the server's duration is
+  measured from that moment. A manual plate during a recording is its own one-plate session on the server
+  (`/recording-sessions/manual-check`). Call detection without new permissions: Android reads the audio mode
+  (ringing / in call / VoIP), iOS uses CallKit's call observer, both added to `modules/carfind-foreground`. Recording
+  keeps going with the screen locked through expo-audio's own background recording, which on Android shows its own
+  small "Recording audio" notification next to ours ("CARFIND: تسجيل ميداني نشط", which also keeps GPS running).
+  Sharing several audio files at once is not possible (the share sheet takes one file): "save selected / all audio"
+  copies them into one folder on Android and opens the share sheet per file on iOS.
 
 ## Phase 7: Recording archive
 Contract: 6 (archive).

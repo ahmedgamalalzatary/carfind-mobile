@@ -8,12 +8,14 @@ export const MIME = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   csv: 'text/csv',
   pdf: 'application/pdf',
+  m4a: 'audio/mp4',
 } as const;
 
 const UTI: Record<string, string> = {
   [MIME.xlsx]: 'org.openxmlformats.spreadsheetml.sheet',
   [MIME.csv]: 'public.comma-separated-values-text',
   [MIME.pdf]: 'com.adobe.pdf',
+  [MIME.m4a]: 'com.apple.m4a-audio',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -52,4 +54,30 @@ export async function saveToDevice(uri: string, name: string, mimeType: string):
   const target = folder.createFile(name, mimeType);
   target.write(await new File(uri).bytes());
   return 'saved';
+}
+
+/**
+ * Several files at once. Android: one folder pick, every file copied there. iOS: the share sheet
+ * opens for each file in turn (it takes one file at a time). Returns how many were saved or shared.
+ */
+export async function saveFilesToDevice(files: { uri: string; name: string; mimeType: string }[]): Promise<number> {
+  if (!files.length) return 0;
+  if (Platform.OS !== 'android') {
+    let done = 0;
+    for (const file of files) {
+      await shareFile(file.uri, file.mimeType, 'حفظ الملف');
+      done += 1;
+    }
+    return done;
+  }
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync();
+  } catch {
+    return 0;
+  }
+  for (const file of files) {
+    folder.createFile(file.name, file.mimeType).write(await new File(file.uri).bytes());
+  }
+  return files.length;
 }

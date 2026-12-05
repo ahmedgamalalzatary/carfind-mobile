@@ -48,6 +48,11 @@ jest.mock('expo-audio', () => {
     setAudioModeAsync: jest.fn(async () => undefined),
     requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
     useAudioStream: jest.fn(() => ({ stream: { start: jest.fn(async () => undefined), stop: jest.fn() }, isStreaming: false })),
+    useAudioRecorder: jest.fn(() => ({ prepareToRecordAsync: jest.fn(), record: jest.fn(), pause: jest.fn(), stop: jest.fn(), currentTime: 0, uri: null })),
+    useAudioPlayer: jest.fn(() => mockPlayer),
+    useAudioPlayerStatus: jest.fn(() => ({ playing: false, currentTime: 0, duration: 0 })),
+    AudioQuality: { MIN: 0, LOW: 32, MEDIUM: 64, HIGH: 96, MAX: 127 },
+    IOSOutputFormat: { MPEG4AAC: 'aac ' },
   };
 });
 
