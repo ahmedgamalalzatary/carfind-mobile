@@ -152,6 +152,12 @@ Contract: 8.4.
   as a list; unmatched tab; search, copy, open location.
 - Edit historical record, remove from result / delete from data file, append all to the check file under a bank name,
   WhatsApp share, exports (full / matched / unmatched / combined from multi-select), delete one / all.
+- Built 2026-12-05, screen-tested: the sorting tab has two tabs, "الفرز" and "سجل الإحالة"; results open on their
+  own page ("نتيجة الفرز"). Following the backend: the record edit writes every field, but a result row carries only
+  the job's chosen data columns, so the edit is offered only when the job shows all seven (the default) and nothing
+  hidden gets blanked. Duplicates are marked with the server's palette (the Excel report's colours) as a stripe on
+  the row, readable in both themes. The stats strip counts all jobs, and the running jobs and uploaded plates of the
+  page shown (the server sends no totals for those). Unmatched plates and job list search/copy work on the page shown.
 
 ## Phase 10: Maps
 Contract: 9.

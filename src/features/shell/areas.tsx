@@ -1,7 +1,7 @@
 // Every area of the shells, as placeholders until its phase (docs/phases.md). Areas behind a
 // permission explain themselves when it is off.
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText, Card } from '@/components/ui';
@@ -9,6 +9,7 @@ import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
 import { RecordingPanel } from '@/features/recording/RecordingPanel';
+import { JobsHistory } from '@/features/sorting/JobsHistory';
 import { LatestJobCard } from '@/features/sorting/LatestJobCard';
 import { StartSortPanel } from '@/features/sorting/StartSortPanel';
 import { useTheme } from '@/theme';
@@ -55,18 +56,55 @@ const CHECK_FILES_LINK = {
   about: 'قوائم البنوك للوحات المطلوبة، والمرجع النشط.',
 } as const;
 
-export const SortingArea = () => (
-  <ScrollView keyboardShouldPersistTaps="handled">
-    <Padded>
-      <LatestJobCard />
-    </Padded>
-    <Padded>
-      <StartSortPanel />
-    </Padded>
-    <FileLinks links={[DATA_FILES_LINK, CHECK_FILES_LINK]} />
-    <ComingSoon title="سجل الفرز والنتائج" phase={9} about="كل عمليات الفرز ونتائجها التفصيلية والتصدير والمشاركة." />
-  </ScrollView>
-);
+/** Two tabs (contract 8): start a sort, and the referral history. */
+export function SortingArea() {
+  const { colors, radius, spacing } = useTheme();
+  const [tab, setTab] = useState<'sort' | 'history'>('sort');
+  const tabs = [
+    ['sort', 'الفرز'],
+    ['history', 'سجل الإحالة'],
+  ] as const;
+  return (
+    <View style={{ flex: 1 }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: 0 }}>
+        {tabs.map(([value, label]) => (
+          <Pressable
+            key={value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === value }}
+            onPress={() => setTab(value)}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: spacing.sm,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: tab === value ? colors.primary : colors.border,
+              backgroundColor: tab === value ? colors.primarySoft : colors.surface,
+            }}
+          >
+            <AppText weight="bold" color={tab === value ? 'primary' : 'textMuted'}>
+              {label}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
+      {tab === 'sort' ? (
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <Padded>
+            <LatestJobCard />
+          </Padded>
+          <Padded>
+            <StartSortPanel />
+          </Padded>
+          <FileLinks links={[DATA_FILES_LINK, CHECK_FILES_LINK]} />
+        </ScrollView>
+      ) : (
+        <JobsHistory />
+      )}
+    </View>
+  );
+}
 
 export const RecordingArea = () => (
   <PermissionGate needs="canRecord">

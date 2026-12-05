@@ -15,6 +15,7 @@ import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
 import { exportJob, jobResults } from './api';
+import { openResults } from './JobsHistory';
 import { useLatestJob } from './queries';
 import { FILTER_TYPES, JOB_STATUS, jobDoneMessage, SOURCE_LABELS } from './rules';
 import { useSortingStore } from './store';
@@ -72,6 +73,7 @@ export function LatestJobCard() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {job.status === 'Completed' ? (
           <>
+            <Button label="عرض النتائج" size="sm" onPress={() => openResults(job)} />
             <Button label="نسخ النتائج" size="sm" variant="secondary" onPress={() => void copyResults()} />
             <Button
               label="تقرير Excel"

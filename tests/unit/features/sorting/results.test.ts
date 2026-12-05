@@ -1,0 +1,80 @@
+import {
+  canEditRecord,
+  cellValue,
+  duplicateColor,
+  filterResultRows,
+  flattenResults,
+  jobStats,
+  locationUrl,
+  recordEditFrom,
+  resultColumns,
+  totalPages,
+  type JobResults,
+  type ResultRow,
+} from '@/features/sorting/results';
+
+const row = (overrides: Partial<ResultRow> = {}): ResultRow => ({
+  matchResultId: 1,
+  historicalPlateId: 10,
+  normalizedPlate: 'ابج1234',
+  rawPlate: 'ا ب ج 1234',
+  colorIndex: null,
+  dataColumns: { VehicleType: 'كامري', District: 'السليمانية' },
+  referralColumns: { اللون: 'أبيض' },
+  ...overrides,
+});
+
+const results = (overrides: Partial<JobResults> = {}): JobResults => ({
+  selectedHistoricalColumns: ['VehicleType', 'District'],
+  selectedReferralColumns: ['اللون'],
+  groups: [
+    { dataFileId: 'f1', dataFileName: 'الملز.xlsx', sortOrder: 1, rows: [row()] },
+    { dataFileId: 'f2', dataFileName: 'العليا.xlsx', sortOrder: 2, rows: [row({ matchResultId: 2, normalizedPlate: 'سصع99', dataColumns: { District: 'الورود' } })] },
+  ],
+  ...overrides,
+});
+
+describe('results', () => {
+  it('orders the columns: referral first, then data, with Arabic labels', () => {
+    const columns = resultColumns(results());
+    expect(columns.map((c) => c.label)).toEqual(['اللون', 'نوع السيارة', 'الحي']);
+    expect(cellValue(row(), columns[0]!)).toBe('أبيض');
+    expect(cellValue(row(), columns[1]!)).toBe('كامري');
+  });
+
+  it('flattens the groups keeping the data file name, and searches plates and values', () => {
+    const flat = flattenResults(results());
+    expect(flat.map((r) => r.dataFileName)).toEqual(['الملز.xlsx', 'العليا.xlsx']);
+    expect(filterResultRows(flat, 'س ص ع').map((r) => r.matchResultId)).toEqual([2]);
+    expect(filterResultRows(flat, 'أبيض')).toHaveLength(2);
+    expect(filterResultRows(flat, 'الورود').map((r) => r.matchResultId)).toEqual([2]);
+  });
+
+  it('colours duplicates with the report palette', () => {
+    expect(duplicateColor(null)).toBeNull();
+    expect(duplicateColor(0)).toBe('#D5BDAF');
+    expect(duplicateColor(11)).toBe('#D5BDAF');
+  });
+
+  it('allows editing a record only when the job shows every data column', () => {
+    expect(canEditRecord(results())).toBe(false);
+    expect(
+      canEditRecord(results({ selectedHistoricalColumns: ['VehicleType', 'Notes', 'Location', 'Street', 'District', 'RecordedAt', 'RecorderName'] })),
+    ).toBe(true);
+    expect(recordEditFrom(row())).toMatchObject({ rawPlate: 'ا ب ج 1234', VehicleType: 'كامري', Notes: '' });
+  });
+
+  it('opens a location given as a link or as coordinates', () => {
+    expect(locationUrl('https://maps.google.com/?q=1,2')).toBe('https://maps.google.com/?q=1,2');
+    expect(locationUrl(' 24.71, 46.67 ')).toBe('https://www.google.com/maps?q=24.71,46.67');
+    expect(locationUrl('عند المسجد')).toBeNull();
+    expect(locationUrl(null)).toBeNull();
+  });
+
+  it('counts pages and the stats strip', () => {
+    expect(totalPages(41, 20)).toBe(3);
+    expect(totalPages(0, 20)).toBe(1);
+    const job = { id: 'a', filterType: 'New', sourceType: 'DirectPaste', skippedPlatesCount: 0, matchedPlatesCount: 0, unmatchedPlatesCount: 0, createdAt: '' } as const;
+    expect(jobStats([{ ...job, status: 'Processing', totalReferralPlates: 5 }, { ...job, status: 'Completed', totalReferralPlates: 7 }])).toEqual({ processing: 1, plates: 12 });
+  });
+});
