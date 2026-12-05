@@ -142,7 +142,6 @@ export const AdminsArea = () => <ComingSoon title="المشرفون" phase={13} 
 export const UsersArea = () => <ComingSoon title="المستخدمون" phase={13} about="حسابات الباحثين الميدانيين وصلاحياتهم ومجموعاتهم." />;
 
 export const PAGES = {
-  certificates: { title: 'شهادات التأجير', phase: 11, about: 'شهادات التأجير المستخرجة من Drive، مجمّعة في دفعات.' },
   guidelines: { title: 'الإرشادات', phase: 14, about: 'شرح خطوة بخطوة لكل ميزة في التطبيق.' },
   settings: { title: 'الإعدادات', phase: 14, about: 'المظهر، تجربة التنبيهات، الإشعارات وحالة الـ GPS.' },
   account: { title: 'النظام والحساب', phase: 13, about: 'أرقام النظام وحسابك.' },

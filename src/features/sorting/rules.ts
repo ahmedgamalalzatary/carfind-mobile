@@ -2,6 +2,8 @@
 // choices and the form the server binds (ReferralJobsController, ReferralJobService).
 import { formatNumber } from '@/lib/format';
 
+import type { CertificateSortResult } from './api';
+
 export type FilterType = 'New' | 'Full';
 export type SourceType = 'FileUpload' | 'DirectPaste' | 'Certificates' | 'CheckFile';
 export type JobStatus = 'Processing' | 'Completed' | 'Failed';
@@ -147,6 +149,16 @@ export function uploadJobFields(input: SheetChoices & {
   input.referralColumns.forEach((c, i) => (fields[`SelectedReferralColumns[${i}]`] = c));
   input.historicalColumns.forEach((c, i) => (fields[`SelectedHistoricalColumns[${i}]`] = c));
   return fields;
+}
+
+/** What a certificate batch sort sent (CertificateSortResultDto). */
+export function batchSortNote(result: CertificateSortResult): string {
+  const skipped = result.skippedWithoutPlate + result.skippedFailed;
+  return (
+    `أُرسلت ${formatNumber(result.platesSent)} لوحة من الدفعة ${result.batchNo}` +
+    (result.duplicatePlates ? ` (${formatNumber(result.duplicatePlates)} مكررة)` : '') +
+    (skipped ? `، وتُركت ${formatNumber(skipped)} شهادة بلا لوحة صالحة.` : '.')
+  );
 }
 
 export const jobDoneMessage = (matched: number, total: number) =>

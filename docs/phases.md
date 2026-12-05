@@ -179,6 +179,13 @@ Contract: 10.
 - Batches list, latest batch banner, sort a batch.
 - Admin / super admin Drive tab: status, sync now, sync details, live Drive check, rebuild index, retry one / failed
   (with stuck), manual edit.
+- Built 2026-12-05, screen-tested; not yet seen on a phone. Owner's rule: the Drive tab, retry and manual edit are the
+  super admin's only; an admin sees exactly what a user sees (the backend still allows Admin, the app does not show it).
+  "By batch" starts on the latest batch (server scope `latest-batch`) and lists the latest 20 to pick from; "today" sends
+  the phone's time-zone offset. The PDF is downloaded once from `.../view` into the cache and shown with react-native-pdf
+  (with react-native-blob-util, its required peer); saving and sharing use that same file, since `.../download` sends
+  the same bytes. The list item has no "edited" flag, so "مُعدلة" shows in the detail only. The server's own success
+  messages are not passed through by the client, so the app shows the same texts itself.
 
 ## Phase 12: Admin team tools
 Contract: 11.

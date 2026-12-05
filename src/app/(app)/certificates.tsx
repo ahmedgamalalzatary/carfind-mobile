@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { CertificatesScreen } from '@/features/certificates/CertificatesScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="certificates" />;
-}
+export default CertificatesScreen;

@@ -17,7 +17,7 @@ import { useTheme } from '@/theme';
 import { pasteReferralJob, sortActiveCheckFile, sortBatch } from './api';
 import { refreshJobs, useBatches, useLatestBatch } from './queries';
 import { ReferralFileSection } from './ReferralFileSection';
-import { FILTER_TYPES, parsePastedPlates, type FilterType } from './rules';
+import { batchSortNote, FILTER_TYPES, parsePastedPlates, type FilterType } from './rules';
 import { useIncomingFile, useSortingStore } from './store';
 
 type Source = 'file' | 'paste' | 'checkFile' | 'batch';
@@ -218,12 +218,7 @@ function BatchSection({ filterType, onStarted }: { filterType: FilterType; onSta
   const submit = () =>
     run(async () => {
       const result = await sortBatch(api(), batchNo, filterType);
-      const skipped = result.skippedWithoutPlate + result.skippedFailed;
-      const note =
-        `أُرسلت ${formatNumber(result.platesSent)} لوحة من الدفعة ${result.batchNo}` +
-        (result.duplicatePlates ? ` (${formatNumber(result.duplicatePlates)} مكررة)` : '') +
-        (skipped ? `، وتُركت ${formatNumber(skipped)} شهادة بلا لوحة صالحة.` : '.');
-      return { jobId: result.referralJobId, note };
+      return { jobId: result.referralJobId, note: batchSortNote(result) };
     });
 
   return (

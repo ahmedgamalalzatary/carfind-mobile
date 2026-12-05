@@ -23,6 +23,7 @@ const PAGE_TITLES: Record<string, string> = {
   recordings: 'التسجيلات السابقة',
   'recording-plates': 'لوحات التسجيل',
   'sorting-results': 'نتيجة الفرز',
+  'certificate-viewer': 'عرض الشهادة',
 };
 
 export default function SignedInLayout() {
