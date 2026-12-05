@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { ExportProvider } from '@/features/files/ExportSheet';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { ConnectionWatcher } from '@/features/network/network';
+import { PushRegistrar } from '@/features/push/PushRegistrar';
 import { UploadResults } from '@/features/recording/UploadResults';
 import { LocationResponder } from '@/features/team/LocationResponder';
 import { DrawerProvider } from '@/features/shell/Drawer';
@@ -42,6 +43,7 @@ export default function SignedInLayout() {
           <ConnectionWatcher />
           <UploadResults />
           <LocationResponder />
+          <PushRegistrar />
           <Stack
             screenOptions={{
               headerShown: false,

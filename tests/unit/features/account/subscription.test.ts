@@ -54,7 +54,7 @@ describe('subscriptionStatus', () => {
   });
 
   it('is simply active with more time left', () => {
-    expect(subscriptionStatus(later(4 * DAY + 60_000), NOW)).toEqual({ kind: 'active', expiresAt: later(4 * DAY + 60_000) });
+    expect(subscriptionStatus(later(4 * DAY + 60_000), NOW)).toEqual({ kind: 'active', expiresAt: later(4 * DAY + 60_000), remaining: '4 أيام ودقيقة واحدة' });
   });
 
   it('reads the server date as UTC', () => {

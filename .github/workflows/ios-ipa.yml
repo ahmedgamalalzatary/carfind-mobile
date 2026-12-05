@@ -49,6 +49,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Write the Firebase config (optional)
+        env:
+          FIREBASE_CONFIG_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$FIREBASE_CONFIG_BASE64" ]; then echo "::notice::No GOOGLE_SERVICE_INFO_PLIST_BASE64 secret: push notifications are off in this build"; exit 0; fi
+          mkdir -p firebase && echo "$FIREBASE_CONFIG_BASE64" | base64 --decode > firebase/GoogleService-Info.plist
       - name: Generate the iOS project
         run: npx expo prebuild --platform ios --clean
 
@@ -122,6 +128,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Write the Firebase config (optional)
+        env:
+          FIREBASE_CONFIG_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$FIREBASE_CONFIG_BASE64" ]; then echo "::notice::No GOOGLE_SERVICE_INFO_PLIST_BASE64 secret: push notifications are off in this build"; exit 0; fi
+          mkdir -p firebase && echo "$FIREBASE_CONFIG_BASE64" | base64 --decode > firebase/GoogleService-Info.plist
       - name: Generate the iOS project
         run: npx expo prebuild --platform ios --clean
 

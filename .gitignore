@@ -45,3 +45,6 @@ yarn-error.*
 
 # local env
 .env
+
+# Firebase app config, written by CI from secrets (contract 14)
+/firebase/

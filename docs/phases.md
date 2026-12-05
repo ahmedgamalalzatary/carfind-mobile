@@ -224,6 +224,16 @@ Contract: 12, 14.
 - Settings (theme, sound test, vibration test, push on/off, GPS status, app info).
 - Guidelines written fresh per audience, searchable, expand/collapse.
 - FCM: permission, token register/remove, foreground toast, background notifications, channel.
+- Built 2026-12-05, screen-tested; not yet seen on a phone, and push not yet seen at all. Owner's choice: the Firebase
+  app config comes from GitHub secrets (`GOOGLE_SERVICES_JSON_BASE64`, `GOOGLE_SERVICE_INFO_PLIST_BASE64`), written to
+  the git-ignored `firebase/` folder before prebuild; without them that build has no push (settings says so) and
+  React Native Firebase stays unconfigured. Library: React Native Firebase (app + messaging 27.2.0), needed because
+  the server sends through FCM and iOS needs a real FCM token; with the iOS file the build switches to static
+  frameworks and adds the APNs entitlement and remote-notification mode (iOS not yet built with it). The Android
+  channel "تنبيهات CARFIND" is created by our own native module and set as FCM's default in `firebase.json`. The
+  token is removed from the server before logout and when push is turned off; a previous "off" is kept. The
+  backend's login reply has no email, so the profile shows the email typed at login (kept in the saved session).
+  "My matches" are the wanted plates of the current live session on this phone.
 
 ## Phase 15: Hardening and store release
 Contract: 0, 18.

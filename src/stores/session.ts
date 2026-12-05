@@ -73,7 +73,8 @@ export const useSession = create<SessionState>()((set, get) => ({
   replaceTokens: async (previousRefreshToken, session) => {
     const current = get();
     if (current.status !== 'signedIn' || current.session?.refreshToken !== previousRefreshToken) return;
-    set({ session });
+    // The refresh reply has no email; keep the one from login.
+    set({ session: { ...session, user: { ...session.user, email: session.user.email ?? current.session.user.email ?? null } } });
     await writeCurrent();
   },
 

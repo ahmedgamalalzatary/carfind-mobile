@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import withReleaseSigning from './plugins/with-release-signing.ts';
@@ -69,6 +71,16 @@ const allowsCleartext = serverUrl.trim().toLowerCase().startsWith('http://');
  */
 const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim() || undefined;
 
+/**
+ * Push notifications (contract 14) need the Firebase app config of the backend's Firebase project. CI
+ * writes it from GitHub secrets into /firebase (git-ignored); without it push is off in that build and
+ * React Native Firebase is left unconfigured (its plugin refuses to run without the file).
+ */
+const FIREBASE_ANDROID = './firebase/google-services.json';
+const FIREBASE_IOS = './firebase/GoogleService-Info.plist';
+const firebaseAndroid = existsSync(FIREBASE_ANDROID);
+const firebaseIos = existsSync(FIREBASE_IOS);
+
 export default ({ config }: ConfigContext): ExpoConfig =>
   withReleaseSigning({
     ...config,
@@ -81,6 +93,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     userInterfaceStyle: 'automatic',
     ios: {
       bundleIdentifier: IDENTITY.id,
+      // Push on iOS: the APNs entitlement (FCM delivers through APNs).
+      ...(firebaseIos ? { googleServicesFile: FIREBASE_IOS, entitlements: { 'aps-environment': 'production' } } : {}),
       buildNumber: String(buildNumber()),
       supportsTablet: true,
       infoPlist: {
@@ -90,10 +104,12 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Opened files are copied into the app (its Inbox), not edited in place.
         LSSupportsOpeningDocumentsInPlace: false,
         ...(allowsCleartext ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}),
+        ...(firebaseIos ? { UIBackgroundModes: ['remote-notification'] } : {}),
       },
     },
     android: {
       package: IDENTITY.id,
+      ...(firebaseAndroid ? { googleServicesFile: FIREBASE_ANDROID } : {}),
       versionCode: buildNumber(),
       intentFilters: [
         {
@@ -126,7 +142,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
           dark: { image: './assets/splash-icon.png', backgroundColor: '#000000' },
         },
       ],
-      ['expo-build-properties', { android: { usesCleartextTraffic: allowsCleartext } }],
+      [
+        'expo-build-properties',
+        // React Native Firebase on iOS needs static frameworks.
+        { android: { usesCleartextTraffic: allowsCleartext }, ...(firebaseIos ? { ios: { useFrameworks: 'static' } } : {}) },
+      ],
       [
         'expo-location',
         { locationWhenInUsePermission: 'يحتاج كارفايند موقعك لتسجيل مكان كل لوحة تفحصها أو تسجلها.' },
@@ -141,6 +161,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       ],
       'expo-sharing',
       ['react-native-maps', { androidGoogleMapsApiKey: googleMapsKey, iosGoogleMapsApiKey: googleMapsKey }],
+      ...(firebaseAndroid || firebaseIos ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),
     ],
     experiments: { typedRoutes: false },
     // Expo Go reads these two to switch the layout to right-to-left (builds use the plugin above).

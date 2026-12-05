@@ -11,6 +11,8 @@ export type SessionUser = {
   role: Role;
   /** ISO date, or null for an unlimited subscription. */
   subscriptionExpiresAt: string | null;
+  /** The email typed at login (the server's reply has none); kept across refreshes. */
+  email?: string | null;
 };
 
 export type Session = {

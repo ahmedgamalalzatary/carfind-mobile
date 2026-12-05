@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="settings" />;
-}
+export default SettingsScreen;

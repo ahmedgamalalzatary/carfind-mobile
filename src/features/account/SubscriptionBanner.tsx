@@ -55,5 +55,5 @@ export function SubscriptionSummary() {
   if (status.kind === 'endingSoon') {
     return <AppText color="warning" weight="bold">{`ينتهي خلال ${status.remaining} (${formatDateTime(status.expiresAt)})`}</AppText>;
   }
-  return <AppText>{`ساري حتى ${formatDateTime(status.expiresAt)}`}</AppText>;
+  return <AppText>{`ساري حتى ${formatDateTime(status.expiresAt)} • متبقٍ ${status.remaining}`}</AppText>;
 }

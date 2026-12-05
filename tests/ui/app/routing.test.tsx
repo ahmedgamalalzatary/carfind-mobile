@@ -80,7 +80,7 @@ describe('the user shell', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'القائمة' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'الإعدادات' }));
     expect(screen).toHavePathname('/settings');
-    expect(await screen.findByText('تُبنى في المرحلة 14.')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'تجربة صوت التنبيه' })).toBeOnTheScreen();
   });
 
   it('logs out from the side menu after confirming', async () => {

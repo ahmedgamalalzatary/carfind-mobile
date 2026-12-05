@@ -1,5 +1,4 @@
-// Every area of the shells, as placeholders until its phase (docs/phases.md). Areas behind a
-// permission explain themselves when it is off.
+// The work areas of the shells. Areas behind a permission explain themselves when it is off.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -14,8 +13,6 @@ import { JobsHistory } from '@/features/sorting/JobsHistory';
 import { LatestJobCard } from '@/features/sorting/LatestJobCard';
 import { StartSortPanel } from '@/features/sorting/StartSortPanel';
 import { useTheme } from '@/theme';
-
-import { ComingSoon } from './ComingSoon';
 
 /** Links to the file pages, which work before the area itself is built. */
 function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | '/check-history'; title: string; about: string }[] }) {
@@ -132,15 +129,3 @@ export const CheckArea = () => (
 );
 
 export const MapsArea = MapsScreen;
-
-
-export const PAGES = {
-  guidelines: { title: 'الإرشادات', phase: 14, about: 'شرح خطوة بخطوة لكل ميزة في التطبيق.' },
-  settings: { title: 'الإعدادات', phase: 14, about: 'المظهر، تجربة التنبيهات، الإشعارات وحالة الـ GPS.' },
-} as const;
-
-export type PageKey = keyof typeof PAGES;
-
-export function PlaceholderPage({ page }: { page: PageKey }) {
-  return <ComingSoon {...PAGES[page]} />;
-}

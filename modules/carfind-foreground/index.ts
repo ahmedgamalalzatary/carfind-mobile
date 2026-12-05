@@ -7,6 +7,7 @@ type CarfindForegroundModule = {
   start(title: string, text: string): boolean;
   stop(): boolean;
   isInCall(): boolean;
+  ensureChannel?(id: string, name: string): boolean;
 };
 
 const native = requireOptionalNativeModule<CarfindForegroundModule>('CarfindForeground');
@@ -27,6 +28,15 @@ export const foregroundService = {
     }
   },
 };
+
+/** Creates the Android notification channel pushes arrive on (no-op elsewhere). */
+export function ensureNotificationChannel(id: string, name: string): void {
+  try {
+    native?.ensureChannel?.(id, name);
+  } catch {
+    // The system's default channel still shows the notification.
+  }
+}
 
 /** True while a phone or VoIP call rings or is connected; false when it cannot tell. */
 export function isInCall(): boolean {

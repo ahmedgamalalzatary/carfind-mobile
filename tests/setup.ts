@@ -36,6 +36,8 @@ jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }
 jest.mock('expo-application', () => ({
   getAndroidId: jest.fn(() => 'a1b2c3d4e5f60718'),
   getIosIdForVendorAsync: jest.fn(async () => null),
+  nativeApplicationVersion: '1.0.0',
+  nativeBuildVersion: '1',
 }));
 jest.mock('expo-device', () => ({ deviceName: 'هاتف أحمد', modelName: 'Pixel 9', manufacturer: 'Google' }));
 
@@ -89,6 +91,17 @@ jest.mock('react-native-pdf', () => {
   }
   return { __esModule: true, default: MockPdf };
 });
+
+// Firebase: no app configured (like a build without the config files), so push is unavailable.
+jest.mock('@react-native-firebase/app', () => ({ getApps: jest.fn(() => []) }));
+jest.mock('@react-native-firebase/messaging', () => ({
+  AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1, PROVISIONAL: 2, EPHEMERAL: 3 },
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(async () => 'fcm-token'),
+  onMessage: jest.fn(() => () => undefined),
+  onTokenRefresh: jest.fn(() => () => undefined),
+  requestPermission: jest.fn(async () => 1),
+}));
 
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 

@@ -1,5 +1,6 @@
-// The profile as far as phase 2 goes: who is signed in, group, subscription, the five permissions with
-// what each allows, change password and logout. Phase 14 completes it (contract 12).
+// The profile (contract 12): who is signed in (name, email, role, group), the subscription and time
+// left, the five permissions with what each allows, the wanted plates of the current live session,
+// change password and logout.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -7,6 +8,9 @@ import { AppText, Button, Card, ErrorState, LoadingState, Screen, useConfirm } f
 import { logout } from '@/features/auth/logout';
 import { useMyGroup, useMyPermissions } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
+import { useLiveStore } from '@/features/live/store';
+import { formatDateTime } from '@/lib/format';
+import { formatPlate } from '@/lib/plate';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -21,6 +25,8 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
   const user = useSession((s) => s.session?.user);
   const permissions = useMyPermissions();
   const group = useMyGroup();
+  const plates = useLiveStore((s) => s.plates);
+  const wanted = plates.filter((p) => p.isMatched);
 
   const askLogout = () => {
     void confirm({ title: 'تسجيل الخروج؟', message: 'ستحتاج إلى البريد الإلكتروني وكلمة المرور للدخول مرة أخرى.', confirmLabel: 'خروج' }).then(
@@ -36,6 +42,7 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
         <AppText variant="title" weight="bold">
           {user?.fullName ?? ''}
         </AppText>
+        {user?.email ? <AppText>{user.email}</AppText> : null}
         <AppText color="textMuted">{user ? ROLE_LABELS[user.role] : ''}</AppText>
         {group.isPending ? null : group.isError ? (
           <AppText color="danger">{group.error.message}</AppText>
@@ -70,6 +77,26 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
               </View>
             ))}
           </View>
+        )}
+      </Card>
+
+      <Card>
+        <AppText variant="title" weight="bold">
+          مطابقاتي في جلسة التشييك الحالية
+        </AppText>
+        {wanted.length ? (
+          wanted.map((p) => (
+            <View key={p.id}>
+              <AppText weight="bold" color="danger">
+                {formatPlate(p.normalizedPlate)}
+              </AppText>
+              <AppText variant="label" color="textMuted">
+                {[p.bankName, p.vehicleType, formatDateTime(p.checkedAt)].filter(Boolean).join(' • ')}
+              </AppText>
+            </View>
+          ))
+        ) : (
+          <AppText color="textMuted">لا توجد لوحات مطلوبة في الجلسة الحالية.</AppText>
         )}
       </Card>
 

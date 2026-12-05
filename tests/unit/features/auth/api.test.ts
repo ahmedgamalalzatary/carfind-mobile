@@ -33,7 +33,7 @@ describe('loginRequest', () => {
       accessExpiresAt: '2026-12-05T12:00:00Z',
       refreshToken: 'refresh-1',
       refreshExpiresAt: '2027-01-04T12:00:00Z',
-      user: { id: 'u1', fullName: 'أحمد علي', role: 'User', subscriptionExpiresAt: null },
+      user: { id: 'u1', fullName: 'أحمد علي', role: 'User', subscriptionExpiresAt: null, email: 'a@b.com' },
     });
   });
 

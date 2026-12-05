@@ -57,6 +57,13 @@ describe('session store', () => {
     expect(await SecureStore.getItemAsync('session')).toBeNull();
   });
 
+  it('keeps the login email across a refresh (the refresh reply has none)', async () => {
+    const signedIn = makeSession();
+    await useSession.getState().signIn({ ...signedIn, user: { ...signedIn.user, email: 'a@b.com' } });
+    await useSession.getState().replaceTokens('refresh-0', makeSession({ accessToken: 'access-2', refreshToken: 'refresh-2' }));
+    expect(useSession.getState().session?.user.email).toBe('a@b.com');
+  });
+
   it("never lets a late refresh for user A replace user B's session", async () => {
     await useSession.getState().signIn(makeSession({ refreshToken: 'refresh-A' }));
     await useSession.getState().signOut();

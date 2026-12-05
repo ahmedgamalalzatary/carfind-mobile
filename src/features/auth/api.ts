@@ -41,7 +41,8 @@ export async function loginRequest(client: ApiClient, input: LoginInput): Promis
     { email: input.email.trim(), password: input.password, deviceId: input.deviceId, deviceName: input.deviceName },
     { auth: false },
   );
-  return toSession(reply);
+  const session = toSession(reply);
+  return { ...session, user: { ...session.user, email: input.email.trim() } };
 }
 
 export async function refreshRequest(client: ApiClient, refreshToken: string, deviceId: string): Promise<Session> {

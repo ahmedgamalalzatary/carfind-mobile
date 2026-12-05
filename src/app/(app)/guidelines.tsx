@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { GuidelinesScreen } from '@/features/guidelines/GuidelinesScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="guidelines" />;
-}
+export default GuidelinesScreen;

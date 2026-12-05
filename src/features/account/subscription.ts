@@ -11,7 +11,7 @@ export type SubscriptionStatus =
   | { kind: 'unlimited' }
   | { kind: 'expired'; expiresAt: string }
   | { kind: 'endingSoon'; expiresAt: string; remaining: string }
-  | { kind: 'active'; expiresAt: string };
+  | { kind: 'active'; expiresAt: string; remaining: string };
 
 /** Arabic counted noun: 1 and 2 have their own forms, 3–10 plural, 11–99 singular accusative, 100+ singular. */
 function counted(n: number, forms: { one: string; two: string; few: string; many: string; hundred: string }): string {
@@ -51,5 +51,5 @@ export function subscriptionStatus(expiresAt: string | null | undefined, now: Da
   const left = end.getTime() - now.getTime();
   if (left <= 0) return { kind: 'expired', expiresAt };
   if (left <= WARN_BEFORE_MS) return { kind: 'endingSoon', expiresAt, remaining: remainingText(left) };
-  return { kind: 'active', expiresAt };
+  return { kind: 'active', expiresAt, remaining: remainingText(left) };
 }
