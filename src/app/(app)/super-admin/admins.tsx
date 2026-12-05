@@ -1,3 +1,3 @@
-import { AdminsArea } from '@/features/shell/areas';
+import { AdminsScreen } from '@/features/superadmin/AdminsScreen';
 
-export default AdminsArea;
+export default AdminsScreen;

@@ -1,3 +1,3 @@
-import { UsersArea } from '@/features/shell/areas';
+import { UsersScreen } from '@/features/superadmin/UsersScreen';
 
-export default UsersArea;
+export default UsersScreen;

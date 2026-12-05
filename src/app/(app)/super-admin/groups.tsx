@@ -1,3 +1,3 @@
-import { GroupsArea } from '@/features/shell/areas';
+import { GroupsScreen } from '@/features/superadmin/GroupsScreen';
 
-export default GroupsArea;
+export default GroupsScreen;

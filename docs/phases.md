@@ -210,6 +210,13 @@ Contract: 13.
   assign/move/remove, data row limit, delete with transfer report); groups (filters, KPIs, create, edit, activate /
   deactivate, assign admin, row limit, delete when empty, group details and members).
 - Subscription sheet (quick months with preview, exact date+time, unlimited); lookup search dialogs.
+- Built 2026-12-05, screen-tested; not yet seen on a phone. Where the backend differs from the contract, the backend wins:
+  passwords need 8 characters (not 6); a new group needs an admin (not optional); user search covers name, email and
+  group on the phone. The super admin sets a user's permissions only when creating them: the permission and
+  sortable-file routes (`/api/admin/users/{id}/...`) are for Admin only, so editing them later and the sortable files are
+  not in this phase. The lists have no server filters or counts, so each tab loads its whole list (pages of 100) and
+  filters, counts and pages on the phone; the System page counts from the same lists. The exact subscription date is
+  typed (year-month-day and hour:minute, phone time); there is no date picker in the app.
 
 ## Phase 14: Profile, settings, guidelines, push
 Contract: 12, 14.

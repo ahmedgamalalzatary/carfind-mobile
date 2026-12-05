@@ -1,5 +1,3 @@
-import { PlaceholderPage } from '@/features/shell/areas';
+import { SystemScreen } from '@/features/superadmin/SystemScreen';
 
-export default function Page() {
-  return <PlaceholderPage page="account" />;
-}
+export default SystemScreen;
