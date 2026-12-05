@@ -90,6 +90,14 @@ Contract: 5 (before starting, running, each plate).
 - Plates list (cards / table), wanted alert, search, copy, open location, clear screen, export; plates survive an app
   restart; auto-stop after 10 minutes with no plate.
 - Tested on a real phone against the real backend and AI pod (owner present for the live test).
+- Built 2026-12-05, unit- and screen-tested; **the live test on a phone with the owner is still to do** (owner: build
+  first, test later). Owner decisions: our own native module for the Android foreground service
+  (`modules/carfind-foreground`, notification "CARFIND: تشييك لحظي نشط"); no phone-call detection (a busy microphone
+  gives its own message). Following the backend: a dropped connection makes the server close the session, so after a
+  reconnect the app starts a new session and sends the audio it held (about 10 s, oldest dropped first); a new session
+  starts on a clear screen. Audio uses expo-audio's native PCM stream, resampled to 16 kHz mono in JS. Not proven
+  without a device: the screen-locked behaviour, and iOS location updates while locked (iOS keeps the app running for
+  the audio, but may pause GPS updates; the last position is still used).
 
 ## Phase 6: Recording sessions
 Contract: 6 (recording, upload, sessions list, details, plates).

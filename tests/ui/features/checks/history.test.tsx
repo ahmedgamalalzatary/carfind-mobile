@@ -4,7 +4,7 @@ import { CheckHistoryScreen } from '@/features/checks/CheckHistoryScreen';
 
 import { fail, ok, requestOf, routeFetch, transfers } from '../../../utils/api';
 import { dataFile, dataFilesReply, permissionsReply, signedInAs } from '../../../utils/auth';
-import { renderSignedIn, settleQueries } from '../../../utils/render';
+import { renderSignedIn } from '../../../utils/render';
 
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),
@@ -56,8 +56,6 @@ const called = (fetchMock: jest.Mock, method: string, end: string) =>
   fetchMock.mock.calls.findIndex(([url, init]: [string, RequestInit]) => url.split('?')[0]!.endsWith(end) && (init.method ?? 'GET') === method);
 
 beforeEach(() => signedInAs('User'));
-// Lists refetch after every change, and FlatList renders in batches: let all of it land inside the test.
-afterEach(settleQueries);
 
 describe('CheckHistoryScreen: sessions', () => {
   it('lists sessions with status and totals, and opens their plates', async () => {

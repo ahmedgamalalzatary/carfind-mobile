@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["CarfindForegroundModule"] },
+  "android": { "modules": ["expo.modules.carfindforeground.CarfindForegroundModule"] }
+}

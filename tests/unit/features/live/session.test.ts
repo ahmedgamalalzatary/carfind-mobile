@@ -1,0 +1,151 @@
+import { alerts } from '@/lib/alerts';
+import { LIVE_MESSAGES, LiveSession, START_TIMEOUT_MS, type LiveDeps } from '@/features/live/session';
+import { useLiveStore } from '@/features/live/store';
+
+import { fakeHub, liveDeps as deps } from '../../../utils/live';
+
+jest.mock('@/lib/alerts', () => ({ alerts: { wanted: jest.fn(async () => undefined), clean: jest.fn(), stop: jest.fn() } }));
+
+const info = { recorderName: 'خالد', district: '', street: 'التحلية', excelSheetName: '' };
+const plate = (id: number, isMatched = false) => ({
+  id,
+  normalizedPlate: 'ابج1234',
+  vehicleType: null,
+  isMatched,
+  locationLink: null,
+  checkedAt: '2026-12-05T09:00:00',
+  bankName: isMatched ? 'الراجحي' : null,
+  vehicleTypeInCheckFile: null,
+});
+
+const flush = () => jest.advanceTimersByTimeAsync(1);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  useLiveStore.setState({ status: 'idle', session: null, plates: [], startedAt: null, lastPlateAt: null, notice: null });
+});
+afterEach(() => jest.useRealTimers());
+
+async function started(server = fakeHub(), overrides: Partial<LiveDeps> = {}) {
+  const d = deps(server, overrides);
+  const session = new LiveSession(d);
+  const starting = session.start(info);
+  await flush();
+  await starting;
+  return { session, d, server };
+}
+
+describe('LiveSession', () => {
+  it('starts on the server with the session info (blanks as null), then runs mic, GPS and the background service', async () => {
+    const { d, server } = await started();
+    expect(server.hub.invoke).toHaveBeenCalledWith('StartSession', 'خالد', null, 'التحلية', null);
+    expect(useLiveStore.getState()).toMatchObject({ status: 'running', session: { id: 's1', displayName: 'جلسة 1' } });
+    expect(d.audio.start).toHaveBeenCalled();
+    expect(d.background.start).toHaveBeenCalled();
+    expect(d.keepAwake.activate).toHaveBeenCalled();
+    expect(d.location.watch).toHaveBeenCalled();
+  });
+
+  it('sends 200 ms chunks as base64 and the location', async () => {
+    const { d, server } = await started();
+    d.speak(3200 + 100);
+    d.fix(24.7, 46.7);
+    const chunks = server.hub.sent.filter(([m]) => m === 'SendAudioChunk');
+    expect(chunks).toHaveLength(1);
+    expect(typeof chunks[0]![1][0]).toBe('string');
+    expect(Buffer.from(chunks[0]![1][0] as string, 'base64').byteLength).toBe(6400);
+    expect(server.hub.sent).toContainEqual(['UpdateLocation', [24.7, 46.7]]);
+  });
+
+  it('gives up when the server does not answer the start within 15 seconds', async () => {
+    const server = fakeHub({ answerStart: false });
+    const session = new LiveSession(deps(server));
+    const starting = session.start(info).catch((e: Error) => e);
+    await jest.advanceTimersByTimeAsync(START_TIMEOUT_MS + 1);
+    expect(await starting).toMatchObject({ message: LIVE_MESSAGES.startTimeout });
+    expect(server.hub.stop).toHaveBeenCalled();
+    expect(useLiveStore.getState().status).toBe('idle');
+  });
+
+  it("shows the server's start error", async () => {
+    const server = fakeHub({ answerStart: false });
+    const session = new LiveSession(deps(server));
+    const starting = session.start(info).catch((e: Error) => e);
+    await flush();
+    server.emit('Error', { message: 'تعذّر بدء جلسة التشييك.' });
+    expect(await starting).toMatchObject({ message: 'تعذّر بدء جلسة التشييك.' });
+  });
+
+  it('adds plates, updates corrections in place, and alarms for a wanted plate', async () => {
+    const { server } = await started();
+    server.emit('PlateChecked', plate(1));
+    server.emit('PlateChecked', plate(2, true));
+    server.emit('PlateChecked', { ...plate(1), normalizedPlate: 'ابد1234' });
+    const plates = useLiveStore.getState().plates;
+    expect(plates.map((p) => p.id)).toEqual([2, 1]);
+    expect(plates[1]).toMatchObject({ normalizedPlate: 'ابد1234', edited: true });
+    expect(alerts.wanted).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops: mic first, the last audio, then waits for the server before closing', async () => {
+    const { session, d, server } = await started();
+    d.speak(100);
+    const stopping = session.stop();
+    await flush();
+    await stopping;
+    expect(d.audio.stop).toHaveBeenCalled();
+    expect(server.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(1);
+    expect(server.hub.invoke).toHaveBeenCalledWith('StopSession');
+    expect(server.hub.stop).toHaveBeenCalled();
+    expect(d.background.stop).toHaveBeenCalled();
+    expect(d.stopWatch).toHaveBeenCalled();
+    expect(useLiveStore.getState().status).toBe('idle');
+  });
+
+  it('holds audio while reconnecting, starts a new session, then sends what it held', async () => {
+    const { d, server } = await started();
+    server.dropConnection();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'reconnecting', notice: { text: LIVE_MESSAGES.reconnecting } });
+    d.speak(3200 * 2);
+    expect(server.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(0);
+
+    server.reconnect();
+    await flush();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'running', session: { id: 's2' }, notice: { text: LIVE_MESSAGES.resumed } });
+    expect(server.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(2);
+  });
+
+  it('keeps the plates when the AI disconnects, and says a new session can start', async () => {
+    const { server, d } = await started();
+    server.emit('PlateChecked', plate(1));
+    server.emit('AiDisconnected', { message: 'boom' });
+    await flush();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.aiDisconnected } });
+    expect(useLiveStore.getState().plates).toHaveLength(1);
+    expect(d.audio.stop).toHaveBeenCalled();
+  });
+
+  it('stops by itself after 10 minutes without a plate', async () => {
+    await started();
+    await jest.advanceTimersByTimeAsync(10 * 60 * 1000 + 16_000);
+    expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.idleStopped } });
+  });
+
+  it('says the microphone is busy when it cannot start', async () => {
+    const server = fakeHub();
+    const d = deps(server, { audio: { start: jest.fn(async () => Promise.reject(new Error('busy'))), stop: jest.fn() } });
+    const session = new LiveSession(d);
+    const starting = session.start(info).catch((e: Error) => e);
+    await jest.advanceTimersByTimeAsync(STOP_TIMEOUT_MS_PLUS);
+    expect(await starting).toMatchObject({ message: LIVE_MESSAGES.micBusy });
+    expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.micBusy } });
+  });
+
+  it('starts each new session on a clear screen', async () => {
+    useLiveStore.setState({ plates: [{ ...plate(9) }] });
+    await started();
+    expect(useLiveStore.getState().plates).toEqual([]);
+  });
+});
+
+const STOP_TIMEOUT_MS_PLUS = 16_000;

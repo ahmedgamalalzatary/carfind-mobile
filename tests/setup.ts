@@ -1,3 +1,5 @@
+import { settleQueries } from './utils/settle';
+
 // Runs before every test file.
 
 // AsyncStorage has no native module under Jest, so use its official mock.
@@ -44,8 +46,12 @@ jest.mock('expo-audio', () => {
     mockPlayer,
     createAudioPlayer: jest.fn(() => mockPlayer),
     setAudioModeAsync: jest.fn(async () => undefined),
+    requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
+    useAudioStream: jest.fn(() => ({ stream: { start: jest.fn(async () => undefined), stop: jest.fn() }, isStreaming: false })),
   };
 });
+
+jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 
 jest.mock('@react-native-community/netinfo', () => jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'));
 
@@ -61,3 +67,7 @@ jest.mock('@/api/transfers', () => ({
     writeFile: jest.fn(async () => undefined),
   },
 }));
+
+// Every screen test ends only after its requests and the renders they cause have landed, so no
+// React update escapes the test (an "update not wrapped in act" warning).
+afterEach(settleQueries);

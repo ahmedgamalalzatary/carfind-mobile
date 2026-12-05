@@ -1,28 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
 import { useSettings } from '@/stores/settings';
 import { ThemeProvider } from '@/theme';
 
+import { registerQueryClient } from './settle';
+
 /**
  * Renders with the app's providers. Queries do not retry, so error states show at once; gcTime
  * Infinity starts no cleanup timer that would keep Jest alive. The providers are a wrapper, so
  * `rerender` keeps them.
  */
-let lastClient: QueryClient | null = null;
-
-/**
- * Waits until the last rendered screen has no request in flight, and lets React finish the
- * resulting renders, so nothing updates after the test has ended.
- */
-export async function settleQueries() {
-  const client = lastClient;
-  if (!client) return;
-  await waitFor(() => expect(client.isFetching() + client.isMutating()).toBe(0));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
-}
+export { settleQueries } from './settle';
 
 export function renderWithProviders(ui: ReactElement, opts: { theme?: 'light' | 'dark' } = {}) {
   useSettings.setState({ themePreference: opts.theme ?? 'light' });
@@ -38,7 +29,7 @@ export function renderWithProviders(ui: ReactElement, opts: { theme?: 'light' | 
       </ThemeProvider>
     </QueryClientProvider>
   );
-  lastClient = client;
+  registerQueryClient(client);
   return render(ui, { wrapper: Providers });
 }
 

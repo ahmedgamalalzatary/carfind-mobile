@@ -7,6 +7,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { AppText, Card } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
+import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
 import { useTheme } from '@/theme';
 
 import { ComingSoon } from './ComingSoon';
@@ -68,10 +69,12 @@ export const CheckArea = () => (
   <PermissionGate needs="canCheck">
     <ScrollView keyboardShouldPersistTaps="handled">
       <Padded>
+        <LiveCheckPanel />
+      </Padded>
+      <Padded>
         <ManualCheckCard />
       </Padded>
       <FileLinks links={[CHECK_HISTORY_LINK, CHECK_FILES_LINK]} />
-      <ComingSoon title="التشييك المباشر" phase={5} about="انطق اللوحات أثناء القيادة لتعرف فوراً إن كانت مطلوبة." />
     </ScrollView>
   </PermissionGate>
 );

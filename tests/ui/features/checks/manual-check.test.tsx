@@ -7,7 +7,7 @@ import { getFreshFix } from '@/lib/location';
 
 import { ok, requestOf, routeFetch } from '../../../utils/api';
 import { checkFile, signedInAs } from '../../../utils/auth';
-import { renderSignedIn, settleQueries } from '../../../utils/render';
+import { renderSignedIn } from '../../../utils/render';
 
 jest.mock('@/lib/location', () => ({ ...jest.requireActual('@/lib/location'), getFreshFix: jest.fn() }));
 jest.mock('@/lib/alerts', () => ({ alerts: { wanted: jest.fn(async () => undefined), clean: jest.fn(), stop: jest.fn() } }));
@@ -53,8 +53,6 @@ async function check(plate: string) {
   await fireEvent.press(screen.getByRole('button', { name: 'تشييك' }));
 }
 
-
-afterEach(settleQueries);
 describe('ManualCheckCard', () => {
   it('names the active reference', async () => {
     server();

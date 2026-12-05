@@ -6,7 +6,7 @@ import { pickSpreadsheet } from '@/features/files/pick';
 
 import { ok, routeFetch, transfers, uploadReply } from '../../../utils/api';
 import { checkFile, permissionsReply, signedInAs } from '../../../utils/auth';
-import { renderSignedIn, settleQueries } from '../../../utils/render';
+import { renderSignedIn } from '../../../utils/render';
 
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),
@@ -29,8 +29,6 @@ function server(opts: { list?: unknown[]; permissions?: Record<string, unknown>;
   });
 }
 
-
-afterEach(settleQueries);
 describe('CheckFilesScreen for a field user', () => {
   beforeEach(() => signedInAs('User'));
 

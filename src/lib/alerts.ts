@@ -19,6 +19,12 @@ let player: AudioPlayer | null = null;
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
 /** Bumped by every alert and stop; a sound still loading plays only if nothing happened since. */
 let generation = 0;
+/** While live check records, the alarm must not switch the audio session out of recording. */
+let recording = false;
+
+export function setRecordingActive(active: boolean) {
+  recording = active;
+}
 
 function wantedPlayer(): AudioPlayer {
   player ??= createAudioPlayer(require('../../assets/audio/wanted-alert.m4a'));
@@ -27,7 +33,12 @@ function wantedPlayer(): AudioPlayer {
 
 async function playWantedSound(mine: number) {
   try {
-    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'duckOthers' });
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'duckOthers',
+      allowsRecording: recording,
+    });
     if (mine !== generation) return;
     const sound = wantedPlayer();
     sound.volume = 1;
