@@ -58,6 +58,8 @@ export class RecordingController {
   private warned = false;
   private lastAutoAt = 0;
   private stopping = false;
+  /** Bumped by every start and by dispose: a start the screen left behind goes no further. */
+  private attempt = 0;
 
   constructor(private readonly deps: RecorderDeps) {}
 
@@ -69,8 +71,11 @@ export class RecordingController {
     if (this.store.status !== 'idle') return;
     if (this.deps.calls.inCall()) throw new Error(RECORDER_MESSAGES.inCall);
     this.store.set({ status: 'starting', notice: null, savedId: null, elapsedMs: 0, points: 0, accuracy: null, pausedByCall: false });
+    const mine = ++this.attempt;
+    const left = () => mine !== this.attempt;
     try {
       if (!(await this.deps.permission())) throw new Error(RECORDER_MESSAGES.micPermission);
+      if (left()) return;
       this.setup = setup;
       this.points = [];
       this.warned = false;
@@ -78,16 +83,22 @@ export class RecordingController {
       this.stopping = false;
       if (setup.trackingMode === 'Auto') {
         const intervalMs = setup.trackingIntervalSeconds * 1000;
-        this.stopWatch = await this.deps.tracker.watch(intervalMs, (fix) => {
+        const stopWatch = await this.deps.tracker.watch(intervalMs, (fix) => {
           // iOS reports by distance, not time: keep one point per interval.
           if (fix.timestamp - this.lastAutoAt < intervalMs - 250) return;
           if (this.addPoint(fix, false)) this.lastAutoAt = fix.timestamp;
         });
+        if (left()) {
+          stopWatch();
+          return;
+        }
+        this.stopWatch = stopWatch;
       }
       this.deps.background.start();
       this.deps.keepAwake.activate();
       try {
         await this.deps.recorder.prepare();
+        if (left()) return;
         this.deps.recorder.record();
       } catch {
         throw new Error(RECORDER_MESSAGES.micBusy);
@@ -95,6 +106,7 @@ export class RecordingController {
       this.ticker = setInterval(() => void this.tick(), TICK_MS);
       this.store.set({ status: 'recording' });
     } catch (error) {
+      if (left()) return;
       this.release();
       this.store.set({ status: 'idle' });
       throw error;
@@ -167,6 +179,13 @@ export class RecordingController {
 
   /** The screen went away: stop without losing the recording. */
   dispose(): void {
+    if (this.store.status === 'starting') {
+      // Still starting (e.g. at the permission prompt): cancel it and release what it took.
+      this.attempt += 1;
+      this.release();
+      this.store.set({ status: 'idle' });
+      return;
+    }
     void this.stop();
   }
 

@@ -71,6 +71,12 @@ export class LiveSession {
   private idleTimer: ReturnType<typeof setInterval> | null = null;
   private waitingStart: { resolve: (s: Started) => void; reject: (e: Error) => void } | null = null;
   private waitingStop: (() => void) | null = null;
+  private startTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Bumped by every start and teardown. Work that resumes after an await checks it, so a start or
+   * reconnect overtaken by a stop never turns resources back on or tears down a newer session.
+   */
+  private attempt = 0;
   private readonly now: () => number;
 
   constructor(private readonly deps: LiveDeps) {
@@ -84,6 +90,8 @@ export class LiveSession {
   /** Connects and starts a session. Rejects with an Arabic message when it cannot. */
   async start(info: SessionInfo): Promise<void> {
     if (this.hub) return;
+    const mine = ++this.attempt;
+    const current = () => mine === this.attempt;
     this.info = info;
     const store = this.store;
     // A new session starts on a clear screen; the last one's plates are in the history.
@@ -98,8 +106,11 @@ export class LiveSession {
       await hub.start();
       this.connected = true;
       const started = await this.startOnServer(hub);
+      if (!current()) return;
       this.store.sessionStarted({ id: started.sessionId, displayName: started.displayName }, this.now());
     } catch (error) {
+      // Stopped meanwhile: that stop already cleaned up, maybe for a newer session.
+      if (!current()) return;
       await this.teardown();
       this.store.ended();
       throw error instanceof Error ? error : new Error(LIVE_MESSAGES.startFailed);
@@ -108,19 +119,30 @@ export class LiveSession {
     try {
       await this.deps.audio.start((data, rate, channels) => this.onAudio(data, rate, channels));
     } catch (error) {
+      if (!current()) return;
       // The audio source words its own refusals (e.g. no permission); anything else means busy.
       const text = error instanceof Error && /[؀-ۿ]/.test(error.message) ? error.message : LIVE_MESSAGES.micBusy;
       await this.stop();
       this.store.setNotice({ tone: 'danger', text });
       throw new Error(text);
     }
+    if (!current()) {
+      // The microphone came up after the session ended (e.g. during its permission prompt).
+      this.deps.audio.stop();
+      return;
+    }
     this.deps.background.start();
     void this.deps.keepAwake.activate();
-    this.stopWatch = await this.deps.location
+    const stopWatch = await this.deps.location
       .watch((lat, lng) => {
         if (this.connected) void this.hub?.send('UpdateLocation', lat, lng).catch(() => undefined);
       })
       .catch(() => null);
+    if (!current()) {
+      stopWatch?.();
+      return;
+    }
+    this.stopWatch = stopWatch;
     this.idleTimer = setInterval(() => this.checkIdle(), IDLE_CHECK_MS);
   }
 
@@ -128,20 +150,28 @@ export class LiveSession {
   async stop(): Promise<void> {
     const hub = this.hub;
     if (!hub) return;
+    const mine = this.attempt;
     this.store.setStatus('stopping');
     this.deps.audio.stop();
     const last = this.chunker.flush();
-    if (last && this.connected) await hub.send('SendAudioChunk', toBase64(last)).catch(() => undefined);
-    if (this.connected) {
-      const stopped = new Promise<void>((resolve) => {
-        this.waitingStop = resolve;
-        setTimeout(resolve, STOP_TIMEOUT_MS);
-      });
-      await hub.invoke('StopSession').catch(() => undefined);
-      await stopped;
+    try {
+      if (this.connected) {
+        // SignalR keeps the order of sends, so the last audio still goes before the stop. Nothing is
+        // awaited but the answer, and the timeout bounds the whole wait.
+        if (last) void hub.send('SendAudioChunk', toBase64(last)).catch(() => undefined);
+        await new Promise<void>((resolve) => {
+          this.waitingStop = resolve;
+          setTimeout(resolve, STOP_TIMEOUT_MS);
+          void hub.invoke('StopSession').catch(() => undefined);
+        });
+      }
+    } finally {
+      // Already ended another way (AI dropped, connection lost) and maybe restarted: leave it.
+      if (mine === this.attempt) {
+        await this.teardown();
+        this.store.ended();
+      }
     }
-    await this.teardown();
-    this.store.ended();
   }
 
   private startOnServer(hub: Hub): Promise<Started> {
@@ -151,6 +181,7 @@ export class LiveSession {
         this.waitingStart = null;
         reject(new Error(LIVE_MESSAGES.startTimeout));
       }, START_TIMEOUT_MS);
+      this.startTimer = timer;
       this.waitingStart = {
         resolve: (s) => {
           clearTimeout(timer);
@@ -211,14 +242,18 @@ export class LiveSession {
     hub.onreconnected(() => {
       this.connected = true;
       if (this.store.status !== 'reconnecting') return;
+      const mine = this.attempt;
       // The server finalized the old session when the connection dropped: start a new one.
       this.startOnServer(hub).then(
         (started) => {
+          if (mine !== this.attempt) return;
           this.store.sessionStarted({ id: started.sessionId, displayName: started.displayName }, this.now());
           this.store.setNotice({ tone: 'info', text: LIVE_MESSAGES.resumed });
           for (const chunk of this.backlog.drain()) void hub.send('SendAudioChunk', toBase64(chunk)).catch(() => undefined);
         },
-        () => this.lose(),
+        () => {
+          if (mine === this.attempt) this.lose();
+        },
       );
     });
 
@@ -253,8 +288,11 @@ export class LiveSession {
   }
 
   private async teardown() {
+    this.attempt += 1;
     if (this.idleTimer) clearInterval(this.idleTimer);
     this.idleTimer = null;
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.startTimer = null;
     this.stopWatch?.();
     this.stopWatch = null;
     try {
@@ -270,7 +308,10 @@ export class LiveSession {
     this.hub = null;
     this.connected = false;
     this.waitingStart = null;
+    // A stop still waiting for the server's answer ends now.
+    const waitingStop = this.waitingStop;
     this.waitingStop = null;
+    waitingStop?.();
     await hub?.stop().catch(() => undefined);
   }
 }

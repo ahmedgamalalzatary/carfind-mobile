@@ -233,6 +233,23 @@ describe('UploadResults', () => {
     expect(alerts.stop).toHaveBeenCalled();
   });
 
+  it('shows each upload with wanted plates in turn', async () => {
+    routeFetch({});
+    const uploads = new RecordingUploads({ client: api, deleteFile: jest.fn(), pollEveryMs: 1, pollForMs: 1 });
+    await renderSignedIn(<UploadResults uploads={uploads} />);
+    const emit = (uploads as unknown as { emit: (e: unknown) => void }).emit.bind(uploads);
+    await act(() => {
+      emit({ kind: 'done', serverId: 's1', displayName: 'التحلية', plates: 3, matched: [plate(2, true)] });
+      emit({ kind: 'done', serverId: 's2', displayName: 'العليا', plates: 4, matched: [{ ...plate(5, true), normalizedPlate: 'درس7' }] });
+    });
+    expect(screen.getByText('في تسجيل «التحلية»')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
+    expect(screen.getByText('في تسجيل «العليا»')).toBeOnTheScreen();
+    expect(screen.getByLabelText('لوحة مطلوبة د ر س 7')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
+    expect(screen.queryByText(MATCHED_TITLE)).toBeNull();
+  });
+
   it('tells about a failed upload and a failed transcription', async () => {
     routeFetch({});
     const uploads = new RecordingUploads({ client: api, deleteFile: jest.fn(), pollEveryMs: 1, pollForMs: 1 });

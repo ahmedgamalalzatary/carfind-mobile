@@ -19,7 +19,10 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
   const { spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [matched, setMatched] = useState<{ name: string; plates: RecordedPlate[] } | null>(null);
+  // Several uploads can end with wanted plates before the user reads the first ("تفريغ الكل"): each
+  // waits its turn.
+  const [queue, setQueue] = useState<{ name: string; plates: RecordedPlate[] }[]>([]);
+  const matched = queue[0] ?? null;
 
   useEffect(
     () =>
@@ -32,7 +35,7 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
         if (event.kind === 'done') {
           toast.show(uploadDoneMessage(event.plates), 'success');
           if (event.matched.length) {
-            setMatched({ name: event.displayName, plates: event.matched });
+            setQueue((q) => [...q, { name: event.displayName, plates: event.matched }]);
             void alerts.wanted();
           }
         } else if (event.kind === 'failed') {
@@ -46,7 +49,7 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
 
   const close = () => {
     alerts.stop();
-    setMatched(null);
+    setQueue((q) => q.slice(1));
   };
 
   return (

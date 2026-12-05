@@ -1,5 +1,5 @@
 import { alerts } from '@/lib/alerts';
-import { LIVE_MESSAGES, LiveSession, START_TIMEOUT_MS, type LiveDeps } from '@/features/live/session';
+import { LIVE_MESSAGES, LiveSession, START_TIMEOUT_MS, STOP_TIMEOUT_MS, type LiveDeps } from '@/features/live/session';
 import { useLiveStore } from '@/features/live/store';
 
 import { fakeHub, liveDeps as deps } from '../../../utils/live';
@@ -139,6 +139,38 @@ describe('LiveSession', () => {
     await jest.advanceTimersByTimeAsync(STOP_TIMEOUT_MS_PLUS);
     expect(await starting).toMatchObject({ message: LIVE_MESSAGES.micBusy });
     expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.micBusy } });
+  });
+
+  it('leaves nothing running when the session ends while the microphone is still starting', async () => {
+    let micReady: () => void = () => undefined;
+    const server = fakeHub();
+    const d = deps(server, { audio: { start: jest.fn(() => new Promise<void>((resolve) => (micReady = resolve))), stop: jest.fn() } });
+    const session = new LiveSession(d);
+    const starting = session.start(info);
+    await flush();
+    const stopping = session.stop();
+    await flush();
+    await stopping;
+    micReady();
+    await starting;
+    expect(useLiveStore.getState().status).toBe('idle');
+    expect(d.background.start).not.toHaveBeenCalled();
+    expect(d.location.watch).not.toHaveBeenCalled();
+    expect(d.audio.stop).toHaveBeenCalledTimes(3);
+  });
+
+  it('ends at the timeout even when the server never answers the stop', async () => {
+    const { session, server, d } = await started();
+    const invoke = server.hub.invoke;
+    server.hub.invoke = jest.fn((method: string, ...args: unknown[]) =>
+      method === 'StopSession' ? new Promise<unknown>(() => undefined) : invoke(method, ...args),
+    );
+    const stopping = session.stop();
+    await jest.advanceTimersByTimeAsync(STOP_TIMEOUT_MS + 1);
+    await stopping;
+    expect(server.hub.stop).toHaveBeenCalled();
+    expect(d.background.stop).toHaveBeenCalled();
+    expect(useLiveStore.getState().status).toBe('idle');
   });
 
   it('starts each new session on a clear screen', async () => {

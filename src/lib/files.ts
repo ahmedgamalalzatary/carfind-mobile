@@ -52,7 +52,7 @@ export async function saveToDevice(uri: string, name: string, mimeType: string):
     return 'cancelled';
   }
   const target = folder.createFile(name, mimeType);
-  target.write(await new File(uri).bytes());
+  await target.write(await new File(uri).bytes());
   return 'saved';
 }
 
@@ -77,7 +77,7 @@ export async function saveFilesToDevice(files: { uri: string; name: string; mime
     return 0;
   }
   for (const file of files) {
-    folder.createFile(file.name, file.mimeType).write(await new File(file.uri).bytes());
+    await folder.createFile(file.name, file.mimeType).write(await new File(file.uri).bytes());
   }
   return files.length;
 }

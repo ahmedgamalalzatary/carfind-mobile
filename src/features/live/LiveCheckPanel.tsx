@@ -59,6 +59,8 @@ export function useLiveSession(depsOverride?: LiveDeps): LiveSession {
         },
       ),
   );
+  // Leaving the screen (sign-out) ends the session: nothing it holds may outlive its owner.
+  useEffect(() => () => void session.stop(), [session]);
   return session;
 }
 

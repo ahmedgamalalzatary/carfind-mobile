@@ -157,6 +157,20 @@ describe('RecordingController', () => {
     expect(useRecorderStore.getState()).toMatchObject({ status: 'idle', savedId: 'p1', elapsedMs: 0 });
   });
 
+  it('a start the screen left (at the permission prompt) goes no further', async () => {
+    let answer: (granted: boolean) => void = () => undefined;
+    const d = recorderDeps({ permission: jest.fn(() => new Promise<boolean>((resolve) => (answer = resolve))) });
+    const controller = new RecordingController(d);
+    const starting = controller.start(setup);
+    controller.dispose();
+    answer(true);
+    await starting;
+    expect(d.tracker.watch).not.toHaveBeenCalled();
+    expect(d.background.start).not.toHaveBeenCalled();
+    expect(d.recorder.record).not.toHaveBeenCalled();
+    expect(useRecorderStore.getState().status).toBe('idle');
+  });
+
   it('tells the user when the recorder gave no file', async () => {
     const d = recorderDeps({ recorder: { ...recorderDeps().recorder, stop: jest.fn(async () => null) } });
     const { controller } = await started(d);

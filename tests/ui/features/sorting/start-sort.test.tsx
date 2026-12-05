@@ -168,6 +168,33 @@ describe('StartSortPanel', () => {
     expect(useIncomingFile.getState().uri).toBeNull();
   });
 
+  it('keeps the file source after taking an incoming file, even when another source was chosen', async () => {
+    server();
+    let ready: (value: { status: number; body: string }) => void = () => undefined;
+    transfers().upload.mockImplementationOnce(() => new Promise((resolve) => (ready = resolve)));
+    await renderPanel();
+    await fireEvent.press(await screen.findByRole('tab', { name: 'لصق لوحات' }));
+    await act(() => useIncomingFile.setState({ uri: 'content://downloads/document/7' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'استخدام الملف' }));
+    await act(async () => ready(uploadReply(200, { sheets })));
+    expect(await screen.findByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'ملف إحالة' })).toBeSelected();
+  });
+
+  it('does not take an incoming file while another file is being read', async () => {
+    server();
+    jest.mocked(pickSpreadsheet).mockResolvedValue({ uri: 'file:///picked/r.xlsx', name: 'r.xlsx', size: 100 });
+    let ready: (value: { status: number; body: string }) => void = () => undefined;
+    transfers().upload.mockImplementationOnce(() => new Promise((resolve) => (ready = resolve)));
+    await renderPanel();
+    await fireEvent.press(await screen.findByRole('button', { name: 'اختيار ملف الإحالة' }));
+    await act(() => useIncomingFile.setState({ uri: 'content://downloads/document/7' }));
+    expect(screen.getByText('فُتح ملف إحالة من تطبيق آخر.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'استخدام الملف' })).toBeNull();
+    await act(async () => ready(uploadReply(200, { sheets })));
+    expect(await screen.findByRole('button', { name: 'استخدام الملف' })).toBeOnTheScreen();
+  });
+
   it('sorts the active check file, and is locked without one', async () => {
     const fetchMock = server({ 'POST /referral-jobs/from-check-file': () => ok('j3') });
     await renderPanel();
@@ -192,7 +219,7 @@ describe('StartSortPanel', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'فرز الدفعة' }));
     expect(await screen.findByText('أُرسلت 37 لوحة من الدفعة 12 (1 مكررة)، وتُركت 2 شهادة بلا لوحة صالحة.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.endsWith('/certificates/sort'));
-    expect(requestOf(fetchMock, call).body).toEqual({ batchNo: null, filterType: 'New' });
+    expect(requestOf(fetchMock, call).body).toEqual({ batchNo: 12, filterType: 'New' });
   });
 
   it('keeps a batch still processing locked', async () => {

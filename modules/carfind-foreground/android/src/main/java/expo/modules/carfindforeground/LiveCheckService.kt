@@ -8,11 +8,13 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 
 /**
  * A foreground service with an ongoing notification. While it runs, Android keeps the app process
@@ -41,20 +43,37 @@ class LiveCheckService : Service() {
       .setContentIntent(tap)
       .build()
 
-    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceTypes())
+    try {
+      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceTypes(withLocation = canUseLocation()))
+    } catch (error: Exception) {
+      // Android refused a type (e.g. location switched off just now): keep the microphone, or give up quietly.
+      try {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceTypes(withLocation = false))
+      } catch (again: Exception) {
+        stopSelf()
+      }
+    }
     return START_NOT_STICKY
   }
 
-  /** Microphone always; location only when the user granted it (Android refuses the type otherwise). */
-  private fun serviceTypes(): Int {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
-    var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+  /**
+   * Location from Android 10 (when the service types began), microphone from Android 11 (its type's
+   * first version). Location only when allowed and switched on: Android refuses the type otherwise.
+   */
+  private fun serviceTypes(withLocation: Boolean): Int {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+    var types = 0
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+    if (withLocation) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+    return types
+  }
+
+  private fun canUseLocation(): Boolean {
     val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
     val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-    if (fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED) {
-      types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-    }
-    return types
+    if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) return false
+    val manager = getSystemService(LocationManager::class.java) ?: return false
+    return LocationManagerCompat.isLocationEnabled(manager)
   }
 
   private fun createChannel() {

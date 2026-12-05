@@ -84,6 +84,20 @@ describe('LiveCheckPanel', () => {
     expect(screen.getByRole('button', { name: 'بدء التشييك المباشر' })).toBeOnTheScreen();
   });
 
+  it('ends the session when the panel goes away (sign-out)', async () => {
+    server();
+    const hub = fakeHub();
+    const deps = liveDeps(hub);
+    const view = await renderSignedIn(<LiveCheckPanel deps={deps} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'بدء التشييك المباشر' })).toBeEnabled());
+    await fireEvent.press(screen.getByRole('button', { name: 'بدء التشييك المباشر' }));
+    await screen.findByText('يستمع الآن — جلسة 1');
+    await act(async () => view.unmount());
+    await waitFor(() => expect(hub.hub.stop).toHaveBeenCalled());
+    expect(deps.background.stop).toHaveBeenCalled();
+    expect(deps.stopWatch).toHaveBeenCalled();
+  });
+
   it("shows why a start failed", async () => {
     server();
     const hub = fakeHub({ answerStart: false });

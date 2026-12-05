@@ -59,7 +59,16 @@ function Chip({ label, selected, onPress, role = 'checkbox' }: { label: string; 
 
 const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-export function ReferralFileSection({ filterType, onStarted }: { filterType: FilterType; onStarted: (jobId: string) => void }) {
+export function ReferralFileSection({
+  filterType,
+  onStarted,
+  onTakeIncoming,
+}: {
+  filterType: FilterType;
+  onStarted: (jobId: string) => void;
+  /** The file source must stay selected once the incoming file is taken (it is shown only while one waits). */
+  onTakeIncoming?: () => void;
+}) {
   const { spacing } = useTheme();
   const incoming = useIncomingFile((s) => s.uri);
   const [file, setFile] = useState<{ uri: string; name: string } | null>(null);
@@ -115,6 +124,7 @@ export function ReferralFileSection({ filterType, onStarted }: { filterType: Fil
 
   /** A file opened with the app: copied under a name with the right extension (the server checks it). */
   const takeIncoming = async (uri: string) => {
+    onTakeIncoming?.();
     useIncomingFile.getState().clear();
     try {
       let name: string | null = null;
@@ -166,7 +176,8 @@ export function ReferralFileSection({ filterType, onStarted }: { filterType: Fil
         <Banner
           tone="info"
           message="فُتح ملف إحالة من تطبيق آخر."
-          action={{ label: 'استخدام الملف', onPress: () => void takeIncoming(incoming) }}
+          // Not while another file is read or uploaded: both would write the same choices.
+          action={busy === null ? { label: 'استخدام الملف', onPress: () => void takeIncoming(incoming) } : undefined}
           onDismiss={() => useIncomingFile.getState().clear()}
         />
       ) : null}

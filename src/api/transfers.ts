@@ -38,6 +38,6 @@ export const nativeTransfers: Transfers = {
     const file = new File(destination);
     if (file.exists) file.delete();
     file.create({ intermediates: true });
-    file.write(bytes);
+    await file.write(bytes);
   },
 };

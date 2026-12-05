@@ -103,7 +103,7 @@ export function StartSortPanel() {
               <Option key={s.value} role="tab" label={s.label} selected={source === s.value} onPress={() => setSource(s.value)} />
             ))}
           </View>
-          {source === 'file' ? <ReferralFileSection filterType={filterType} onStarted={started} /> : null}
+          {source === 'file' ? <ReferralFileSection filterType={filterType} onStarted={started} onTakeIncoming={() => setSource('file')} /> : null}
           {source === 'paste' ? <PasteSection filterType={filterType} onStarted={started} /> : null}
           {source === 'checkFile' ? <CheckFileSection onStarted={started} /> : null}
           {source === 'batch' ? <BatchSection filterType={filterType} onStarted={started} /> : null}
@@ -217,7 +217,8 @@ function BatchSection({ filterType, onStarted }: { filterType: FilterType; onSta
 
   const submit = () =>
     run(async () => {
-      const result = await sortBatch(api(), batchNo, filterType);
+      // The batch shown (and checked ready), even if a newer one arrived since.
+      const result = await sortBatch(api(), shown!.batchNo, filterType);
       return { jobId: result.referralJobId, note: batchSortNote(result) };
     });
 
