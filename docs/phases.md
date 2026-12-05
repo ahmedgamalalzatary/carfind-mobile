@@ -124,6 +124,11 @@ Contract: 6 (recording, upload, sessions list, details, plates).
 Contract: 6 (archive).
 - Archive table, search, edit row (row vs session scope), delete row, quick-add plate, clear all, export/share,
   convert to data file.
+- Built 2026-12-05, screen-tested: the second tab of "التسجيلات السابقة". The server pages without searching, so
+  search and the wanted/clean filter work on the loaded page. The server has no archive insert: quick-add goes through
+  `/recording-sessions/manual-check`, which checks the plate and archives it with the current position; that route
+  requires the district and street, so the form asks for them too. An edit sends the whole row (the server writes every
+  field); the "whole recording" scope shows only for rows that came from a recording.
 
 ## Phase 8: Sorting: start a job
 Contract: 8.3.

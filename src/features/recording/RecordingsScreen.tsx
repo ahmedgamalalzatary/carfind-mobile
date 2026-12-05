@@ -1,5 +1,5 @@
 // Recordings list (contract 6): search, status filters with counts, and every action on a recording;
-// multi-select to delete or save several audio files; delete all.
+// multi-select to delete or save several audio files; delete all. A second tab holds the archive.
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -28,6 +28,7 @@ import { useTheme } from '@/theme';
 
 import { deleteAllRecordings, deleteRecording, downloadRecordingAudio, exportRecording, retryRecording } from './api';
 import { refreshRecordings, useRecordings } from './queries';
+import { ArchiveTab } from './ArchiveTab';
 import { AppendSheet, DetailsSheet, EditPlaceSheet, PlayerSheet } from './RecordingSheets';
 import { countRecordings, filterRecordings, isProcessing, RECORDING_STATUS, type RecordingFilter, type RecordingSummary } from './rules';
 
@@ -40,7 +41,7 @@ const FILTERS: { value: RecordingFilter; label: string }[] = [
 
 type SheetState = { kind: 'details' | 'edit' | 'append' | 'play'; recording: RecordingSummary } | null;
 
-export function RecordingsScreen() {
+function RecordingsList() {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
@@ -312,6 +313,45 @@ export function RecordingsScreen() {
         onClose={() => setSheet(null)}
       />
       {sheet?.kind === 'play' ? <PlayerSheet key={sheet.recording.id} recording={sheet.recording} onClose={() => setSheet(null)} /> : null}
+    </View>
+  );
+}
+
+type Tab = 'recordings' | 'archive';
+
+export function RecordingsScreen() {
+  const { colors, radius, spacing } = useTheme();
+  const [tab, setTab] = useState<Tab>('recordings');
+  const tabs = [
+    ['recordings', 'التسجيلات'],
+    ['archive', 'تفريغ اللوحات المسجلة'],
+  ] as const;
+  return (
+    <View style={{ flex: 1 }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: 0 }}>
+        {tabs.map(([value, label]) => (
+          <Pressable
+            key={value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === value }}
+            onPress={() => setTab(value)}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: spacing.sm,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: tab === value ? colors.primary : colors.border,
+              backgroundColor: tab === value ? colors.primarySoft : colors.surface,
+            }}
+          >
+            <AppText weight="bold" color={tab === value ? 'primary' : 'textMuted'}>
+              {label}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
+      {tab === 'recordings' ? <RecordingsList /> : <ArchiveTab />}
     </View>
   );
 }

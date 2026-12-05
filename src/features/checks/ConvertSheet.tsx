@@ -1,5 +1,5 @@
-// Convert to data file (contract 5): every live-check plate not converted before goes into a new data
-// file or one the user may edit.
+// Convert to data file (contracts 5 and 6): every plate not converted before (live checks, or the
+// recording archive) goes into a new data file or one the user may edit.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -14,7 +14,7 @@ import { formatNumber } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
-import { convertToDataFile } from './api';
+import { convertToDataFile, type ConvertResult, type ConvertTarget } from './api';
 import { convertDefaultName } from './rules';
 
 /** The server's "nothing new" reply, in plain Arabic. */
@@ -24,7 +24,21 @@ function convertMessage(error: unknown): string {
   return apiError.message;
 }
 
-export function ConvertSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+const LIVE_CHECK_ABOUT = 'تُضاف كل لوحات التشييك التي لم تُحوَّل من قبل، ليبحث فيها الفرز.';
+
+export function ConvertSheet({
+  visible,
+  onClose,
+  about = LIVE_CHECK_ABOUT,
+  defaultName = convertDefaultName,
+  convert = (target) => convertToDataFile(api(), target),
+}: {
+  visible: boolean;
+  onClose: () => void;
+  about?: string;
+  defaultName?: () => string;
+  convert?: (target: ConvertTarget) => Promise<ConvertResult>;
+}) {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -32,7 +46,7 @@ export function ConvertSheet({ visible, onClose }: { visible: boolean; onClose: 
   const permissions = useMyPermissions();
   const files = useDataFiles();
   const [mode, setMode] = useState<'new' | 'existing'>('new');
-  const [name, setName] = useState(convertDefaultName);
+  const [name, setName] = useState(defaultName);
   const [fileId, setFileId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,8 +63,7 @@ export function ConvertSheet({ visible, onClose }: { visible: boolean; onClose: 
     if (effectiveMode === 'existing' && !fileId) return setProblem('اختر ملف البيانات.');
     setBusy(true);
     try {
-      const result = await convertToDataFile(
-        api(),
+      const result = await convert(
         effectiveMode === 'new' ? { newDataFileName: name.trim() } : { existingDataFileId: fileId! },
       );
       toast.show(`أُضيفت ${formatNumber(result.appendedCount)} لوحة إلى ملف البيانات.`, 'success');
@@ -74,7 +87,7 @@ export function ConvertSheet({ visible, onClose }: { visible: boolean; onClose: 
   return (
     <Sheet visible={visible} title="تحويل إلى ملف بيانات" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
-        <AppText color="textMuted">تُضاف كل لوحات التشييك التي لم تُحوَّل من قبل، ليبحث فيها الفرز.</AppText>
+        <AppText color="textMuted">{about}</AppText>
         <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
           {canCreate ? (
             <Pressable accessibilityRole="radio" accessibilityState={{ checked: effectiveMode === 'new' }} onPress={() => setMode('new')} style={choice(effectiveMode === 'new')}>
