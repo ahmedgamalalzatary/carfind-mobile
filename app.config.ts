@@ -144,8 +144,19 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       ],
       [
         'expo-build-properties',
-        // React Native Firebase on iOS needs static frameworks.
-        { android: { usesCleartextTraffic: allowsCleartext }, ...(firebaseIos ? { ios: { useFrameworks: 'static' } } : {}) },
+        // React Native Firebase on iOS needs static frameworks. The keep rules: WorkManager (from
+        // react-native-maps) opens its Room database at app start, and R8 stripped the generated
+        // database class, so release builds crashed on launch.
+        {
+          android: {
+            usesCleartextTraffic: allowsCleartext,
+            extraProguardRules: [
+              '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+              '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+            ].join('\n'),
+          },
+          ...(firebaseIos ? { ios: { useFrameworks: 'static' } } : {}),
+        },
       ],
       [
         'expo-location',
