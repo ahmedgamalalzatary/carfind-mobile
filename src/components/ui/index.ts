@@ -13,3 +13,4 @@ export { PaginationBar, ThemedRefreshControl, type PaginationBarProps } from './
 export { SearchBox, type SearchBoxProps } from './SearchBox';
 export { Badge, type BadgeTone } from './Badge';
 export { Choices, Field, LabeledSwitch } from './Choices';
+export { Icon, IconButton, IconTile, SectionHeader, type IconName } from './Icon';

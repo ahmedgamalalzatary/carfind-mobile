@@ -1,9 +1,11 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import type { IconName } from './Icon';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   label: string;
@@ -14,18 +16,21 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> &
   secure?: boolean;
   /** Keeps text left-to-right (emails, numbers, URLs) inside the Arabic layout. */
   ltr?: boolean;
+  /** An icon at the start of the box (envelope for email, lock for password). */
+  icon?: IconName;
 };
 
-export function TextField({ label, hint, error, secure = false, ltr = false, editable = true, ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, secure = false, ltr = false, editable = true, icon, ...input }: TextFieldProps) {
   const { colors, radius, spacing, type, fontFamily, touchTarget } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const iconColor = error ? colors.danger : focused ? colors.primary : colors.textSubtle;
 
   return (
     <View style={{ gap: spacing.xs }}>
-      <AppText variant="label" color="textMuted">
+      <AppText variant="label" weight="semibold" color="textMuted">
         {label}
       </AppText>
       <View
@@ -34,19 +39,23 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
           {
             borderColor,
             borderRadius: radius.md,
-            backgroundColor: editable ? colors.surface : colors.background,
-            minHeight: touchTarget,
+            backgroundColor: editable ? colors.input : colors.surfaceRaised,
+            minHeight: touchTarget + 4,
             paddingHorizontal: spacing.md,
+            gap: spacing.sm,
+            boxShadow: focused && !error ? `0px 0px 0px 3px ${colors.primarySoft}` : undefined,
           },
         ]}
       >
+        {icon ? <MaterialCommunityIcons name={icon} size={20} color={iconColor} /> : null}
         <TextInput
           {...input}
           editable={editable}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           secureTextEntry={secure && hidden}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={colors.textSubtle}
+          selectionColor={colors.primary}
           onFocus={(e) => {
             setFocused(true);
             input.onFocus?.(e);
@@ -60,7 +69,7 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
             type.body,
             {
               fontFamily,
-              color: colors.text,
+              color: editable ? colors.text : colors.textMuted,
               writingDirection: ltr ? 'ltr' : 'rtl',
               textAlign: ltr ? 'left' : 'right',
             },
@@ -71,12 +80,9 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور'}
             onPress={() => setHidden((h) => !h)}
-            hitSlop={8}
-            style={{ paddingHorizontal: spacing.xs }}
+            hitSlop={10}
           >
-            <AppText variant="label" color="primary">
-              {hidden ? 'إظهار' : 'إخفاء'}
-            </AppText>
+            <MaterialCommunityIcons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
           </Pressable>
         ) : null}
       </View>

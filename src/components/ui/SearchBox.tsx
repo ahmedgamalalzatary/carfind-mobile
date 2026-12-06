@@ -1,9 +1,8 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/theme';
-
-import { AppText } from './AppText';
 
 export type SearchBoxProps = {
   /** Called after typing pauses, with the trimmed text. */
@@ -38,22 +37,24 @@ export function SearchBox({ onSearch, placeholder = 'بحث', initialValue = '',
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1,
+        borderWidth: 1.5,
         borderColor: colors.border,
         borderRadius: radius.md,
-        backgroundColor: colors.surface,
-        minHeight: touchTarget,
+        backgroundColor: colors.input,
+        minHeight: touchTarget + 4,
         paddingHorizontal: spacing.md,
         gap: spacing.sm,
       }}
     >
+      <MaterialCommunityIcons name="magnify" size={22} color={colors.textSubtle} />
       <TextInput
         accessibilityLabel={placeholder}
         accessibilityRole="search"
         value={text}
         onChangeText={setText}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textSubtle}
+        selectionColor={colors.primary}
         returnKeyType="search"
         onSubmitEditing={() => latest.current(text.trim())}
         autoCorrect={false}
@@ -72,9 +73,7 @@ export function SearchBox({ onSearch, placeholder = 'بحث', initialValue = '',
             latest.current('');
           }}
         >
-          <AppText color="textMuted" weight="bold">
-            ✕
-          </AppText>
+          <MaterialCommunityIcons name="close-circle" size={20} color={colors.textSubtle} />
         </Pressable>
       ) : null}
     </View>

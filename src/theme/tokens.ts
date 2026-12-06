@@ -68,6 +68,8 @@ export type ColorTokens = {
   /** A surface on a surface: chips, inner boxes, pressed rows. */
   surfaceRaised: string;
   border: string;
+  /** Text inputs and search boxes (darker than cards in the dark theme). */
+  input: string;
   text: string;
   /** Secondary text. */
   textMuted: string;
@@ -103,6 +105,7 @@ export const lightColors: ColorTokens = {
   surface: palette.white,
   surfaceRaised: palette.mint100,
   border: palette.mint200,
+  input: palette.white,
   text: palette.slate900,
   textMuted: palette.slate600,
   textSubtle: palette.slate500,
@@ -132,6 +135,7 @@ export const darkColors: ColorTokens = {
   surface: palette.carbon800,
   surfaceRaised: palette.carbon700,
   border: palette.carbon600,
+  input: palette.carbon900,
   text: palette.slate50,
   textMuted: palette.slate400,
   textSubtle: palette.slate450,
@@ -178,6 +182,17 @@ export function toneColors(colors: ColorTokens, tone: Tone): { strong: string; s
     case 'neutral':
       return { strong: colors.textMuted, soft: colors.surfaceRaised };
   }
+}
+
+/**
+ * Shadows (CSS box-shadow, drawn natively): cards sit a little above the page, floating parts (tab bar,
+ * toasts, primary buttons) more, with a faint green glow in the dark theme as in the first app.
+ */
+export function shadows(colors: ColorTokens) {
+  return {
+    card: `0px 2px 8px 0px ${colors.shadow}`,
+    float: `0px 6px 18px 0px ${colors.shadow}, 0px 0px 12px 1px ${colors.glow}`,
+  } as const;
 }
 
 /** 4-point spacing scale. */

@@ -5,6 +5,7 @@ import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { IconTile, type IconName } from './Icon';
 
 export type DialogProps = {
   visible: boolean;
@@ -14,6 +15,8 @@ export type DialogProps = {
   cancelLabel?: string;
   /** Red confirm button, for deletes and other actions that cannot be undone. */
   destructive?: boolean;
+  /** An icon above the title; destructive dialogs get a warning one by default. */
+  icon?: IconName;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -26,26 +29,39 @@ export function Dialog({
   confirmLabel = 'تأكيد',
   cancelLabel = 'إلغاء',
   destructive = false,
+  icon,
   onConfirm,
   onCancel,
   children,
 }: DialogProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, shadows } = useTheme();
+  const shownIcon = icon ?? (destructive ? 'alert-outline' : undefined);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={[styles.center, { backgroundColor: colors.backdrop, padding: spacing.xl }]}>
         <View
           accessibilityViewIsModal
-          style={[styles.box, { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.md }]}
+          style={[
+            styles.box,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.xl,
+              padding: spacing.xl,
+              gap: spacing.md,
+              boxShadow: shadows.float,
+            },
+          ]}
         >
+          {shownIcon ? <IconTile name={shownIcon} tone={destructive ? 'danger' : 'primary'} size={48} /> : null}
           <AppText variant="title" weight="bold" accessibilityRole="header">
             {title}
           </AppText>
           {message ? <AppText color="textMuted">{message}</AppText> : null}
           {children}
           <View style={[styles.actions, { gap: spacing.sm }]}>
-            <Button label={cancelLabel} onPress={onCancel} variant="secondary" />
-            <Button label={confirmLabel} onPress={onConfirm} variant={destructive ? 'danger' : 'primary'} />
+            <Button label={cancelLabel} onPress={onCancel} variant="secondary" style={styles.action} />
+            <Button label={confirmLabel} onPress={onConfirm} variant={destructive ? 'danger' : 'primary'} style={styles.action} />
           </View>
         </View>
       </View>
@@ -92,6 +108,7 @@ export function useConfirm() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  box: { width: '100%', maxWidth: 420 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  box: { width: '100%', maxWidth: 420, borderWidth: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
+  action: { flexGrow: 1, flexBasis: 120 },
 });

@@ -22,15 +22,17 @@ export function ProgressBar({ label, fraction, detail, onCancel }: ProgressBarPr
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={styles.row}>
-        <AppText variant="label">{label}</AppText>
-        <AppText variant="label" color="textMuted">{`${percent}%`}</AppText>
+        <AppText variant="label" weight="semibold">
+          {label}
+        </AppText>
+        <AppText variant="label" weight="bold" color="primary">{`${percent}%`}</AppText>
       </View>
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={label}
         accessibilityValue={{ min: 0, max: 100, now: percent }}
-        style={[styles.track, { backgroundColor: colors.border, borderRadius: radius.pill }]}
+        style={[styles.track, { backgroundColor: colors.surfaceRaised, borderRadius: radius.pill }]}
       >
         <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.primary, borderRadius: radius.pill }]} />
       </View>

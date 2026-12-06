@@ -1,8 +1,10 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { AppText } from './AppText';
+import type { IconName } from './Icon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -11,6 +13,8 @@ export type ButtonProps = {
   onPress?: () => void;
   variant?: ButtonVariant;
   size?: 'md' | 'sm';
+  /** An icon before the label. */
+  icon?: IconName;
   disabled?: boolean;
   /** Shows a spinner and blocks presses while an action runs. */
   loading?: boolean;
@@ -21,11 +25,14 @@ export type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+type Look = { background: string; pressed: string; border: string; text: keyof ColorTokens };
+
 export function Button({
   label,
   onPress,
   variant = 'primary',
   size = 'md',
+  icon,
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -33,16 +40,19 @@ export function Button({
   accessibilityLabel,
   style,
 }: ButtonProps) {
-  const { colors, radius, spacing, touchTarget } = useTheme();
+  const { colors, radius, spacing, shadows, touchTarget } = useTheme();
   const inactive = disabled || loading;
+  const small = size === 'sm';
 
-  const looks = {
-    primary: { background: colors.primary, pressed: colors.primaryPressed, text: 'textOnPrimary', border: colors.primary },
-    secondary: { background: colors.surface, pressed: colors.primarySoft, text: 'primary', border: colors.border },
-    ghost: { background: 'transparent', pressed: colors.primarySoft, text: 'primary', border: 'transparent' },
-    danger: { background: colors.danger, pressed: colors.danger, text: 'textOnPrimary', border: colors.danger },
-  } as const;
+  // Secondary is the first app's outlined button: a green edge on the surface.
+  const looks: Record<ButtonVariant, Look> = {
+    primary: { background: colors.primary, pressed: colors.primaryPressed, border: colors.primary, text: 'textOnPrimary' },
+    secondary: { background: colors.surface, pressed: colors.primarySoft, border: colors.primary, text: 'primary' },
+    ghost: { background: 'transparent', pressed: colors.primarySoft, border: 'transparent', text: 'primary' },
+    danger: { background: colors.danger, pressed: colors.danger, border: colors.danger, text: 'textOnPrimary' },
+  };
   const look = looks[variant];
+  const raised = (variant === 'primary' || variant === 'danger') && !inactive && !small;
 
   return (
     <Pressable
@@ -55,20 +65,26 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          minHeight: size === 'sm' ? 40 : touchTarget,
-          paddingHorizontal: size === 'sm' ? spacing.md : spacing.xl,
-          borderRadius: radius.md,
+          minHeight: small ? 40 : touchTarget + 2,
+          paddingHorizontal: small ? spacing.md : spacing.xl,
+          borderRadius: small ? radius.sm : radius.md,
+          borderWidth: variant === 'secondary' ? 1.5 : 1,
           backgroundColor: pressed ? look.pressed : look.background,
           borderColor: look.border,
-          opacity: inactive ? 0.55 : 1,
+          opacity: inactive ? 0.5 : pressed && variant === 'danger' ? 0.85 : 1,
           alignSelf: fullWidth ? 'stretch' : 'auto',
+          boxShadow: raised ? shadows.float : undefined,
         },
         style,
       ]}
     >
       <View style={[styles.row, { gap: spacing.sm }]}>
-        {loading ? <ActivityIndicator size="small" color={colors[look.text]} /> : null}
-        <AppText variant={size === 'sm' ? 'label' : 'body'} weight="bold" color={look.text}>
+        {loading ? (
+          <ActivityIndicator size="small" color={colors[look.text]} />
+        ) : icon ? (
+          <MaterialCommunityIcons name={icon} size={small ? 16 : 20} color={colors[look.text]} />
+        ) : null}
+        <AppText variant={small ? 'label' : 'body'} weight="bold" color={look.text}>
           {label}
         </AppText>
       </View>
@@ -77,6 +93,6 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  base: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
 });

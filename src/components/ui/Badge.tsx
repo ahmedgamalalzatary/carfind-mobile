@@ -1,34 +1,35 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { toneColors, useTheme, type Tone } from '@/theme';
 
 import { AppText } from './AppText';
+import type { IconName } from './Icon';
 
-export type BadgeTone = 'default' | 'danger' | 'success' | 'warning';
+export type BadgeTone = 'default' | Exclude<Tone, 'neutral'>;
 
-/** A small label on a card: status, read-only, active reference. */
-export function Badge({ text, tone = 'default' }: { text: string; tone?: BadgeTone }) {
+/** A small tinted chip on a card: status, role, permission, count. */
+export function Badge({ text, tone = 'default', icon }: { text: string; tone?: BadgeTone; icon?: IconName }) {
   const { colors, radius, spacing } = useTheme();
-  const look = {
-    default: { background: colors.background, border: colors.border, text: 'textMuted' },
-    danger: { background: colors.dangerSoft, border: colors.danger, text: 'danger' },
-    success: { background: colors.successSoft, border: colors.success, text: 'success' },
-    warning: { background: colors.warningSoft, border: colors.warning, text: 'warning' },
-  } as const;
-  const { background, border, text: color } = look[tone];
+  const { strong, soft } = toneColors(colors, tone === 'default' ? 'neutral' : tone);
   return (
     <View
       style={{
         alignSelf: 'flex-start',
-        paddingHorizontal: spacing.sm,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm + 2,
         paddingVertical: spacing.xxs,
         borderRadius: radius.pill,
-        backgroundColor: background,
+        backgroundColor: soft,
         borderWidth: 1,
-        borderColor: border,
+        // The tone at about a third, so the edge reads as a tint of the text.
+        borderColor: tone === 'default' ? colors.border : `${strong}55`,
       }}
     >
-      <AppText variant="caption" color={color}>
+      {icon ? <MaterialCommunityIcons name={icon} size={13} color={strong} /> : null}
+      <AppText variant="caption" weight="semibold" style={{ color: strong }}>
         {text}
       </AppText>
     </View>

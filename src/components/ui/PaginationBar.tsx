@@ -21,9 +21,9 @@ export function PaginationBar({ page, totalPages, totalCount, onChange, disabled
   if (totalPages <= 1) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-      <Button label="السابقة" size="sm" variant="secondary" disabled={disabled || page <= 1} onPress={() => onChange(page - 1)} />
+      <Button label="السابقة" size="sm" variant="secondary" icon="chevron-right" disabled={disabled || page <= 1} onPress={() => onChange(page - 1)} />
       <View style={{ alignItems: 'center' }}>
-        <AppText variant="label">{`الصفحة ${formatNumber(page)} من ${formatNumber(totalPages)}`}</AppText>
+        <AppText variant="label" weight="semibold">{`الصفحة ${formatNumber(page)} من ${formatNumber(totalPages)}`}</AppText>
         {totalCount !== undefined ? (
           <AppText variant="caption" color="textMuted">{`${formatNumber(totalCount)} عنصر`}</AppText>
         ) : null}
@@ -32,6 +32,7 @@ export function PaginationBar({ page, totalPages, totalCount, onChange, disabled
         label="التالية"
         size="sm"
         variant="secondary"
+        icon="chevron-left"
         disabled={disabled || page >= totalPages}
         onPress={() => onChange(page + 1)}
       />

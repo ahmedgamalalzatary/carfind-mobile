@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { useSettings } from '@/stores/settings';
 
-import { darkColors, fontFamily, fonts, lightColors, radius, spacing, touchTarget, type, type ColorTokens } from './tokens';
+import { darkColors, fontFamily, fonts, lightColors, radius, shadows, spacing, touchTarget, type, type ColorTokens } from './tokens';
 
 export type Scheme = 'light' | 'dark';
 
@@ -15,13 +15,16 @@ export type Theme = {
   type: typeof type;
   fontFamily: string;
   fonts: typeof fonts;
+  shadows: ReturnType<typeof shadows>;
   touchTarget: number;
 };
 
 function buildTheme(scheme: Scheme): Theme {
+  const colors = scheme === 'dark' ? darkColors : lightColors;
   return {
     scheme,
-    colors: scheme === 'dark' ? darkColors : lightColors,
+    colors,
+    shadows: shadows(colors),
     spacing,
     radius,
     type,
