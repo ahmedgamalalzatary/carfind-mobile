@@ -1,11 +1,11 @@
 import { Text, type TextProps } from 'react-native';
 
-import { useTheme, type ColorTokens, type TypeVariant } from '@/theme';
+import { useTheme, type ColorTokens, type FontWeightName, type TypeVariant } from '@/theme';
 
 export type AppTextProps = TextProps & {
   variant?: TypeVariant;
   color?: keyof ColorTokens;
-  weight?: 'regular' | 'bold';
+  weight?: FontWeightName;
   align?: 'auto' | 'center' | 'left' | 'right';
 };
 
@@ -18,9 +18,10 @@ export function AppText({ variant = 'body', color = 'text', weight = 'regular', 
       style={[
         theme.type[variant],
         {
-          fontFamily: theme.fontFamily,
+          // Each weight is its own font file; fontWeight stays normal so the phone does not fake bold on top.
+          fontFamily: theme.fonts[weight],
+          fontWeight: 'normal',
           color: theme.colors[color],
-          fontWeight: weight === 'bold' ? '700' : '400',
           writingDirection: 'rtl',
           textAlign: align,
         },

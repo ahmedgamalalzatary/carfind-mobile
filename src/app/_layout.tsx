@@ -52,7 +52,12 @@ function Navigation({ queryClient }: { queryClient: QueryClient }) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Changa: require('../../assets/fonts/Changa-Regular.ttf') });
+  const [fontsLoaded, fontError] = useFonts({
+    Changa: require('../../assets/fonts/Changa-Regular.ttf'),
+    'Changa-SemiBold': require('../../assets/fonts/Changa-SemiBold.ttf'),
+    'Changa-Bold': require('../../assets/fonts/Changa-Bold.ttf'),
+    'Changa-ExtraBold': require('../../assets/fonts/Changa-ExtraBold.ttf'),
+  });
   const [queryClient] = useState(createQueryClient);
   const restore = useSession((s) => s.restore);
   const ready = fontsLoaded || fontError !== null;
