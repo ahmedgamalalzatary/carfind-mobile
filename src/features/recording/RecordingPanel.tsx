@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Card, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useGpsReady, type GpsState } from '@/features/live/hooks';
 import { alerts } from '@/lib/alerts';
 import { formatDuration, formatNumber } from '@/lib/format';
@@ -79,13 +79,13 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
         flex: 1,
         alignItems: 'center',
         paddingVertical: spacing.sm,
-        borderRadius: radius.md,
-        borderWidth: 1,
+        borderRadius: radius.pill,
+        borderWidth: 1.5,
         borderColor: selected ? colors.primary : colors.border,
         backgroundColor: selected ? colors.primarySoft : colors.surface,
       }}
     >
-      <AppText weight="bold" color={selected ? 'primary' : 'textMuted'}>
+      <AppText variant="label" weight={selected ? 'bold' : 'semibold'} color={selected ? 'primary' : 'textMuted'}>
         {label}
       </AppText>
     </Pressable>
@@ -161,9 +161,7 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
       <PendingRecordings uploads={uploads} hide={savedId} />
 
       <Card>
-        <AppText variant="title" weight="bold">
-          التسجيل الميداني
-        </AppText>
+        <SectionHeader title="التسجيل الميداني" icon="microphone-outline" tone="primary" />
         {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
         {problem ? <Banner tone="danger" message={problem} /> : null}
 
@@ -198,7 +196,7 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
               maxLength={150}
             />
 
-            <AppText weight="bold">تتبع الموقع</AppText>
+            <SectionHeader title="تتبع الموقع" icon="crosshairs-gps" tone="teal" />
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
               <Choice label="تلقائي" selected={mode === 'Auto'} onPress={() => setMode('Auto')} />
               <Choice label="يدوي (تثبيت نقطة)" selected={mode === 'Manual'} onPress={() => setMode('Manual')} />
@@ -211,17 +209,19 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
               </View>
             ) : null}
 
-            <Button
-              label={gps.state === 'ready' ? 'بدء التسجيل' : GPS_LOCKED}
-              onPress={() => void start()}
-              disabled={gps.state !== 'ready'}
-              fullWidth
-            />
+            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+              <RoundButton
+                label={gps.state === 'ready' ? 'بدء التسجيل' : GPS_LOCKED}
+                icon="record-circle-outline"
+                onPress={() => void start()}
+                disabled={gps.state !== 'ready'}
+              />
+            </View>
             <Button label="تفريغ ملف صوتي موجود" variant="secondary" onPress={() => void pickFile()} fullWidth />
           </>
         ) : (
           <>
-            <AppText variant="headline" weight="bold" accessibilityLabel="مدة التسجيل">
+            <AppText variant="display" weight="heavy" align="center" accessibilityLabel="مدة التسجيل" style={{ writingDirection: 'ltr' }}>
               {`${formatDuration(elapsedMs / 1000)} / ${formatDuration(MAX_RECORDING_MS / 1000)}`}
             </AppText>
             <AppText weight="bold">
@@ -260,14 +260,17 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
                 <Button label="تثبيت نقطة" variant="secondary" onPress={() => void controller.pin()} style={{ flex: 1 }} />
               ) : null}
             </View>
-            <Button
-              label="إيقاف وحفظ"
-              variant="danger"
-              onPress={() => void controller.stop()}
-              loading={status === 'stopping'}
-              disabled={!active}
-              fullWidth
-            />
+            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+              <RoundButton
+                label="إيقاف وحفظ"
+                icon="stop"
+                tone="danger"
+                onPress={() => void controller.stop()}
+                loading={status === 'stopping'}
+                disabled={!active}
+                size={96}
+              />
+            </View>
           </>
         )}
         <Button label="التسجيلات السابقة" variant="ghost" onPress={() => router.push('/recordings')} />

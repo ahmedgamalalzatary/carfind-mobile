@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Card } from '@/components/ui';
+import { AppText, Card, Icon, SectionHeader } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
@@ -14,6 +14,12 @@ import { LatestJobCard } from '@/features/sorting/LatestJobCard';
 import { StartSortPanel } from '@/features/sorting/StartSortPanel';
 import { useTheme } from '@/theme';
 
+const LINK_ICONS = {
+  '/data-files': { icon: 'database-outline', tone: 'info' },
+  '/check-files': { icon: 'file-check-outline', tone: 'teal' },
+  '/check-history': { icon: 'history', tone: 'violet' },
+} as const;
+
 /** Links to the file pages, which work before the area itself is built. */
 function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | '/check-history'; title: string; about: string }[] }) {
   const { spacing } = useTheme();
@@ -22,10 +28,13 @@ function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | 
       {links.map((link) => (
         <Pressable key={link.href} accessibilityRole="button" accessibilityLabel={link.title} onPress={() => router.push(link.href)}>
           <Card>
-            <AppText variant="title" weight="bold">
-              {link.title}
-            </AppText>
-            <AppText color="textMuted">{link.about}</AppText>
+            <SectionHeader
+              title={link.title}
+              subtitle={link.about}
+              icon={LINK_ICONS[link.href].icon}
+              tone={LINK_ICONS[link.href].tone}
+              trailing={<Icon name="chevron-left" color="textSubtle" />}
+            />
           </Card>
         </Pressable>
       ))}

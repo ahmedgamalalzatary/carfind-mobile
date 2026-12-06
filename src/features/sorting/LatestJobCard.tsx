@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Button, Card, useToast } from '@/components/ui';
+import { AppText, Badge, Button, Card, SectionHeader, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -53,12 +53,7 @@ export function LatestJobCard() {
 
   return (
     <Card accessibilityLabel="آخر عملية فرز">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <AppText variant="title" weight="bold">
-          آخر عملية فرز
-        </AppText>
-        <Badge text={status.label} tone={status.tone} />
-      </View>
+      <SectionHeader title="آخر عملية فرز" icon="layers-outline" tone="violet" trailing={<Badge text={status.label} tone={status.tone} />} />
       <AppText color="textMuted">
         {`${SOURCE_LABELS[job.sourceType]} • ${FILTER_TYPES.find((f) => f.value === job.filterType)?.label ?? ''} • ${formatDateTime(job.createdAt)}`}
       </AppText>

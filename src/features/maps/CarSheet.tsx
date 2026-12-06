@@ -3,7 +3,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Linking, View } from 'react-native';
 
-import { AppText, Button, Card, Sheet, useToast } from '@/components/ui';
+import { AppText, Button, Card, PlateTag, Sheet, useToast } from '@/components/ui';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -30,9 +30,7 @@ export function CarDetails({ car }: { car: MapCar }) {
 
   return (
     <Card accessibilityLabel={`سيارة ${plate}`}>
-      <AppText variant="title" weight="bold">
-        {plate}
-      </AppText>
+      <PlateTag plate={plate} />
       <View style={{ gap: spacing.xs }}>
         {car.extra.map(([label, value]) => (
           <Line key={label} label={label} value={value} />

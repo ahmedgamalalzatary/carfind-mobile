@@ -9,7 +9,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatNumber } from '@/lib/format';
@@ -228,7 +228,7 @@ function MatchedView({ jobId }: { jobId: string }) {
       ) : (
         groups.map((group) => (
           <View key={group} style={{ gap: spacing.sm }}>
-            <AppText variant="title" weight="bold">{`ملف: ${group}`}</AppText>
+            <SectionHeader title={`ملف: ${group}`} icon="file-excel-outline" tone="primary" />
             {view === 'table' ? (
               <ScrollView horizontal>
                 <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface }}>
@@ -267,9 +267,7 @@ function MatchedView({ jobId }: { jobId: string }) {
                 .map((r) => (
                   <Pressable key={r.matchResultId} accessibilityRole="button" accessibilityLabel={`لوحة ${formatPlate(r.normalizedPlate)}`} onPress={() => setPicked(r)}>
                     <Card style={stripe(r)}>
-                      <AppText variant="title" weight="bold">
-                        {formatPlate(r.normalizedPlate)}
-                      </AppText>
+                      <PlateTag plate={formatPlate(r.normalizedPlate)} />
                       {columns.map((c) => {
                         const value = cellValue(r, c);
                         return value ? <AppText key={c.key} color="textMuted">{`${c.label}: ${value}`}</AppText> : null;

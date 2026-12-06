@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView, Vibration, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, Choices, Field, LabeledSwitch, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Card, Choices, Field, LabeledSwitch, SectionHeader, useToast } from '@/components/ui';
 import { SubscriptionSummary } from '@/features/account/SubscriptionBanner';
 import { ROLE_LABELS } from '@/features/auth/types';
 import { ServerStatus } from '@/features/foundation/ServerStatus';
@@ -78,9 +78,7 @@ export function SettingsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
       <Card>
-        <AppText variant="title" weight="bold">
-          المظهر
-        </AppText>
+        <SectionHeader title="المظهر" icon="theme-light-dark" tone="warning" />
         <Choices<ThemePreference>
           role="radio"
           options={[
@@ -94,9 +92,7 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          التنبيهات
-        </AppText>
+        <SectionHeader title="التنبيهات" icon="volume-high" tone="teal" />
         <AppText color="textMuted">صوت اللوحة المطلوبة يعمل حتى في الوضع الصامت، مع اهتزاز قوي.</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           <Button label="تجربة صوت التنبيه" size="sm" onPress={() => void alerts.wanted()} />
@@ -106,9 +102,7 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          الإشعارات
-        </AppText>
+        <SectionHeader title="الإشعارات" icon="bell-ring-outline" tone="violet" />
         <LabeledSwitch label="الإشعارات" value={pushAvailable && pushEnabled} onChange={(v) => void togglePush(v)} disabled={!pushAvailable || pushBusy} />
         {pushAvailable ? (
           <AppText variant="caption" color="textMuted">
@@ -120,17 +114,13 @@ export function SettingsScreen() {
       </Card>
 
       <Card tone={gps === 'ok' ? 'success' : gps === 'checking' ? 'default' : 'warning'}>
-        <AppText variant="title" weight="bold">
-          الموقع (GPS)
-        </AppText>
+        <SectionHeader title="الموقع (GPS)" icon="map-marker-outline" tone="primary" />
         <AppText>{GPS_TEXT[gps]}</AppText>
         <Button label="فتح إعدادات الهاتف" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          عن التطبيق
-        </AppText>
+        <SectionHeader title="عن التطبيق" icon="information-outline" tone="info" />
         <Field label="المستخدم" value={user?.fullName} />
         <Field label="الدور" value={user ? ROLE_LABELS[user.role] : null} />
         <Field label="الإصدار" value={version} />

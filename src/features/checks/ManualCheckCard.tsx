@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Card, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
 import { useLocationGuard } from '@/features/location/LocationGuard';
@@ -80,9 +80,7 @@ export function ManualCheckCard() {
 
   return (
     <Card>
-      <AppText variant="title" weight="bold">
-        تشييك يدوي
-      </AppText>
+      <SectionHeader title="تشييك يدوي" icon="playlist-edit" tone="teal" />
       {reference ? <AppText color="textMuted">{`المرجع النشط: ${reference.fileName}`}</AppText> : null}
       {noReference ? <Banner tone="warning" message={NO_ACTIVE_REFERENCE} /> : null}
 

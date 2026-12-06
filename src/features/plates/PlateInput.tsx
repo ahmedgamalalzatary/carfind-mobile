@@ -1,9 +1,9 @@
 // Plate input (contract 16): free text ("أ ب ج 1234", "1234 أ ب ج", spoken words) or boxes (letters +
 // digits). Always shows how the plate was understood before it is sent.
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, TextField } from '@/components/ui';
+import { Choices, Icon, PlateTag, TextField } from '@/components/ui';
 import { formatPlate, MAX_DIGITS, MAX_LETTERS, parsePlate, plateError, type ParsedPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -17,7 +17,7 @@ export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors
   /** Show the problem under the field (after a submit attempt). */
   showErrors?: boolean;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [mode, setMode] = useState<Mode>('text');
   const [text, setText] = useState('');
   const [letters, setLetters] = useState('');
@@ -54,33 +54,15 @@ export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {(
-          [
-            ['text', 'كتابة حرة'],
-            ['boxes', 'مربعات'],
-          ] as const
-        ).map(([value, title]) => (
-          <Pressable
-            key={value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: mode === value }}
-            onPress={() => switchTo(value)}
-            style={{
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.xs,
-              borderRadius: radius.pill,
-              borderWidth: 1,
-              borderColor: mode === value ? colors.primary : colors.border,
-              backgroundColor: mode === value ? colors.primarySoft : colors.surface,
-            }}
-          >
-            <AppText variant="label" color={mode === value ? 'primary' : 'textMuted'}>
-              {title}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+      <Choices
+        role="tab"
+        options={[
+          ['text', 'كتابة حرة'],
+          ['boxes', 'مربعات'],
+        ]}
+        value={mode}
+        onChange={switchTo}
+      />
 
       {mode === 'text' ? (
         <TextField
@@ -120,9 +102,11 @@ export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors
       )}
 
       {preview ? (
-        <AppText accessibilityLabel={`اللوحة: ${preview}`} variant="title" weight="bold" color={error ? 'textMuted' : 'text'}>
-          {preview}
-        </AppText>
+        // The plate as understood, drawn like a plate: what will be sent.
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Icon name={error ? 'card-bulleted-off-outline' : 'card-text-outline'} color={error ? 'textSubtle' : 'primary'} size={22} />
+          <PlateTag plate={preview} dim={Boolean(error)} accessibilityLabel={`اللوحة: ${preview}`} />
+        </View>
       ) : null}
     </View>
   );

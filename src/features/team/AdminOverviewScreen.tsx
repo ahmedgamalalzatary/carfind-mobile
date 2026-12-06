@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ScrollView } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Card, ErrorState, Field, LoadingState } from '@/components/ui';
+import { AppText, Card, ErrorState, Field, LoadingState, SectionHeader } from '@/components/ui';
 import { useMyGroup } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
 import { formatDate } from '@/lib/format';
@@ -30,17 +30,13 @@ export function AdminOverviewScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
       <Card>
-        <AppText variant="title" weight="bold">
-          حسابك
-        </AppText>
+        <SectionHeader title="حسابك" icon="account-outline" tone="primary" />
         <Field label="الاسم" value={user?.fullName} />
         <Field label="الدور" value={user ? ROLE_LABELS[user.role] : null} />
         <Field label="الاشتراك" value={user ? (user.subscriptionExpiresAt ? `حتى ${formatDate(user.subscriptionExpiresAt)}` : 'غير محدود') : null} />
       </Card>
       <Card>
-        <AppText variant="title" weight="bold">
-          المجموعة
-        </AppText>
+        <SectionHeader title="المجموعة" icon="account-group-outline" tone="teal" />
         {group.isPending || count.isPending ? (
           <LoadingState />
         ) : group.isError ? (
@@ -53,9 +49,7 @@ export function AdminOverviewScreen() {
         )}
       </Card>
       <Card>
-        <AppText variant="title" weight="bold">
-          صلاحيات المشرف
-        </AppText>
+        <SectionHeader title="صلاحيات المشرف" icon="shield-account-outline" tone="info" />
         {POWERS.map((p) => (
           <AppText key={p}>{`• ${p}`}</AppText>
         ))}

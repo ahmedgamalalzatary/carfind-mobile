@@ -7,20 +7,7 @@ import { FlatList, Linking, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PaginationBar,
-  Sheet,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { AppText, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, Sheet, StatTile, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -42,7 +29,7 @@ const REPORTS: { kind: ReportKind; label: string; name: string }[] = [
 export const openResults = (job: ReferralJob) => router.push({ pathname: '/sorting-results', params: { id: job.id } });
 
 export function JobsHistory() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -100,17 +87,6 @@ export function JobsHistory() {
     }
   };
 
-  const statBox = (label: string, value: number) => (
-    <View style={{ flex: 1, alignItems: 'center', padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border }}>
-      <AppText variant="title" weight="bold">
-        {formatNumber(value)}
-      </AppText>
-      <AppText variant="caption" color="textMuted">
-        {label}
-      </AppText>
-    </View>
-  );
-
   return (
     <>
       <FlatList
@@ -121,9 +97,9 @@ export function JobsHistory() {
         ListHeaderComponent={
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              {statBox('عمليات الفرز', totalCount)}
-              {statBox('قيد المعالجة', stats.processing)}
-              {statBox('لوحات مرفوعة', stats.plates)}
+              <StatTile label="عمليات الفرز" value={totalCount} icon="clipboard-list-outline" tone="info" />
+              <StatTile label="قيد المعالجة" value={stats.processing} icon="sync" tone="warning" />
+              <StatTile label="لوحات مرفوعة" value={stats.plates} icon="format-list-numbered" tone="violet" />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               <Button

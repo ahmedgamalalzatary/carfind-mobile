@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Banner, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, SearchBox, Sheet, TextField, ThemedRefreshControl, useConfirm } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, SearchBox, SectionHeader, Sheet, StatGrid, StatTile, TextField, ThemedRefreshControl, useConfirm } from '@/components/ui';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -30,13 +30,13 @@ export function GroupsScreen() {
     const shown = filterGroups(groups.data, filter, search);
     body = (
       <>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge text={`الكل: ${k.total}`} tone="default" />
-          <Badge text={`نشطة: ${k.active}`} tone="success" />
-          <Badge text={`موقوفة: ${k.disabled}`} tone="danger" />
-          <Badge text={`بدون مشرف: ${k.noAdmin}`} tone="warning" />
-          <Badge text={`الأعضاء: ${k.members}`} tone="default" />
-        </View>
+        <StatGrid>
+          <StatTile label="الكل" value={k.total} icon="sitemap-outline" tone="info" />
+          <StatTile label="نشطة" value={k.active} icon="check-circle-outline" tone="success" />
+          <StatTile label="موقوفة" value={k.disabled} icon="cancel" tone="danger" />
+          <StatTile label="بدون مشرف" value={k.noAdmin} icon="account-alert-outline" tone="warning" />
+          <StatTile label="الأعضاء" value={k.members} icon="account-multiple-outline" tone="teal" />
+        </StatGrid>
         <Choices role="tab" options={GROUP_FILTERS} value={filter} onChange={setFilter} />
         {shown.length ? (
           shown.map((g) => <GroupCard key={g.id} group={g} onPress={() => setOpened(g)} />)
@@ -67,12 +67,17 @@ function GroupCard({ group: g, onPress }: { group: GroupRow; onPress: () => void
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`المجموعة ${g.name}`} onPress={onPress}>
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold">{g.name}</AppText>
-          <Badge text={g.isActive ? 'نشطة' : 'موقوفة'} tone={g.isActive ? 'success' : 'danger'} />
+        <SectionHeader
+          title={g.name}
+          subtitle={g.adminId ? `المشرف: ${g.adminName}` : 'بدون مشرف'}
+          icon="account-group"
+          tone={g.isActive ? 'primary' : 'neutral'}
+          trailing={<Badge text={g.isActive ? 'نشطة' : 'موقوفة'} tone={g.isActive ? 'success' : 'danger'} />}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          <Badge text={`${formatNumber(g.membersCount)} عضو`} tone="teal" icon="account-multiple-outline" />
+          <Badge text={`حد البيانات: ${rowLimitText(g.maxDataFileRows)}`} tone="info" icon="database-outline" />
         </View>
-        <AppText>{g.adminId ? `المشرف: ${g.adminName}` : 'بدون مشرف'}</AppText>
-        <AppText color="textMuted">{`${formatNumber(g.membersCount)} عضو • حد البيانات: ${rowLimitText(g.maxDataFileRows)}`}</AppText>
       </Card>
     </Pressable>
   );

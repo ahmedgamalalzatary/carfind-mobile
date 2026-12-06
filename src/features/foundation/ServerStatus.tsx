@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { ApiError, toApiError } from '@/api/errors';
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, SectionHeader } from '@/components/ui';
 import { serverConfig, type ServerConfig } from '@/config/env';
 import { useTheme } from '@/theme';
 
@@ -49,9 +49,7 @@ export function ServerStatus({ read = serverConfig, ping = pingServer }: Props) 
 
   return (
     <Card tone={origin === null || state.status === 'down' ? 'danger' : state.status === 'up' ? 'success' : 'default'}>
-      <AppText variant="title" weight="bold">
-        الخادم
-      </AppText>
+      <SectionHeader title="الخادم" icon="server-network" tone="info" />
       {origin === null ? (
         <AppText color="danger">هذه النسخة بلا عنوان خادم. أعد بناءها مع EXPO_PUBLIC_API_URL.</AppText>
       ) : (

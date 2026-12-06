@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, ErrorState, LoadingState, Sheet, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, ErrorState, LoadingState, SectionHeader, Sheet, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -96,9 +96,7 @@ export function DriveTab() {
       </View>
       {check ? <DriveCheckCard check={check} /> : null}
       <Card>
-        <AppText variant="title" weight="bold">
-          الشهادات الفاشلة
-        </AppText>
+        <SectionHeader title="الشهادات الفاشلة" icon="file-alert-outline" tone="danger" />
         <AppText color="textMuted">تُعاد الفاشلة إلى الانتظار من المحاولة الأولى.</AppText>
         <LabeledSwitch label="تشمل العالقة" value={includeStuck} onChange={setIncludeStuck} />
         <AppText variant="caption" color="textMuted">
@@ -126,12 +124,7 @@ function StatusCard({ status: s }: { status: SystemStatus }) {
   ];
   return (
     <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <AppText variant="title" weight="bold">
-          Google Drive
-        </AppText>
-        <Badge text={state.label} tone={state.tone} />
-      </View>
+      <SectionHeader title="Google Drive" icon="google-drive" tone="teal" trailing={<Badge text={state.label} tone={state.tone} />} />
       {s.driveAccountEmail ? <AppText>{s.driveAccountEmail}</AppText> : null}
       <AppText color="textMuted">{`آخر مزامنة: ${when(s.lastSyncAt)} • ملفات جديدة: ${formatNumber(s.lastSyncNewFiles)}`}</AppText>
       <AppText color="textMuted">{`الفهرسة الأولى: ${BASELINE_PHASE[s.baselinePhase] ?? s.baselinePhase}${s.baselineCompletedAt ? ` (${when(s.baselineCompletedAt)})` : ''}`}</AppText>
@@ -151,9 +144,7 @@ function DriveCheckCard({ check: c }: { check: DriveCheck }) {
   const indexed = (s: string | null) => (s ? (CERTIFICATE_STATUS[s as CertificateStatus]?.label ?? s) : 'غير مفهرس');
   return (
     <Card>
-      <AppText variant="title" weight="bold">
-        نتيجة فحص Drive
-      </AppText>
+      <SectionHeader title="نتيجة فحص Drive" icon="cloud-check-outline" tone="info" />
       {c.accountEmail ? <AppText>{c.accountEmail}</AppText> : null}
       <AppText>{`Changes API: ${c.changesApiAvailable ? 'يعمل' : 'لا يعمل'}`}</AppText>
       <AppText>{`مجلدات مشتركة: ${formatNumber(c.sharedFolderRoots)}${c.moreSharedFolderRoots ? '+' : ''}`}</AppText>

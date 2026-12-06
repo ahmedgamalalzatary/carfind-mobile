@@ -14,3 +14,6 @@ export { SearchBox, type SearchBoxProps } from './SearchBox';
 export { Badge, type BadgeTone } from './Badge';
 export { Choices, Field, LabeledSwitch } from './Choices';
 export { Icon, IconButton, IconTile, SectionHeader, type IconName } from './Icon';
+export { RoundButton, type RoundButtonProps } from './RoundButton';
+export { Avatar, StatGrid, StatTile } from './Stats';
+export { PlateTag, type PlateTagProps } from './PlateTag';

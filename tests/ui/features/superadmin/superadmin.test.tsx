@@ -145,8 +145,8 @@ describe('UsersScreen', () => {
   it('counts and filters users', async () => {
     routeFetch({ 'GET /super-admin/users': () => page(users) });
     await renderSignedIn(<UsersScreen />);
-    expect(await screen.findByText('الكل: 3')).toBeOnTheScreen();
-    expect(screen.getByText('بدون مجموعة: 1')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('الكل: 3')).toBeOnTheScreen();
+    expect(screen.getByLabelText('بدون مجموعة: 1')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('tab', { name: 'اشتراك منتهٍ' }));
     expect(screen.getByRole('button', { name: 'المستخدم منى' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'المستخدم سارة' })).toBeNull();
@@ -267,7 +267,7 @@ describe('GroupsScreen', () => {
       'GET /super-admin/users': () => page([user()]),
     });
     await renderSignedIn(<GroupsScreen />);
-    expect(await screen.findByText('بدون مشرف: 1')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('بدون مشرف: 1')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('tab', { name: 'بدون مشرف' }));
     expect(screen.queryByRole('button', { name: 'المجموعة الرياض' })).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: 'الكل' }));

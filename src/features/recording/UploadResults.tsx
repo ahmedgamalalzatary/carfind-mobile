@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, Sheet, useToast } from '@/components/ui';
+import { AppText, Button, Card, PlateTag, Sheet, useToast } from '@/components/ui';
 import { alerts } from '@/lib/alerts';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
@@ -59,9 +59,7 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
           <AppText color="textMuted">{`في تسجيل «${matched.name}»`}</AppText>
           {matched.plates.map((p) => (
             <Card key={p.id} tone="danger" accessibilityLabel={`لوحة مطلوبة ${formatPlate(p.normalizedPlate)}`}>
-              <AppText variant="title" weight="bold">
-                {formatPlate(p.normalizedPlate)}
-              </AppText>
+              <PlateTag plate={formatPlate(p.normalizedPlate)} tone="danger" />
               {p.bankName ? <AppText>{`البنك: ${p.bankName}`}</AppText> : null}
               {p.vehicleTypeInCheckFile ? <AppText color="textMuted">{`النوع في ملف التشييك: ${p.vehicleTypeInCheckFile}`}</AppText> : null}
               {[p.district, p.street].filter(Boolean).length ? (

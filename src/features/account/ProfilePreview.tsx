@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ErrorState, LoadingState, Screen, useConfirm } from '@/components/ui';
+import { AppText, Button, Card, ErrorState, LoadingState, Screen, SectionHeader, useConfirm } from '@/components/ui';
 import { logout } from '@/features/auth/logout';
 import { useMyGroup, useMyPermissions } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
@@ -52,16 +52,12 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          الاشتراك
-        </AppText>
+        <SectionHeader title="الاشتراك" icon="calendar-clock" tone="warning" />
         <SubscriptionSummary />
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          الصلاحيات
-        </AppText>
+        <SectionHeader title="الصلاحيات" icon="shield-check-outline" tone="info" />
         {permissions.isPending ? (
           <LoadingState />
         ) : permissions.isError ? (
@@ -81,9 +77,7 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
       </Card>
 
       <Card>
-        <AppText variant="title" weight="bold">
-          مطابقاتي في جلسة التشييك الحالية
-        </AppText>
+        <SectionHeader title="مطابقاتي في جلسة التشييك الحالية" icon="alert-decagram-outline" tone="danger" />
         {wanted.length ? (
           wanted.map((p) => (
             <View key={p.id}>

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, TextField, useToast } from '@/components/ui';
+import { Button, Card, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { hasPermission } from '@/features/account/permissions';
 import { CheckResultSheet, type CheckOutcome } from '@/features/checks/CheckResultSheet';
@@ -73,9 +73,7 @@ export function RecordingManualCheck({ info, onWanted }: { info: RecordingInfo; 
 
   return (
     <Card>
-      <AppText variant="title" weight="bold">
-        إضافة لوحة يدوياً
-      </AppText>
+      <SectionHeader title="إضافة لوحة يدوياً" icon="playlist-plus" tone="teal" />
       <PlateInput key={inputKey} onChange={setPlate} showErrors={tried} />
       <TextField label="نوع المركبة (اختياري)" value={vehicleType} onChangeText={setVehicleType} />
       <Button label="تشييك اللوحة" onPress={() => void submit()} loading={busy} fullWidth />

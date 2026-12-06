@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Badge, IconTile, useConfirm } from '@/components/ui';
+import { AppText, Avatar, Badge, IconTile, useConfirm } from '@/components/ui';
 import { Logo } from '@/features/auth/Brand';
 import { logout } from '@/features/auth/logout';
 import { ROLE_LABELS } from '@/features/auth/types';
@@ -93,22 +93,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                     backgroundColor: colors.surface,
                   }}
                 >
-                  <View>
-                    <IconTile name="account" tone="primary" size={48} />
-                    <View
-                      style={{
-                        position: 'absolute',
-                        bottom: -2,
-                        end: -2,
-                        width: 14,
-                        height: 14,
-                        borderRadius: 7,
-                        backgroundColor: colors.primary,
-                        borderWidth: 2,
-                        borderColor: colors.surface,
-                      }}
-                    />
-                  </View>
+                  <Avatar active size={48} />
                   <View style={{ flex: 1, gap: spacing.xxs }}>
                     <AppText weight="bold" numberOfLines={1}>
                       {user.fullName}

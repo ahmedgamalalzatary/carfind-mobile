@@ -5,19 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Linking, Pressable, View } from 'react-native';
 
-import {
-  AppText,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PaginationBar,
-  SearchBox,
-  ThemedRefreshControl,
-  useToast,
-} from '@/components/ui';
+import { AppText, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, PlateTag, SearchBox, ThemedRefreshControl, useToast } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
@@ -41,10 +29,12 @@ function PlateCard({ row }: { row: RecordedPlate }) {
   return (
     <Card tone={row.isMatched ? 'danger' : 'default'} accessibilityLabel={`لوحة ${plate}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-        <AppText variant="title" weight="bold">
-          {plate}
-        </AppText>
-        <Badge text={row.isMatched ? 'مطلوبة' : 'سليمة'} tone={row.isMatched ? 'danger' : 'success'} />
+        <PlateTag plate={plate} tone={row.isMatched ? 'danger' : 'default'} />
+        <Badge
+          text={row.isMatched ? 'مطلوبة' : 'سليمة'}
+          tone={row.isMatched ? 'danger' : 'success'}
+          icon={row.isMatched ? 'alert-octagon' : 'shield-check'}
+        />
       </View>
       {row.bankName ? <AppText>{`البنك: ${row.bankName}`}</AppText> : null}
       {row.vehicleTypeInCheckFile ? <AppText>{`النوع في ملف التشييك: ${row.vehicleTypeInCheckFile}`}</AppText> : null}

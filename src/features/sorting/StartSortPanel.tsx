@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, LoadingState, TextField, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, LoadingState, SectionHeader, TextField, useToast } from '@/components/ui';
 import { hasPermission, PERMISSION_INFO } from '@/features/account/permissions';
 import { useMyPermissions } from '@/features/auth/queries';
 import { useCheckFiles, useDataFiles } from '@/features/files/queries';
@@ -82,9 +82,7 @@ export function StartSortPanel() {
 
   return (
     <Card>
-      <AppText variant="title" weight="bold">
-        بدء فرز جديد
-      </AppText>
+      <SectionHeader title="بدء فرز جديد" icon="filter-plus-outline" tone="primary" />
       {!canSort ? (
         <Banner tone="warning" message={PERMISSION_INFO.canSort.denied} />
       ) : (

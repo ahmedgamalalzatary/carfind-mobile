@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, PaginationBar, SearchBox, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { AppText, Badge, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, PaginationBar, PlateTag, SearchBox, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -91,7 +91,7 @@ function PlateCard({ row: r, onPress }: { row: MatchedPlateRow; onPress: () => v
     <Pressable accessibilityRole="button" accessibilityLabel={`تفاصيل ${r.rawPlate}`} onPress={onPress}>
       <Card tone="danger">
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold">{r.rawPlate}</AppText>
+          <PlateTag plate={r.rawPlate} tone="danger" />
           <Badge text={SOURCE_LABELS[r.source] ?? r.source} tone="default" />
         </View>
         <AppText color="textMuted">{[r.userFullName, r.vehicleType].filter(Boolean).join(' • ')}</AppText>

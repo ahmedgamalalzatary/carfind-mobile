@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { AccountForm, AccountSheet } from './AccountSheets';
@@ -51,15 +51,22 @@ function AdminCard({ admin: a, onPress }: { admin: AdminRow; onPress: () => void
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`المشرف ${a.fullName}`} onPress={onPress}>
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold">{a.fullName}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Avatar active={a.isActive} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <AppText weight="bold" numberOfLines={1}>
+              {a.fullName}
+            </AppText>
+            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+              {a.email}
+            </AppText>
+          </View>
           <Badge text={a.isActive ? 'نشط' : 'موقوف'} tone={a.isActive ? 'success' : 'danger'} />
         </View>
-        <AppText color="textMuted">{a.email}</AppText>
-        <AppText>{a.administeredGroupName ?? 'بلا مجموعة'}</AppText>
+        <Badge text={a.administeredGroupName ?? 'بلا مجموعة'} tone={a.administeredGroupName ? 'teal' : 'warning'} icon="account-group-outline" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {a.canRecord ? <Badge text="التسجيل" tone="default" /> : null}
-          {a.canCheck ? <Badge text="التشييك" tone="default" /> : null}
+          {a.canRecord ? <Badge text="التسجيل" tone="success" icon="check-circle" /> : null}
+          {a.canCheck ? <Badge text="التشييك" tone="success" icon="check-circle" /> : null}
         </View>
         <AppText variant="caption" color="textMuted">
           {subscriptionText(a.subscriptionExpiresAt, new Date())}

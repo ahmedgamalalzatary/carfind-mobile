@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Card, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Avatar, Badge, Card, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
 import { formatDate } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -70,16 +70,23 @@ function MemberCard({ member: m, onPress }: { member: Member; onPress: () => voi
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`العضو ${m.fullName}`} onPress={onPress}>
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold">{m.fullName}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Avatar active={m.isActive} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <AppText weight="bold" numberOfLines={1}>
+              {m.fullName}
+            </AppText>
+            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+              {m.email}
+            </AppText>
+          </View>
           <Badge text={m.isActive ? 'نشط' : 'موقوف'} tone={m.isActive ? 'success' : 'danger'} />
         </View>
-        <AppText color="textMuted">{m.email}</AppText>
-        <AppText variant="caption" color="textMuted">{`انضم ${formatDate(m.createdAt)}`}</AppText>
+        <AppText variant="caption" color="textSubtle">{`انضم ${formatDate(m.createdAt)}`}</AppText>
         {granted.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {granted.map((k) => (
-              <Badge key={k} text={PERMISSION_INFO[k].label} tone="default" />
+              <Badge key={k} text={PERMISSION_INFO[k].label} tone="success" icon="check-circle" />
             ))}
           </View>
         ) : (

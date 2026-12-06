@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, Choices, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Card, Choices, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, Sheet, StatGrid, StatTile, ThemedRefreshControl } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
 import { useTheme } from '@/theme';
 
@@ -35,13 +35,13 @@ export function UsersScreen() {
     const current = Math.min(page, pages);
     body = (
       <>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge text={`الكل: ${k.total}`} tone="default" />
-          <Badge text={`نشط: ${k.active}`} tone="success" />
-          <Badge text={`موقوف: ${k.disabled}`} tone="danger" />
-          <Badge text={`بدون مجموعة: ${k.noGroup}`} tone="warning" />
-          <Badge text={`اشتراك منتهٍ: ${k.expired}`} tone="warning" />
-        </View>
+        <StatGrid>
+          <StatTile label="الكل" value={k.total} icon="account-multiple-outline" tone="info" />
+          <StatTile label="نشط" value={k.active} icon="check-circle-outline" tone="success" />
+          <StatTile label="موقوف" value={k.disabled} icon="cancel" tone="danger" />
+          <StatTile label="بدون مجموعة" value={k.noGroup} icon="account-question-outline" tone="warning" />
+          <StatTile label="اشتراك منتهٍ" value={k.expired} icon="calendar-alert" tone="violet" />
+        </StatGrid>
         <Choices
           role="tab"
           options={USER_FILTERS}
@@ -106,16 +106,23 @@ function UserCard({ user: u, now, onPress }: { user: UserRow; now: Date; onPress
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`المستخدم ${u.fullName}`} onPress={onPress}>
       <Card tone={isExpired(u.subscriptionExpiresAt, now) ? 'warning' : 'default'}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold">{u.fullName}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Avatar active={u.isActive} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <AppText weight="bold" numberOfLines={1}>
+              {u.fullName}
+            </AppText>
+            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+              {u.email}
+            </AppText>
+          </View>
           <Badge text={u.isActive ? 'نشط' : 'موقوف'} tone={u.isActive ? 'success' : 'danger'} />
         </View>
-        <AppText color="textMuted">{u.email}</AppText>
-        <AppText>{u.groupName ?? 'بدون مجموعة'}</AppText>
+        <Badge text={u.groupName ?? 'بدون مجموعة'} tone={u.groupName ? 'teal' : 'warning'} icon="account-group-outline" />
         {granted.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {granted.map((k) => (
-              <Badge key={k} text={PERMISSION_INFO[k].label} tone="default" />
+              <Badge key={k} text={PERMISSION_INFO[k].label} tone="success" icon="check-circle" />
             ))}
           </View>
         ) : null}

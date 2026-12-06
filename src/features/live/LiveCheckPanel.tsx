@@ -5,7 +5,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Badge, Banner, Button, Card, TextField, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
 import { Latest } from '@/lib/latest';
@@ -104,17 +104,20 @@ export function LiveCheckPanel({ deps }: { deps?: LiveDeps }) {
   return (
     <View style={{ gap: spacing.md }}>
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <AppText variant="title" weight="bold">
-            التشييك المباشر
-          </AppText>
-          {running ? (
-            <Badge
-              text={`${network.type} • ${network.label}${network.ms !== null ? ` (${network.ms} م.ث)` : ''}`}
-              tone={network.level === 'excellent' ? 'success' : network.level === 'ok' ? 'default' : 'danger'}
-            />
-          ) : null}
-        </View>
+        <SectionHeader
+          title="التشييك المباشر"
+          icon="access-point"
+          tone="primary"
+          trailing={
+            running ? (
+              <Badge
+                text={`${network.type} • ${network.label}${network.ms !== null ? ` (${network.ms} م.ث)` : ''}`}
+                tone={network.level === 'excellent' ? 'success' : network.level === 'ok' ? 'default' : 'danger'}
+                icon="signal"
+              />
+            ) : null
+          }
+        />
 
         {reference ? <AppText color="textMuted">{`المرجع النشط: ${reference.fileName}`}</AppText> : null}
         {noReference && idle ? <Banner tone="warning" message="لا يوجد ملف تشييك نشط. فعّل ملفاً من «ملفات التشييك» أولاً." /> : null}
@@ -140,12 +143,14 @@ export function LiveCheckPanel({ deps }: { deps?: LiveDeps }) {
                 <TextField label="اسم ورقة Excel" value={info.excelSheetName} onChangeText={set('excelSheetName')} />
               </View>
             ) : null}
-            <Button
-              label={gps.state === 'ready' ? 'بدء التشييك المباشر' : GPS_LOCKED}
-              onPress={() => void start()}
-              disabled={gps.state !== 'ready' || noReference}
-              fullWidth
-            />
+            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+              <RoundButton
+                label={gps.state === 'ready' ? 'بدء التشييك المباشر' : GPS_LOCKED}
+                icon="microphone"
+                onPress={() => void start()}
+                disabled={gps.state !== 'ready' || noReference}
+              />
+            </View>
           </>
         ) : (
           <>
