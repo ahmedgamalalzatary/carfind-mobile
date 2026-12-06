@@ -6,7 +6,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, useConfirm } from '@/components/ui';
+import { AppText, Badge, IconTile, useConfirm } from '@/components/ui';
+import { Logo } from '@/features/auth/Brand';
 import { logout } from '@/features/auth/logout';
 import { ROLE_LABELS } from '@/features/auth/types';
 import { useSession } from '@/stores/session';
@@ -25,7 +26,7 @@ export function useDrawer(): DrawerApi {
 }
 
 export function DrawerProvider({ children }: { children: ReactNode }) {
-  const { colors, spacing, touchTarget } = useTheme();
+  const { colors, radius, spacing, touchTarget } = useTheme();
   const confirm = useConfirm();
   const user = useSession((s) => s.session?.user);
   const [visible, setVisible] = useState(false);
@@ -55,41 +56,133 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
           <SafeAreaView
             edges={['top', 'bottom']}
             accessibilityViewIsModal
-            style={{ width: '82%', maxWidth: 360, backgroundColor: colors.surfaceRaised }}
+            style={{
+              width: '84%',
+              maxWidth: 360,
+              backgroundColor: colors.background,
+              borderEndWidth: 1,
+              borderEndColor: colors.border,
+              borderTopEndRadius: radius.xl,
+              borderBottomEndRadius: radius.xl,
+              overflow: 'hidden',
+            }}
           >
-            <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }}>
-              <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.xxs }}>
-                <AppText variant="title" weight="bold">
-                  {user?.fullName ?? ''}
-                </AppText>
-                <AppText color="textMuted">{user ? ROLE_LABELS[user.role] : ''}</AppText>
+            <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <Logo width={56} />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="title" weight="heavy" style={{ letterSpacing: 2, writingDirection: 'ltr' }}>
+                    CARFIND
+                  </AppText>
+                  <AppText variant="caption" color="textMuted">
+                    منظومة الرصد والفرز الميداني
+                  </AppText>
+                </View>
               </View>
-              {user
-                ? drawerItemsFor(user.role).map((item) => (
-                    <Pressable
-                      key={item.key}
-                      accessibilityRole="button"
-                      accessibilityLabel={item.label}
-                      onPress={() => choose(item)}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.md,
-                        minHeight: touchTarget,
-                        paddingHorizontal: spacing.lg,
-                        backgroundColor: pressed ? colors.primarySoft : 'transparent',
-                      })}
-                    >
-                      <MaterialCommunityIcons
-                        name={item.icon}
-                        size={22}
-                        color={item.action === 'logout' ? colors.danger : colors.textMuted}
-                      />
-                      <AppText color={item.action === 'logout' ? 'danger' : 'text'}>{item.label}</AppText>
-                    </Pressable>
-                  ))
-                : null}
+
+              {user ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing.md,
+                    padding: spacing.md,
+                    borderRadius: radius.lg,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                  }}
+                >
+                  <View>
+                    <IconTile name="account" tone="primary" size={48} />
+                    <View
+                      style={{
+                        position: 'absolute',
+                        bottom: -2,
+                        end: -2,
+                        width: 14,
+                        height: 14,
+                        borderRadius: 7,
+                        backgroundColor: colors.primary,
+                        borderWidth: 2,
+                        borderColor: colors.surface,
+                      }}
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <AppText weight="bold" numberOfLines={1}>
+                      {user.fullName}
+                    </AppText>
+                    {user.email ? (
+                      <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+                        {user.email}
+                      </AppText>
+                    ) : null}
+                    <Badge text={ROLE_LABELS[user.role]} tone="warning" icon="shield-account-outline" />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={{ gap: spacing.xxs }}>
+                {user
+                  ? drawerItemsFor(user.role)
+                      .filter((item) => item.action !== 'logout')
+                      .map((item) => (
+                        <Pressable
+                          key={item.key}
+                          accessibilityRole="button"
+                          accessibilityLabel={item.label}
+                          onPress={() => choose(item)}
+                          style={({ pressed }) => ({
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.md,
+                            minHeight: touchTarget + 4,
+                            paddingHorizontal: spacing.sm,
+                            borderRadius: radius.md,
+                            backgroundColor: pressed ? colors.primarySoft : 'transparent',
+                          })}
+                        >
+                          <IconTile name={item.icon} tone="neutral" size={38} />
+                          <AppText weight="semibold" style={{ flex: 1 }}>
+                            {item.label}
+                          </AppText>
+                          <MaterialCommunityIcons name="chevron-left" size={20} color={colors.textSubtle} />
+                        </Pressable>
+                      ))
+                  : null}
+              </View>
             </ScrollView>
+
+            {user
+              ? drawerItemsFor(user.role)
+                  .filter((item) => item.action === 'logout')
+                  .map((item) => (
+                    <View key={item.key} style={{ padding: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label}
+                        onPress={() => choose(item)}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: spacing.sm,
+                          minHeight: touchTarget,
+                          borderRadius: radius.md,
+                          borderWidth: 1.5,
+                          borderColor: colors.danger,
+                          backgroundColor: pressed ? colors.dangerSoft : 'transparent',
+                        })}
+                      >
+                        <MaterialCommunityIcons name={item.icon} size={20} color={colors.danger} />
+                        <AppText weight="bold" color="danger">
+                          {item.label}
+                        </AppText>
+                      </Pressable>
+                    </View>
+                  ))
+              : null}
           </SafeAreaView>
           <Pressable accessibilityRole="button" accessibilityLabel="إغلاق القائمة" style={{ flex: 1 }} onPress={close} />
         </View>

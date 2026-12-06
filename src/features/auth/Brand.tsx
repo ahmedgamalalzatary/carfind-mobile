@@ -1,33 +1,45 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
 import { useTheme } from '@/theme';
 
-/** The app name and tagline (contract 3), on the splash and the login screen. */
-export function Brand() {
-  const { colors, radius, spacing } = useTheme();
+const LOGO_DARK = require('../../../assets/images/logo.png');
+const LOGO_LIGHT = require('../../../assets/images/logo-light.png');
+
+/** The car-and-pin emblem for the current theme. */
+export function Logo({ width = 200 }: { width?: number }) {
+  const { scheme } = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: spacing.sm }}>
-      <View
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: radius.lg,
-          backgroundColor: colors.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <AppText variant="headline" weight="bold" color="textOnPrimary">
-          ك
+    <Image
+      source={scheme === 'dark' ? LOGO_DARK : LOGO_LIGHT}
+      style={{ width, height: Math.round(width * 0.6) }}
+      resizeMode="contain"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
+
+/**
+ * The app's mark (contract 3): the emblem, the CARFIND wordmark with its green tagline as in the first
+ * app, and the Arabic tagline. Screen readers hear the Arabic name, كارفايند.
+ */
+export function Brand({ compact = false }: { compact?: boolean }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: spacing.xxs }}>
+      <Logo width={compact ? 120 : 200} />
+      <View accessible accessibilityRole="header" accessibilityLabel="كارفايند" style={{ alignItems: 'center', marginTop: spacing.sm }}>
+        <AppText variant={compact ? 'headline' : 'display'} weight="heavy" align="center" style={{ letterSpacing: 4, writingDirection: 'ltr' }}>
+          CARFIND
+        </AppText>
+        <AppText variant="caption" weight="bold" color="primary" align="center" style={{ letterSpacing: 2.5, writingDirection: 'ltr' }}>
+          REGISTER · CHECK · LOCATION · SORT
         </AppText>
       </View>
-      <AppText variant="headline" weight="bold" accessibilityRole="header">
-        كارفايند
+      <AppText variant="label" color="textMuted" align="center">
+        تسجيل • تشييك • موقع • فرز
       </AppText>
-      <AppText color="textMuted">تسجيل • تشييك • موقع • فرز</AppText>
     </View>
   );
 }

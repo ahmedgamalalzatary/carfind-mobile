@@ -25,7 +25,7 @@ async function fillAndSubmit(email: string, password: string) {
 describe('LoginScreen', () => {
   it('shows the app name and tagline', async () => {
     await renderWithProviders(<LoginScreen />);
-    expect(screen.getByText('كارفايند')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'كارفايند' })).toBeOnTheScreen();
     expect(screen.getByText('تسجيل • تشييك • موقع • فرز')).toBeOnTheScreen();
   });
 

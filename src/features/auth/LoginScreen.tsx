@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Button, Card, Dialog, Screen, TextField, useToast } from '@/components/ui';
+import { AppText, Button, Card, Dialog, Icon, Screen, TextField, useToast } from '@/components/ui';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { useTheme } from '@/theme';
@@ -87,18 +87,22 @@ export function LoginScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: spacing.xxl, paddingBottom: spacing.lg }}>
+      <View style={{ paddingTop: spacing.xxl, paddingBottom: spacing.md }}>
         <Brand />
       </View>
 
       {message ? (
-        <Card tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">
-          <AppText>{message}</AppText>
+        <Card tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.dangerSoft }}>
+          <Icon name="alert-circle-outline" color="danger" size={22} />
+          <AppText variant="label" weight="semibold" style={{ flex: 1 }}>
+            {message}
+          </AppText>
         </Card>
       ) : null}
 
       <TextField
         label="البريد الإلكتروني"
+        icon="email-outline"
         value={email}
         onChangeText={setEmail}
         error={fieldErrors.email}
@@ -113,6 +117,7 @@ export function LoginScreen() {
       />
       <TextField
         label="كلمة المرور"
+        icon="lock-outline"
         value={password}
         onChangeText={setPassword}
         error={fieldErrors.password}
@@ -127,18 +132,25 @@ export function LoginScreen() {
         editable={!busy}
       />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText>تذكرني</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <AppText weight="semibold">تذكرني</AppText>
+          <AppText variant="caption" color="textMuted">
+            يحفظ البريد الإلكتروني فقط على هذا الهاتف
+          </AppText>
+        </View>
         <Switch
           accessibilityLabel="تذكرني"
           accessibilityHint="يحفظ البريد الإلكتروني فقط على هذا الهاتف"
           value={remember}
           onValueChange={setRemember}
-          trackColor={{ true: colors.primary, false: colors.border }}
+          trackColor={{ true: colors.primarySoft, false: colors.border }}
+          thumbColor={remember ? colors.primary : colors.textSubtle}
+          ios_backgroundColor={colors.border}
         />
       </View>
 
-      <Button label="تسجيل الدخول" onPress={() => void submit()} loading={busy} fullWidth />
+      <Button label="تسجيل الدخول" icon="login" onPress={() => void submit()} loading={busy} fullWidth style={{ marginTop: spacing.sm }} />
 
       <Dialog
         visible={deviceHelpFor !== null}
