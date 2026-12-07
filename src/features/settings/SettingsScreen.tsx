@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView, Vibration, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, Choices, Field, LabeledSwitch, SectionHeader, useToast } from '@/components/ui';
+import { ActionBar, AppText, Banner, Button, Card, Choices, Divider, Field, IconTile, LabeledSwitch, ListHeading, SectionHeader, SelectRow, useToast } from '@/components/ui';
 import { SubscriptionSummary } from '@/features/account/SubscriptionBanner';
 import { ROLE_LABELS } from '@/features/auth/types';
 import { ServerStatus } from '@/features/foundation/ServerStatus';
@@ -77,8 +77,9 @@ export function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+      <ListHeading title="المظهر" />
       <Card>
-        <SectionHeader title="المظهر" icon="theme-light-dark" tone="warning" />
+        <SectionHeader plain title="وضع الألوان" subtitle="فاتح للنهار، داكن لليل" icon="theme-light-dark" tone="warning" />
         <Choices<ThemePreference>
           role="radio"
           options={[
@@ -91,36 +92,40 @@ export function SettingsScreen() {
         />
       </Card>
 
+      <ListHeading title="التنبيهات" />
       <Card>
-        <SectionHeader title="التنبيهات" icon="volume-high" tone="teal" />
-        <AppText color="textMuted">صوت اللوحة المطلوبة يعمل حتى في الوضع الصامت، مع اهتزاز قوي.</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <Button label="تجربة صوت التنبيه" size="sm" onPress={() => void alerts.wanted()} />
-          <Button label="إيقاف التنبيه" size="sm" variant="secondary" onPress={() => alerts.stop()} />
-          <Button label="تجربة الاهتزاز" size="sm" variant="secondary" onPress={() => Vibration.vibrate([...VIBRATION.strong])} />
+        <SectionHeader plain title="صوت التنبيه" subtitle="صوت اللوحة المطلوبة يعمل حتى في الوضع الصامت، مع اهتزاز قوي." icon="volume-high" tone="teal" />
+        <ActionBar
+          actions={[
+            { label: 'تجربة الصوت', accessibilityLabel: 'تجربة صوت التنبيه', icon: 'play-circle-outline', onPress: () => void alerts.wanted() },
+            { label: 'إيقاف', accessibilityLabel: 'إيقاف التنبيه', icon: 'stop-circle-outline', tone: 'danger', onPress: () => alerts.stop() },
+            { label: 'الاهتزاز', accessibilityLabel: 'تجربة الاهتزاز', icon: 'vibrate', tone: 'teal', onPress: () => Vibration.vibrate([...VIBRATION.strong]) },
+          ]}
+        />
+        <Divider />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <IconTile name="bell-ring-outline" tone="violet" />
+          <View style={{ flex: 1 }}>
+            <LabeledSwitch
+              label="الإشعارات"
+              hint={pushAvailable ? 'تذكيرات الاشتراك، تنبيهات الشهادات، ورسائل إدارة النظام.' : undefined}
+              value={pushAvailable && pushEnabled}
+              onChange={(v) => void togglePush(v)}
+              disabled={!pushAvailable || pushBusy}
+            />
+          </View>
         </View>
+        {pushAvailable ? null : <Banner tone="info" message="الإشعارات غير متاحة في هذه النسخة من التطبيق." />}
       </Card>
 
-      <Card>
-        <SectionHeader title="الإشعارات" icon="bell-ring-outline" tone="violet" />
-        <LabeledSwitch label="الإشعارات" value={pushAvailable && pushEnabled} onChange={(v) => void togglePush(v)} disabled={!pushAvailable || pushBusy} />
-        {pushAvailable ? (
-          <AppText variant="caption" color="textMuted">
-            تذكيرات الاشتراك، تنبيهات الشهادات، ورسائل إدارة النظام.
-          </AppText>
-        ) : (
-          <Banner tone="info" message="الإشعارات غير متاحة في هذه النسخة من التطبيق." />
-        )}
-      </Card>
-
+      <ListHeading title="الموقع (GPS)" />
       <Card tone={gps === 'ok' ? 'success' : gps === 'checking' ? 'default' : 'warning'}>
-        <SectionHeader title="الموقع (GPS)" icon="map-marker-outline" tone="primary" />
-        <AppText>{GPS_TEXT[gps]}</AppText>
-        <Button label="فتح إعدادات الهاتف" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
+        <SectionHeader plain title={GPS_TEXT[gps]} icon="map-marker-outline" tone={gps === 'ok' || gps === 'checking' ? 'primary' : 'warning'} />
+        <Button label="فتح إعدادات الهاتف" icon="cog-outline" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
       </Card>
 
+      <ListHeading title="عن التطبيق" />
       <Card>
-        <SectionHeader title="عن التطبيق" icon="information-outline" tone="info" />
         <Field label="المستخدم" value={user?.fullName} />
         <Field label="الدور" value={user ? ROLE_LABELS[user.role] : null} />
         <Field label="الإصدار" value={version} />
@@ -132,7 +137,7 @@ export function SettingsScreen() {
 
       <ServerStatus />
 
-      <Button label="الإرشادات" variant="secondary" onPress={() => router.push('/guidelines')} fullWidth />
+      <SelectRow role="button" label="الإرشادات" subtitle="خطوات العمل ونصائح الاستخدام" icon="book-open-variant" tone="teal" selected={false} onPress={() => router.push('/guidelines')} />
     </ScrollView>
   );
 }

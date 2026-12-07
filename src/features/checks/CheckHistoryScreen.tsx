@@ -7,21 +7,7 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Badge,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PaginationBar,
-  SearchBox,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Button, Card, CheckMark, Choices, EmptyState, ErrorState, FilterChips, Icon, InfoChips, LoadingState, MetricStrip, PaginationBar, SearchBox, SectionHeader, SelectionBar, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -45,7 +31,7 @@ import {
 type Tab = 'sessions' | 'plates';
 
 export function CheckHistoryScreen() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -87,51 +73,30 @@ export function CheckHistoryScreen() {
     });
   };
 
-  const tabs = [
-    ['sessions', 'الجلسات'],
-    ['plates', 'كل اللوحات'],
-  ] as const;
-
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: spacing.lg, paddingBottom: 0, gap: spacing.sm }}>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {tabs.map(([value, label]) => (
-            <Pressable
-              key={value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === value }}
-              onPress={() => setTab(value)}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                paddingVertical: spacing.sm,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: tab === value ? colors.primary : colors.border,
-                backgroundColor: tab === value ? colors.primarySoft : colors.surface,
-              }}
-            >
-              <AppText weight="bold" color={tab === value ? 'primary' : 'textMuted'}>
-                {label}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <Button
-            label="تصدير كل اللوحات"
-            size="sm"
-            variant="secondary"
-            onPress={() =>
-              startExport('تصدير كل لوحات التشييك', exportFileName('لوحات التشييك', 'xlsx'), (target, signal) =>
-                exportAllPlates(api(), target, signal),
-              MIME.xlsx)
-            }
-          />
-          <Button label="تحويل إلى ملف بيانات" size="sm" variant="secondary" onPress={() => setConvertOpen(true)} />
-          <Button label="حذف الكل" size="sm" variant="danger" onPress={removeAll} />
-        </View>
+        <Choices<Tab>
+          role="tab"
+          options={[
+            ['sessions', 'الجلسات', 'layers-outline'],
+            ['plates', 'كل اللوحات', 'table-large'],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        <ActionBar
+          actions={[
+            {
+              label: 'تصدير الكل',
+              accessibilityLabel: 'تصدير كل اللوحات',
+              icon: 'microsoft-excel',
+              onPress: () => startExport('تصدير كل لوحات التشييك', exportFileName('لوحات التشييك', 'xlsx'), (target, signal) => exportAllPlates(api(), target, signal), MIME.xlsx),
+            },
+            { label: 'لملف بيانات', accessibilityLabel: 'تحويل إلى ملف بيانات', icon: 'database-arrow-right-outline', tone: 'info', onPress: () => setConvertOpen(true) },
+            { label: 'حذف الكل', icon: 'delete-sweep-outline', tone: 'danger', onPress: removeAll },
+          ]}
+        />
       </View>
 
       {tab === 'sessions' ? (
@@ -163,6 +128,11 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
 
   const shown = filterSessions(sessions.data, search);
   const toggleSelected = (id: string) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  const switchSelecting = () => {
+    setSelecting((v) => !v);
+    setSelected([]);
+  };
 
   const remove = (s: CheckSessionSummary) => {
     void confirm({
@@ -197,25 +167,23 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
       ListHeaderComponent={
         <View style={{ gap: spacing.sm }}>
           <SearchBox onSearch={setSearch} placeholder="بحث باسم الجلسة أو المسجل" />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <Button
-              label={selecting ? 'إلغاء التحديد' : 'تحديد جلسات'}
-              size="sm"
-              variant="ghost"
-              onPress={() => {
-                setSelecting((v) => !v);
-                setSelected([]);
-              }}
-            />
-            {selecting ? (
-              <Button
-                label={`تصدير المحدد (${formatNumber(selected.length)})`}
-                size="sm"
-                disabled={!selected.length}
-                onPress={exportSelected}
-              />
-            ) : null}
-          </View>
+          {selecting ? (
+            <SelectionBar text={`${formatNumber(selected.length)} محددة`}>
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button
+                  label={`تصدير المحدد (${formatNumber(selected.length)})`}
+                  icon="microsoft-excel"
+                  size="sm"
+                  disabled={!selected.length}
+                  onPress={exportSelected}
+                  style={{ flex: 1 }}
+                />
+                <Button label="إلغاء التحديد" size="sm" variant="ghost" onPress={switchSelecting} />
+              </View>
+            </SelectionBar>
+          ) : (
+            <Button label="تحديد جلسات" icon="checkbox-multiple-marked-outline" size="sm" variant="ghost" onPress={switchSelecting} style={{ alignSelf: 'flex-start' }} />
+          )}
         </View>
       }
       ListEmptyComponent={
@@ -230,42 +198,53 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
         const running = isRunning(item.status);
         const isSelected = selected.includes(item.id);
         return (
-          <Card accessibilityLabel={`جلسة ${item.displayName}`}>
+          <Card accessibilityLabel={`جلسة ${item.displayName}`} selected={selecting && isSelected}>
             <Pressable
               accessibilityRole={selecting ? 'checkbox' : 'button'}
               accessibilityState={selecting ? { checked: isSelected } : { expanded: open === item.id }}
               accessibilityLabel={selecting ? `تحديد ${item.displayName}` : `عرض لوحات ${item.displayName}`}
               onPress={() => (selecting ? toggleSelected(item.id) : setOpen(open === item.id ? null : item.id))}
-              style={{ gap: spacing.xs }}
+              style={{ gap: spacing.sm }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                {selecting ? <AppText weight="bold">{isSelected ? '☑' : '☐'}</AppText> : null}
-                <AppText weight="bold" style={{ flex: 1 }}>
-                  {item.displayName}
-                </AppText>
-                <Badge text={status.label} tone={status.tone} />
+                {selecting ? <CheckMark checked={isSelected} /> : null}
+                <View style={{ flex: 1 }}>
+                  <SectionHeader
+                    title={item.displayName}
+                    subtitle={formatDateTime(item.startedAt)}
+                    icon="shield-search"
+                    tone={item.matchedCount ? 'danger' : 'primary'}
+                    trailing={
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                        <Badge text={status.label} tone={status.tone} />
+                        {selecting ? null : <Icon name={open === item.id ? 'chevron-up' : 'chevron-down'} size={22} color="textMuted" />}
+                      </View>
+                    }
+                  />
+                </View>
               </View>
-              {item.recorderName ? <AppText color="textMuted">{`المسجل: ${item.recorderName}`}</AppText> : null}
-              <AppText>{`${formatNumber(item.totalPlates)} لوحة • ${formatNumber(item.matchedCount)} مطلوبة • ${formatNumber(item.unmatchedCount)} سليمة`}</AppText>
-              <AppText variant="caption" color="textMuted">
-                {formatDateTime(item.startedAt)}
-              </AppText>
+              <MetricStrip
+                items={[
+                  { label: 'لوحة', value: item.totalPlates },
+                  { label: 'مطلوبة', value: item.matchedCount, tone: item.matchedCount ? 'danger' : 'neutral' },
+                  { label: 'سليمة', value: item.unmatchedCount, tone: 'success' },
+                ]}
+              />
+              <InfoChips items={[{ icon: 'account-outline', text: item.recorderName }]} />
             </Pressable>
             {running ? <Banner tone="warning" message="الجلسة ما زالت تعمل. أوقفها من شاشة التشييك المباشر قبل الحذف أو التعديل." /> : null}
             {!selecting ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                <Button
-                  label="تصدير Excel"
-                  size="sm"
-                  variant="secondary"
-                  onPress={() =>
-                    startExport(`تصدير «${item.displayName}»`, exportFileName(item.displayName, 'xlsx'), (target, signal) =>
-                      exportSession(api(), item.id, target, signal),
-                    MIME.xlsx)
-                  }
-                />
-                <Button label="حذف" size="sm" variant="danger" disabled={running} onPress={() => remove(item)} />
-              </View>
+              <ActionBar
+                actions={[
+                  {
+                    label: 'تصدير Excel',
+                    icon: 'microsoft-excel',
+                    onPress: () =>
+                      startExport(`تصدير «${item.displayName}»`, exportFileName(item.displayName, 'xlsx'), (target, signal) => exportSession(api(), item.id, target, signal), MIME.xlsx),
+                  },
+                  { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: running, onPress: () => remove(item) },
+                ]}
+              />
             ) : null}
             {open === item.id && !selecting ? (
               <SessionPlates session={item} onEdit={onEdit} onDeleteRow={onDeleteRow} />
@@ -318,7 +297,7 @@ const PLATE_FILTERS: { value: PlateFilter; label: string }[] = [
 ];
 
 function AllPlatesTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void; onDeleteRow: (row: CheckRow) => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<PlateFilter>('all');
@@ -340,28 +319,7 @@ function AllPlatesTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void
       ListHeaderComponent={
         <View style={{ gap: spacing.sm }}>
           <SearchBox onSearch={setSearch} placeholder="بحث باللوحة أو الشارع أو الحي أو المسجل" />
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {PLATE_FILTERS.map((f) => (
-              <Pressable
-                key={f.value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: filter === f.value }}
-                onPress={() => setFilter(f.value)}
-                style={{
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.xs,
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: filter === f.value ? colors.primary : colors.border,
-                  backgroundColor: filter === f.value ? colors.primarySoft : colors.surface,
-                }}
-              >
-                <AppText variant="label" color={filter === f.value ? 'primary' : 'textMuted'}>
-                  {f.label}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+          <FilterChips options={PLATE_FILTERS} value={filter} onChange={setFilter} />
           {plates.data.totalPages > 1 ? (
             <AppText variant="caption" color="textMuted">
               البحث والفلتر يعملان على الصفحة المعروضة.

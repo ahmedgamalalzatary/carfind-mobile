@@ -3,11 +3,11 @@
 // and the data columns to show, then the file is uploaded and the job starts.
 import { File } from 'expo-file-system';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError, type ApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, ProgressBar, TextField } from '@/components/ui';
+import { AppText, Banner, Button, Card, Chip, DropZone, ListHeading, ProgressBar, SelectRow, TextField } from '@/components/ui';
 import { pickSpreadsheet, stageForUpload } from '@/features/files/pick';
 import { formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -32,30 +32,6 @@ export const PASSWORD_WRONG = 'كلمة مرور الملف غير صحيحة.';
 
 /** An encrypted file fails inside the server's Excel reader, which only says so in its error text. */
 const isPasswordError = (error: ApiError) => error.serverErrors.some((e) => /password|encrypt/i.test(e));
-
-function Chip({ label, selected, onPress, role = 'checkbox' }: { label: string; selected: boolean; onPress: () => void; role?: 'checkbox' | 'radio' }) {
-  const { colors, radius, spacing } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-      }}
-    >
-      <AppText variant="label" color={selected ? 'primary' : 'textMuted'}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
 
 const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
@@ -181,12 +157,18 @@ export function ReferralFileSection({
           onDismiss={() => useIncomingFile.getState().clear()}
         />
       ) : null}
-      <Button label={file ? `تغيير الملف (${file.name})` : 'اختيار ملف الإحالة'} variant="secondary" onPress={() => void pick()} disabled={busy !== null} fullWidth />
+      <DropZone
+        label={file ? `تغيير الملف (${file.name})` : 'اختيار ملف الإحالة'}
+        hint="Excel أو CSV"
+        icon={file ? 'file-excel' : 'cloud-upload'}
+        onPress={() => void pick()}
+        disabled={busy !== null}
+      />
 
       {file && askPassword ? (
         <View style={{ gap: spacing.sm }}>
-          <TextField label="كلمة مرور الملف" value={password} onChangeText={setPassword} secure />
-          <Button label="قراءة الملف" size="sm" onPress={() => void inspect(file, password)} loading={busy === 'reading'} />
+          <TextField label="كلمة مرور الملف" value={password} onChangeText={setPassword} secure icon="lock-outline" />
+          <Button label="قراءة الملف" onPress={() => void inspect(file, password)} loading={busy === 'reading'} />
         </View>
       ) : null}
       {busy === 'reading' ? <AppText color="textMuted">جارٍ قراءة أوراق الملف…</AppText> : null}
@@ -194,21 +176,20 @@ export function ReferralFileSection({
 
       {sheets ? (
         <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <AppText weight="bold">الأوراق</AppText>
-            <Button
-              label="كل الأوراق"
-              size="sm"
-              variant="ghost"
-              onPress={() => setChoices((c) => ({ ...c, selected: sheets.map((s) => s.index) }))}
-            />
-          </View>
+          <ListHeading
+            title="الأوراق"
+            trailing={<Button label="كل الأوراق" size="sm" variant="ghost" onPress={() => setChoices((c) => ({ ...c, selected: sheets.map((s) => s.index) }))} />}
+          />
           {sheets.map((s) => {
             const selected = choices.selected.includes(s.index);
             return (
-              <Card key={s.index} accessibilityLabel={`ورقة ${s.name}`}>
-                <Chip
-                  label={`${s.name} (${formatNumber(s.rowCount)} صف)`}
+              <Card key={s.index} accessibilityLabel={`ورقة ${s.name}`} style={{ padding: spacing.sm }}>
+                <SelectRow
+                  role="checkbox"
+                  icon="table-large"
+                  label={s.name}
+                  subtitle={`${formatNumber(s.rowCount)} صف`}
+                  accessibilityLabel={`${s.name} (${formatNumber(s.rowCount)} صف)`}
                   selected={selected}
                   onPress={() => setChoices((c) => ({ ...c, selected: toggle(c.selected, s.index) }))}
                 />
@@ -236,7 +217,7 @@ export function ReferralFileSection({
 
           {options.length ? (
             <>
-              <AppText weight="bold">أعمدة من ملف الإحالة تظهر في النتيجة (اختياري)</AppText>
+              <ListHeading title="أعمدة من ملف الإحالة تظهر في النتيجة (اختياري)" />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                 {options.map((o) => (
                   <Chip
@@ -250,7 +231,7 @@ export function ReferralFileSection({
             </>
           ) : null}
 
-          <AppText weight="bold">أعمدة البيانات المعروضة مع كل لوحة مطابقة</AppText>
+          <ListHeading title="أعمدة البيانات المعروضة مع كل لوحة مطابقة" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {HISTORICAL_COLUMNS.map((c) => (
               <Chip key={c.value} label={c.label} selected={historical.includes(c.value)} onPress={() => setHistorical((h) => toggle(h, c.value))} />
@@ -260,7 +241,7 @@ export function ReferralFileSection({
           {busy === 'uploading' ? (
             <ProgressBar label="جارٍ رفع ملف الإحالة…" fraction={progress} onCancel={() => controller.current?.abort()} />
           ) : null}
-          <Button label="بدء الفرز" onPress={() => void start()} loading={busy === 'uploading'} disabled={busy !== null} fullWidth />
+          <Button label="بدء الفرز" icon="filter-check-outline" onPress={() => void start()} loading={busy === 'uploading'} disabled={busy !== null} fullWidth />
         </>
       ) : null}
     </View>

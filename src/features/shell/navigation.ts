@@ -55,18 +55,19 @@ export function tabsFor(role: Role, permissions: Permissions | undefined): TabSp
   }));
 }
 
-export type DrawerItem = { key: string; label: string; icon: IconName; href?: string; action?: 'logout' };
+export type DrawerSection = 'حسابي' | 'إدارة الفريق' | 'العمل' | 'التطبيق';
+export type DrawerItem = { key: string; label: string; about?: string; section?: DrawerSection; icon: IconName; href?: string; action?: 'logout' };
 
 const COMMON_TOP: DrawerItem[] = [
-  { key: 'profile', label: 'الملف الشخصي', icon: 'account-circle', href: '/profile' },
-  { key: 'change-password', label: 'تغيير كلمة المرور', icon: 'lock-reset', href: '/change-password' },
+  { key: 'profile', label: 'الملف الشخصي', about: 'الاشتراك والصلاحيات', section: 'حسابي', icon: 'account-circle', href: '/profile' },
+  { key: 'change-password', label: 'تغيير كلمة المرور', about: 'حماية حسابك', section: 'حسابي', icon: 'lock-reset', href: '/change-password' },
 ];
 const COMMON_BOTTOM: DrawerItem[] = [
-  { key: 'guidelines', label: 'الإرشادات', icon: 'book-open-variant', href: '/guidelines' },
-  { key: 'settings', label: 'الإعدادات', icon: 'cog', href: '/settings' },
+  { key: 'guidelines', label: 'الإرشادات', about: 'خطوات العمل والنصائح', section: 'التطبيق', icon: 'book-open-variant', href: '/guidelines' },
+  { key: 'settings', label: 'الإعدادات', about: 'المظهر والتنبيهات والموقع', section: 'التطبيق', icon: 'cog', href: '/settings' },
   { key: 'logout', label: 'تسجيل الخروج', icon: 'logout', action: 'logout' },
 ];
-const CERTIFICATES: DrawerItem = { key: 'certificates', label: 'شهادات التأجير', icon: 'certificate', href: '/certificates' };
+const CERTIFICATES: DrawerItem = { key: 'certificates', label: 'شهادات التأجير', about: 'الشهادات والدفعات', section: 'العمل', icon: 'certificate', href: '/certificates' };
 
 /** The side menu of each role (contract 4). */
 export function drawerItemsFor(role: Role): DrawerItem[] {
@@ -74,17 +75,17 @@ export function drawerItemsFor(role: Role): DrawerItem[] {
     return [
       ...COMMON_TOP,
       CERTIFICATES,
-      { key: 'team', label: 'أعضاء الفريق', icon: 'account-group', href: '/admin/team' },
-      { key: 'member-locations', label: 'مواقع الأعضاء', icon: 'map-marker-multiple', href: '/member-locations' },
-      { key: 'matched-plates', label: 'اللوحات المطابقة للمجموعة', icon: 'alert-decagram', href: '/matched-plates' },
-      { key: 'overview', label: 'المشرف والمجموعة', icon: 'information', href: '/admin-overview' },
+      { key: 'team', label: 'أعضاء الفريق', about: 'الصلاحيات وملفات الفرز', section: 'إدارة الفريق', icon: 'account-group', href: '/admin/team' },
+      { key: 'member-locations', label: 'مواقع الأعضاء', about: 'لقطة لحظية على الخريطة', section: 'إدارة الفريق', icon: 'map-marker-multiple', href: '/member-locations' },
+      { key: 'matched-plates', label: 'اللوحات المطابقة للمجموعة', about: 'ما وجده الفريق من مطلوبة', section: 'إدارة الفريق', icon: 'alert-decagram', href: '/matched-plates' },
+      { key: 'overview', label: 'المشرف والمجموعة', about: 'بيانات المجموعة وصلاحياتك', section: 'إدارة الفريق', icon: 'information', href: '/admin-overview' },
       ...COMMON_BOTTOM,
     ];
   }
   if (role === 'SuperAdmin') {
     return [
       ...COMMON_TOP,
-      { key: 'account', label: 'النظام والحساب', icon: 'card-account-details', href: '/account' },
+      { key: 'account', label: 'النظام والحساب', about: 'أرقام النظام وحسابك', section: 'العمل', icon: 'card-account-details', href: '/account' },
       { ...CERTIFICATES, label: 'الشهادات ومزامنة Drive' },
       ...COMMON_BOTTOM,
     ];

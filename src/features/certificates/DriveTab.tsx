@@ -7,9 +7,9 @@ import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, ErrorState, LoadingState, SectionHeader, Sheet, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Button, Card, DetailsBox, ErrorState, ListHeading, LoadingState, SectionHeader, Sheet, StatGrid, StatTile, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { useTheme } from '@/theme';
+import { useTheme, type Tone } from '@/theme';
 
 import { driveCheck, rebuildIndex, retryFailed, systemStatus, triggerSync } from './api';
 import { LabeledSwitch } from '@/components/ui/Choices';
@@ -88,12 +88,14 @@ export function DriveTab() {
       refreshControl={<ThemedRefreshControl refreshing={status.isRefetching} onRefresh={() => void status.refetch()} />}
     >
       <StatusCard status={status.data} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="مزامنة الآن" onPress={() => void sync()} loading={busy === 'sync'} disabled={busy !== null} />
-        <Button label="فحص الاتصال" variant="secondary" onPress={() => void testConnection()} loading={busy === 'connection'} disabled={busy !== null} />
-        <Button label="تفاصيل المزامنة" variant="secondary" onPress={() => setDetails(true)} />
-        <Button label="فحص Drive مباشر" variant="secondary" onPress={() => void liveCheck()} loading={busy === 'check'} disabled={busy !== null} />
-      </View>
+      <Button label="مزامنة الآن" icon="cloud-sync-outline" onPress={() => void sync()} loading={busy === 'sync'} disabled={busy !== null} fullWidth />
+      <ActionBar
+        actions={[
+          { label: 'فحص الاتصال', icon: 'lan-check', tone: 'teal', loading: busy === 'connection', disabled: busy !== null, onPress: () => void testConnection() },
+          { label: 'تفاصيل المزامنة', icon: 'information-outline', tone: 'info', onPress: () => setDetails(true) },
+          { label: 'فحص Drive مباشر', icon: 'google-drive', loading: busy === 'check', disabled: busy !== null, onPress: () => void liveCheck() },
+        ]}
+      />
       {check ? <DriveCheckCard check={check} /> : null}
       <Card>
         <SectionHeader title="الشهادات الفاشلة" icon="file-alert-outline" tone="danger" />
@@ -102,39 +104,39 @@ export function DriveTab() {
         <AppText variant="caption" color="textMuted">
           العالقة: قيد المعالجة منذ مدة طويلة، أو في الانتظار حتى موعد محاولة مؤجلة.
         </AppText>
-        <Button label="إعادة محاولة الفاشلة" onPress={() => void retry()} loading={busy === 'retry'} disabled={busy !== null} fullWidth />
+        <Button label="إعادة محاولة الفاشلة" icon="refresh" onPress={() => void retry()} loading={busy === 'retry'} disabled={busy !== null} fullWidth />
       </Card>
-      <Button label="إعادة بناء الفهرس" variant="danger" onPress={rebuild} loading={busy === 'rebuild'} disabled={busy !== null} fullWidth />
+      <Button label="إعادة بناء الفهرس" icon="database-refresh-outline" variant="danger" onPress={rebuild} loading={busy === 'rebuild'} disabled={busy !== null} fullWidth />
       <SyncDetailsSheet visible={details} onClose={() => setDetails(false)} />
     </ScrollView>
   );
 }
 
 function StatusCard({ status: s }: { status: SystemStatus }) {
-  const { spacing } = useTheme();
   const state = DRIVE_STATE[s.driveState] ?? { label: s.driveState, tone: 'default' as const };
-  const counts: [string, number][] = [
-    ['في الانتظار', s.pending],
-    ['قيد المعالجة', s.processing],
-    ['مستخرجة', s.extracted],
-    ['تحتاج مراجعة', s.needsReview],
-    ['فشلت', s.failed],
-    ['مفهرسة', s.indexed],
-    ['محذوفة من Drive', s.removedFromDrive],
+  const counts: [string, number, Tone][] = [
+    ['في الانتظار', s.pending, 'warning'],
+    ['قيد المعالجة', s.processing, 'info'],
+    ['مستخرجة', s.extracted, 'success'],
+    ['تحتاج مراجعة', s.needsReview, 'warning'],
+    ['فشلت', s.failed, 'danger'],
+    ['مفهرسة', s.indexed, 'teal'],
+    ['محذوفة من Drive', s.removedFromDrive, 'violet'],
   ];
   return (
     <Card>
-      <SectionHeader title="Google Drive" icon="google-drive" tone="teal" trailing={<Badge text={state.label} tone={state.tone} />} />
-      {s.driveAccountEmail ? <AppText>{s.driveAccountEmail}</AppText> : null}
-      <AppText color="textMuted">{`آخر مزامنة: ${when(s.lastSyncAt)} • ملفات جديدة: ${formatNumber(s.lastSyncNewFiles)}`}</AppText>
-      <AppText color="textMuted">{`الفهرسة الأولى: ${BASELINE_PHASE[s.baselinePhase] ?? s.baselinePhase}${s.baselineCompletedAt ? ` (${when(s.baselineCompletedAt)})` : ''}`}</AppText>
-      <AppText color="textMuted">{`أحدث دفعة: ${s.latestBatchNo}`}</AppText>
+      <SectionHeader title="Google Drive" icon="google-drive" tone="teal" subtitle={s.driveAccountEmail ?? undefined} trailing={<Badge text={state.label} tone={state.tone} />} />
+      <DetailsBox>
+        <AppText variant="label" color="textMuted">{`آخر مزامنة: ${when(s.lastSyncAt)} • ملفات جديدة: ${formatNumber(s.lastSyncNewFiles)}`}</AppText>
+        <AppText variant="label" color="textMuted">{`الفهرسة الأولى: ${BASELINE_PHASE[s.baselinePhase] ?? s.baselinePhase}${s.baselineCompletedAt ? ` (${when(s.baselineCompletedAt)})` : ''}`}</AppText>
+        <AppText variant="label" color="textMuted">{`أحدث دفعة: ${s.latestBatchNo}`}</AppText>
+      </DetailsBox>
       {s.lastError ? <Banner tone="danger" message={s.lastError} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {counts.map(([label, n]) => (
-          <Badge key={label} text={`${label}: ${formatNumber(n)}`} tone="default" />
+      <StatGrid>
+        {counts.map(([label, n, tone]) => (
+          <StatTile key={label} label={label} value={n} tone={n ? tone : 'neutral'} />
         ))}
-      </View>
+      </StatGrid>
     </Card>
   );
 }
@@ -152,7 +154,7 @@ function DriveCheckCard({ check: c }: { check: DriveCheck }) {
       {c.errors.map((e) => (
         <Banner key={e} tone="danger" message={e} />
       ))}
-      <AppText weight="bold">آخر ملفات PDF</AppText>
+      <ListHeading title="آخر ملفات PDF" />
       <View style={{ gap: spacing.xs }}>
         {c.latestPdfs.length ? (
           c.latestPdfs.map((f) => (
@@ -177,35 +179,35 @@ function SyncDetailsSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const s = sync.data;
   const byStatus = s ? Object.entries(s.certificatesByStatus) : [];
   return (
-    <Sheet visible={visible} title="تفاصيل المزامنة" onClose={onClose}>
+    <Sheet visible={visible} title="تفاصيل المزامنة" icon="cloud-sync-outline" iconTone="info" onClose={onClose}>
       {sync.isPending ? (
         <LoadingState />
       ) : sync.isError ? (
         <ErrorState message={sync.error.message} onRetry={() => void sync.refetch()} />
       ) : s ? (
-        <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: spacing.sm }}>
+        <View style={{ gap: spacing.sm }}>
           <Badge text={s.runInProgress ? 'مزامنة تعمل الآن' : 'لا توجد مزامنة تعمل'} tone={s.runInProgress ? 'warning' : 'default'} />
-          <AppText weight="bold">العمال والطابور</AppText>
+          <ListHeading title="العمال والطابور" />
           <AppText>{`عمال الاستخراج: ${formatNumber(s.activeExtractionWorkers)} / ${formatNumber(s.extractionWorkerLimit)}`}</AppText>
           <AppText>{`تنتظر إعادة المحاولة: ${formatNumber(s.pendingWaitingRetry)}`}</AppText>
           <AppText>{`أقدم شهادة في الانتظار: ${when(s.oldestPendingDiscoveredAt)}`}</AppText>
           {byStatus.length ? (
             <AppText>{byStatus.map(([k, n]) => `${CERTIFICATE_STATUS[k as CertificateStatus]?.label ?? k}: ${formatNumber(n)}`).join(' • ')}</AppText>
           ) : null}
-          <AppText weight="bold">الفهرسة الأولى</AppText>
+          <ListHeading title="الفهرسة الأولى" />
           <AppText>{`المرحلة: ${BASELINE_PHASE[s.baselinePhase] ?? s.baselinePhase}`}</AppText>
           <AppText>{`بدأت: ${when(s.baselineStartedAt)} • اكتملت: ${when(s.baselineCompletedAt)}`}</AppText>
           <AppText>{`مجلدات: ${formatNumber(s.baselineNodesListed)} • ملفات: ${formatNumber(s.baselineFilesListed)} • داخل النطاق: ${formatNumber(s.baselineFilesInScope)}`}</AppText>
           <AppText>{`الحد الفاصل للاستخراج: ${when(s.extractCutoff)}`}</AppText>
-          <AppText weight="bold">التشغيل</AppText>
+          <ListHeading title="التشغيل" />
           <AppText>{`آخر تشغيل: ${when(s.lastRunStartedAt)} ← ${when(s.lastRunFinishedAt)}`}</AppText>
           <AppText>{`آخر مزامنة تغييرات: ${when(s.lastChangesSyncAt)} • رمز التغييرات ${s.changesTokenSaved ? 'محفوظ' : 'غير محفوظ'}`}</AppText>
           <AppText>{`مجلدات Drive: ${formatNumber(s.driveNodes)} (داخل النطاق ${formatNumber(s.driveNodesInScope)}) • جذور مشتركة: ${formatNumber(s.sharedRoots)} • تنتظر الفحص: ${formatNumber(s.foldersAwaitingScan)}`}</AppText>
-          <AppText weight="bold">Drive API</AppText>
+          <ListHeading title="Drive API" />
           <AppText>{`طلبات Drive: ${formatNumber(s.driveApi.requests)} • إعادة: ${formatNumber(s.driveApi.retries)} • تقييد: ${formatNumber(s.driveApi.throttled)} • أخطاء: ${formatNumber(s.driveApi.failures)}`}</AppText>
           {s.driveApi.lastFailure ? <Banner tone="warning" message={s.driveApi.lastFailure} /> : null}
           {s.lastError ? <Banner tone="danger" message={`${s.lastError} (${when(s.lastErrorAt)}، ${formatNumber(s.consecutiveFailures)} مرات متتالية)`} /> : null}
-        </ScrollView>
+        </View>
       ) : null}
     </Sheet>
   );

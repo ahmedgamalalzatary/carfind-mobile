@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Linking, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, PlateTag, useToast } from '@/components/ui';
+import { ActionBar, Badge, Card, InfoChips, PlateTag, useToast } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
@@ -41,23 +41,23 @@ export function PlateRowCard({
           icon={row.isMatched ? 'alert-octagon' : 'shield-check'}
         />
       </View>
-      {row.vehicleType ? <AppText weight="semibold">{row.vehicleType}</AppText> : null}
-      {place ? <AppText color="textMuted">{place}</AppText> : null}
-      {row.recorderName ? <AppText color="textMuted">{`المسجل: ${row.recorderName}`}</AppText> : null}
-      <AppText variant="caption" color="textMuted">
-        {formatDateTime(row.checkedAt)}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="نسخ اللوحة" size="sm" variant="ghost" icon="content-copy" onPress={() => void copy(plate, 'تم نسخ اللوحة.')} />
-        {row.locationLink ? (
-          <>
-            <Button label="الموقع" size="sm" variant="ghost" icon="map-marker-outline" onPress={() => void Linking.openURL(row.locationLink!)} />
-            <Button label="نسخ الموقع" size="sm" variant="ghost" icon="link-variant" onPress={() => void copy(row.locationLink!, 'تم نسخ رابط الموقع.')} />
-          </>
-        ) : null}
-        <Button label="تعديل" size="sm" variant="secondary" icon="pencil-outline" disabled={locked} onPress={onEdit} />
-        <Button label="حذف" size="sm" variant="danger" icon="trash-can-outline" disabled={locked} onPress={onDelete} />
-      </View>
+      <InfoChips
+        items={[
+          { icon: 'car-outline', text: row.vehicleType, tone: 'info' },
+          { icon: 'map-marker-outline', text: place, tone: 'teal' },
+          { icon: 'account-outline', text: row.recorderName },
+          { icon: 'clock-outline', text: formatDateTime(row.checkedAt), tone: 'neutral' },
+        ]}
+      />
+      <ActionBar
+        actions={[
+          { label: 'نسخ اللوحة', icon: 'content-copy', onPress: () => void copy(plate, 'تم نسخ اللوحة.') },
+          row.locationLink ? { label: 'الموقع', icon: 'map-marker-outline', tone: 'teal', onPress: () => void Linking.openURL(row.locationLink!) } : null,
+          row.locationLink ? { label: 'نسخ الموقع', icon: 'link-variant', tone: 'info', onPress: () => void copy(row.locationLink!, 'تم نسخ رابط الموقع.') } : null,
+          { label: 'تعديل', icon: 'pencil-outline', tone: 'warning', disabled: locked, onPress: onEdit },
+          { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: locked, onPress: onDelete },
+        ]}
+      />
     </Card>
   );
 }

@@ -72,7 +72,7 @@ describe('JobsHistory', () => {
     });
     await renderSignedIn(<JobsHistory />);
     expect(await screen.findByText('150')).toBeOnTheScreen();
-    expect(screen.getByText('120 لوحة • 3 مطابقة • 112 غير مطابقة • 5 مستبعدة')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('مستبعدة: 5')[0]).toBeOnTheScreen();
     const buttons = screen.getAllByRole('button', { name: 'النتائج' });
     expect(buttons[1]).toBeDisabled();
     await fireEvent.press(buttons[0]!);
@@ -129,7 +129,7 @@ describe('SortingResultsScreen', () => {
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ا ب ج 1234\nس ص ع 99');
 
     await fireEvent.press(screen.getByRole('tab', { name: 'قائمة' }));
-    expect(screen.getAllByText('اللون: أبيض').length).toBe(3);
+    expect(screen.getAllByText('أبيض').length).toBe(3);
   });
 
   it('edits the historical record, sending every field', async () => {

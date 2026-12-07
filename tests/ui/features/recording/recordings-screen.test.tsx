@@ -70,8 +70,8 @@ describe('RecordingsScreen', () => {
     expect(screen.getByRole('tab', { name: 'قيد الانتظار (1)' })).toBeOnTheScreen();
     const card = within(screen.getByLabelText('تسجيل التحلية'));
     expect(card.getByText('تم')).toBeOnTheScreen();
-    expect(card.getByText('10 لوحة • 2 مطلوبة • 8 سليمة')).toBeOnTheScreen();
-    expect(card.getByText('المدة 02:05 • نقاط الموقع 40')).toBeOnTheScreen();
+    expect(card.getByLabelText('مطلوبة: 2')).toBeOnTheScreen();
+    expect(card.getByText('المدة 02:05')).toBeOnTheScreen();
     expect(within(screen.getByLabelText('تسجيل تشييك يدوي')).queryByRole('button', { name: 'تشغيل الصوت' })).toBeNull();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'فشل (1)' }));
@@ -156,7 +156,7 @@ describe('RecordingsScreen', () => {
     await renderSignedIn(<RecordingsScreen />);
     await fireEvent.press(within(await screen.findByLabelText('تسجيل التحلية')).getByRole('button', { name: 'إضافة لملف بيانات' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'المطلوبة فقط' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'ميداني.xlsx (30)' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'ميداني.xlsx (30)' }));
     await fireEvent.press(screen.getByRole('button', { name: 'إضافة' }));
     expect(await screen.findByText('أُضيفت 2 لوحة إلى ملف البيانات.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('append-to-data-file'));
@@ -199,8 +199,8 @@ describe('RecordingPlatesScreen', () => {
     });
     await renderSignedIn(<RecordingPlatesScreen />);
     expect(await screen.findByLabelText('لوحة ا ب ج 1234')).toBeOnTheScreen();
-    expect(screen.getByText('البنك: الراجحي')).toBeOnTheScreen();
-    expect(screen.getByText('النوع في ملف التشييك: كامري 2020')).toBeOnTheScreen();
+    expect(screen.getByText('الراجحي')).toBeOnTheScreen();
+    expect(screen.getByText('كامري 2020')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'نسخ كل اللوحات' }));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ا ب ج 1234\nس ص ع 99');

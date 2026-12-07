@@ -1,10 +1,12 @@
 // Small shared pieces: a row of tabs or radio choices, a label/value line,
 // and a switch with its label.
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, Switch, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import type { IconName } from './Icon';
 
 /**
  * Tabs are a segmented control (the chosen one raised on a soft track, as in the first app); radio
@@ -16,7 +18,7 @@ export function Choices<T extends string | number>({
   onChange,
   role,
 }: {
-  options: readonly (readonly [T, string])[];
+  options: readonly (readonly [T, string, IconName?])[];
   value: T | null;
   onChange: (v: T) => void;
   role: 'tab' | 'radio';
@@ -28,10 +30,10 @@ export function Choices<T extends string | number>({
       accessibilityRole={tabs ? 'tablist' : 'radiogroup'}
       style={[
         { flexDirection: 'row', flexWrap: 'wrap', gap: tabs ? spacing.xs : spacing.sm },
-        tabs && { backgroundColor: colors.surfaceRaised, borderRadius: radius.md, padding: spacing.xs },
+        tabs && { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.xs },
       ]}
     >
-      {options.map(([v, label]) => {
+      {options.map(([v, label, icon]) => {
         const selected = value === v;
         return (
           <Pressable
@@ -42,12 +44,14 @@ export function Choices<T extends string | number>({
             onPress={() => onChange(v)}
             style={({ pressed }) => ({
               flexGrow: 1,
+              flexDirection: 'row',
+              gap: spacing.xs,
               alignItems: 'center',
               justifyContent: 'center',
-              minHeight: 40,
+              minHeight: tabs ? 44 : 40,
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.xs,
-              borderRadius: tabs ? radius.sm : radius.pill,
+              borderRadius: tabs ? radius.md - 2 : radius.sm,
               borderWidth: 1.5,
               borderColor: selected ? colors.primary : tabs ? 'transparent' : colors.border,
               backgroundColor: selected ? (tabs ? colors.surface : colors.primarySoft) : tabs ? 'transparent' : colors.surface,
@@ -55,6 +59,7 @@ export function Choices<T extends string | number>({
               opacity: pressed && !selected ? 0.7 : 1,
             })}
           >
+            {icon ? <MaterialCommunityIcons name={icon} size={18} color={selected ? colors.primary : colors.textMuted} /> : null}
             <AppText variant="label" weight={selected ? 'bold' : 'semibold'} color={selected ? 'primary' : 'textMuted'}>
               {label}
             </AppText>
@@ -86,6 +91,7 @@ export function LabeledSwitch({
   value,
   onChange,
   disabled,
+  accessibilityLabel,
 }: {
   label: string;
   /** A line under the label: what the switch does. */
@@ -93,6 +99,7 @@ export function LabeledSwitch({
   value: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
   const { colors, spacing } = useTheme();
   return (
@@ -106,7 +113,7 @@ export function LabeledSwitch({
         ) : null}
       </View>
       <Switch
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         value={value}
         onValueChange={onChange}
         disabled={disabled}

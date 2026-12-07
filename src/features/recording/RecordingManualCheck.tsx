@@ -73,10 +73,10 @@ export function RecordingManualCheck({ info, onWanted }: { info: RecordingInfo; 
 
   return (
     <Card>
-      <SectionHeader title="إضافة لوحة يدوياً" icon="playlist-plus" tone="teal" />
+      <SectionHeader title="إضافة لوحة يدوياً" subtitle="تُفحص فوراً بموقعك الحالي وبيانات التسجيل" icon="playlist-plus" tone="teal" />
       <PlateInput key={inputKey} onChange={setPlate} showErrors={tried} />
-      <TextField label="نوع المركبة (اختياري)" value={vehicleType} onChangeText={setVehicleType} />
-      <Button label="تشييك اللوحة" onPress={() => void submit()} loading={busy} fullWidth />
+      <TextField label="نوع المركبة (اختياري)" icon="car-outline" value={vehicleType} onChangeText={setVehicleType} />
+      <Button label="تشييك اللوحة" icon="shield-search" onPress={() => void submit()} loading={busy} fullWidth />
       <CheckResultSheet outcome={outcome} onClose={() => setOutcome(null)} />
     </Card>
   );

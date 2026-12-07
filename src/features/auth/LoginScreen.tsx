@@ -7,6 +7,7 @@ import { Switch, View } from 'react-native';
 
 import { api } from '@/api';
 import { AppText, Button, Card, Dialog, Icon, Screen, TextField, useToast } from '@/components/ui';
+import { ThemePill } from '@/features/settings/ThemePill';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { useTheme } from '@/theme';
@@ -87,7 +88,10 @@ export function LoginScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: spacing.xxl, paddingBottom: spacing.md }}>
+      <View style={{ alignItems: 'flex-end' }}>
+        <ThemePill />
+      </View>
+      <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.md }}>
         <Brand />
       </View>
 

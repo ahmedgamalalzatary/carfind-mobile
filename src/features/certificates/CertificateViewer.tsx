@@ -75,16 +75,16 @@ export function CertificateViewer({ id, name }: { id: string; name: string }) {
       />
       <View style={{ padding: spacing.md, gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <Button label="الصفحة السابقة" size="sm" variant="secondary" disabled={page <= 1} onPress={() => setPage((p) => Math.max(1, p - 1))} />
+          <Button label="الصفحة السابقة" icon="chevron-right" size="sm" variant="secondary" disabled={page <= 1} onPress={() => setPage((p) => Math.max(1, p - 1))} />
           <AppText variant="label">{pages ? `صفحة ${formatNumber(page)} من ${formatNumber(pages)}` : '…'}</AppText>
-          <Button label="الصفحة التالية" size="sm" variant="secondary" disabled={!pages || page >= pages} onPress={() => setPage((p) => Math.min(pages, p + 1))} />
+          <Button label="الصفحة التالية" icon="chevron-left" size="sm" variant="secondary" disabled={!pages || page >= pages} onPress={() => setPage((p) => Math.min(pages, p + 1))} />
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Button label="حفظ على الهاتف" onPress={() => void save()} fullWidth />
+            <Button label="حفظ على الهاتف" icon="content-save-outline" onPress={() => void save()} fullWidth />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="مشاركة" variant="secondary" onPress={() => void share()} fullWidth />
+            <Button label="مشاركة" icon="share-variant" variant="secondary" onPress={() => void share()} fullWidth />
           </View>
         </View>
       </View>

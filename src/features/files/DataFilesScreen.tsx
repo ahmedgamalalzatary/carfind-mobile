@@ -1,24 +1,11 @@
 // Data files (contract 8.1, 2): the historical sightings that sorting searches.
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Switch, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Badge,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  TextField,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Card, DetailsBox, DropZone, EmptyState, ErrorState, InfoChips, LabeledSwitch, LoadingState, SectionHeader, TextField, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { exportFileName, MIME } from '@/lib/files';
@@ -44,7 +31,7 @@ import {
 import { UploadSheet } from './UploadSheet';
 
 export function DataFilesScreen() {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -133,14 +120,29 @@ export function DataFilesScreen() {
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
             <Card>
-              <AppText variant="title" weight="bold">
-                {header.groupName}
-              </AppText>
-              <AppText>{`${formatNumber(header.totalFilesCount)} ملف • ${formatNumber(header.groupTotalRows)} لوحة`}</AppText>
-              <AppText color="textMuted">{`لوحاتك أنت: ${formatNumber(header.currentUserRows)}`}</AppText>
-              <AppText color={full ? 'danger' : quota.level === 'low' ? 'warning' : 'text'} weight="bold">
-                {quota.text}
-              </AppText>
+              <SectionHeader
+                title={header.groupName}
+                subtitle={`${formatNumber(header.totalFilesCount)} ملف • ${formatNumber(header.groupTotalRows)} لوحة`}
+                icon="database-outline"
+                tone="info"
+              />
+              <AppText variant="label" color="textMuted">{`لوحاتك أنت: ${formatNumber(header.currentUserRows)}`}</AppText>
+              <View style={{ gap: spacing.xs }}>
+                {quota.level !== 'unlimited' ? (
+                  <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, overflow: 'hidden' }}>
+                    <View
+                      style={{
+                        height: '100%',
+                        width: `${quota.fraction * 100}%`,
+                        backgroundColor: full ? colors.danger : quota.level === 'low' ? colors.warning : colors.primary,
+                      }}
+                    />
+                  </View>
+                ) : null}
+                <AppText variant="label" color={full ? 'danger' : quota.level === 'low' ? 'warning' : 'text'} weight="bold">
+                  {quota.text}
+                </AppText>
+              </View>
             </Card>
             {full ? (
               <Banner tone="danger" message="امتلأت السعة. لا يمكن رفع ملفات أو إضافة صفوف حتى يرفع المشرف الحد أو تحذف ملفات." />
@@ -148,7 +150,7 @@ export function DataFilesScreen() {
               <Banner tone="warning" message={`السعة قاربت على الامتلاء: يتبقى ${formatNumber(header.remainingRows ?? 0)} صف.`} />
             ) : null}
             {canUpload ? (
-              <Button label="رفع ملف بيانات" onPress={() => setUploadOpen(true)} disabled={full || waiting} fullWidth />
+              <DropZone label="رفع ملف بيانات" hint="Excel أو CSV، ليبحث فيه الفرز" onPress={() => setUploadOpen(true)} disabled={full || waiting} />
             ) : null}
             {waiting && watched ? (
               <Banner tone="info" message={`جارٍ استيراد «${watched.name}»… سنخبرك عند الانتهاء.`} />
@@ -262,51 +264,53 @@ function DataFileCard({
   onDownload: () => void;
   onDelete: () => void;
 }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const importing = isImporting(file.importStatus);
   const failed = file.importStatus === 'Failed';
   const ready = file.importStatus === 'Completed';
 
   return (
     <Card tone={failed ? 'danger' : 'default'} accessibilityLabel={`ملف ${file.fileName}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <AppText variant="label" color="textMuted">{`${position}.`}</AppText>
-        <AppText weight="bold" style={{ flex: 1 }}>
-          {file.fileName}
-        </AppText>
-      </View>
-      <AppText color={failed ? 'danger' : importing ? 'warning' : 'success'}>{IMPORT_STATUS_LABELS[file.importStatus]}</AppText>
-      <AppText>{`${formatNumber(file.rowCount)} لوحة`}</AppText>
-      <AppText color="textMuted">{access.mine ? 'مرفوع بواسطتك' : `رفعه ${file.ownerName}`}</AppText>
-      <AppText variant="caption" color="textMuted">
-        {formatDateTime(file.createdAt)}
-      </AppText>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {access.readOnly ? <Badge text="للقراءة فقط" /> : null}
-        {access.sortBlocked ? <Badge text="غير مسموح لك بالفرز عليه" tone="danger" /> : null}
-        {file.requiresPassword ? <Badge text="محمي بكلمة مرور" /> : null}
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText>يدخل في الفرز</AppText>
-        <Switch
+      <SectionHeader
+        title={file.fileName}
+        subtitle={`${formatNumber(file.rowCount)} لوحة`}
+        icon="file-excel-outline"
+        tone={failed ? 'danger' : importing ? 'warning' : 'primary'}
+        trailing={<Badge text={IMPORT_STATUS_LABELS[file.importStatus]} tone={failed ? 'danger' : importing ? 'warning' : 'success'} />}
+      />
+      <InfoChips
+        items={[
+          { icon: 'sort-numeric-ascending', text: `الترتيب ${formatNumber(position)}`, tone: 'info' },
+          { icon: 'account-outline', text: access.mine ? 'مرفوع بواسطتك' : `رفعه ${file.ownerName}` },
+          { icon: 'clock-outline', text: formatDateTime(file.createdAt), tone: 'neutral' },
+        ]}
+      />
+      {access.readOnly || access.sortBlocked || file.requiresPassword ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {access.readOnly ? <Badge text="للقراءة فقط" icon="eye-outline" /> : null}
+          {access.sortBlocked ? <Badge text="غير مسموح لك بالفرز عليه" tone="danger" icon="cancel" /> : null}
+          {file.requiresPassword ? <Badge text="محمي بكلمة مرور" tone="warning" icon="lock-outline" /> : null}
+        </View>
+      ) : null}
+      <DetailsBox>
+        <LabeledSwitch
+          label="يدخل في الفرز"
           accessibilityLabel={`يدخل في الفرز: ${file.fileName}`}
           value={file.isActiveForFiltering}
-          onValueChange={onToggle}
+          onChange={onToggle}
           disabled={!access.canManage || !ready || busy}
-          trackColor={{ true: colors.primary, false: colors.border }}
         />
-      </View>
-
+      </DetailsBox>
       {access.canManage ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <Button label="أعلى" size="sm" variant="ghost" accessibilityHint="يقدّمه في ترتيب الفرز" disabled={!canMoveUp || busy} onPress={() => onMove('up')} />
-          <Button label="أسفل" size="sm" variant="ghost" accessibilityHint="يؤخّره في ترتيب الفرز" disabled={!canMoveDown || busy} onPress={() => onMove('down')} />
-          <Button label="إضافة صفوف" size="sm" variant="secondary" disabled={!ready || !canAppend || busy} onPress={onAppend} />
-          <Button label="تنزيل" size="sm" variant="secondary" disabled={!ready || busy} onPress={onDownload} />
-          <Button label="حذف" size="sm" variant="danger" disabled={importing || busy} onPress={onDelete} />
-        </View>
+        <ActionBar
+          actions={[
+            { label: 'أعلى', icon: 'arrow-up-bold-outline', tone: 'teal', accessibilityHint: 'يقدّمه في ترتيب الفرز', disabled: !canMoveUp || busy, onPress: () => onMove('up') },
+            { label: 'أسفل', icon: 'arrow-down-bold-outline', tone: 'teal', accessibilityHint: 'يؤخّره في ترتيب الفرز', disabled: !canMoveDown || busy, onPress: () => onMove('down') },
+            { label: 'إضافة صفوف', icon: 'table-row-plus-after', disabled: !ready || !canAppend || busy, onPress: onAppend },
+            { label: 'تنزيل', icon: 'download-outline', tone: 'info', disabled: !ready || busy, onPress: onDownload },
+            { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: importing || busy, onPress: onDelete },
+          ]}
+        />
       ) : null}
     </Card>
   );

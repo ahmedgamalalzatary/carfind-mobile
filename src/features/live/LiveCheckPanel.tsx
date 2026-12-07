@@ -5,7 +5,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Badge, Banner, Button, Card, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Card, CollapsibleCard, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
 import { Latest } from '@/lib/latest';
@@ -103,72 +103,88 @@ export function LiveCheckPanel({ deps }: { deps?: LiveDeps }) {
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Card>
+      {noReference && idle ? <Banner tone="warning" message="لا يوجد ملف تشييك نشط. فعّل ملفاً من «ملفات التشييك» أولاً." /> : null}
+      {idle && gps.state !== 'ready' && gps.state !== 'checking' ? (
+        <Banner tone="warning" message={GPS_MESSAGES[gps.state]} action={{ label: 'تشغيل', onPress: () => void gps.fix() }} />
+      ) : null}
+      {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
+
+      <Card tone={running ? 'success' : 'default'}>
         <SectionHeader
-          title="التشييك المباشر"
-          icon="access-point"
-          tone="primary"
-          trailing={
-            running ? (
-              <Badge
-                text={`${network.type} • ${network.label}${network.ms !== null ? ` (${network.ms} م.ث)` : ''}`}
-                tone={network.level === 'excellent' ? 'success' : network.level === 'ok' ? 'default' : 'danger'}
-                icon="signal"
-              />
-            ) : null
-          }
-        />
-
-        {reference ? <AppText color="textMuted">{`المرجع النشط: ${reference.fileName}`}</AppText> : null}
-        {noReference && idle ? <Banner tone="warning" message="لا يوجد ملف تشييك نشط. فعّل ملفاً من «ملفات التشييك» أولاً." /> : null}
-        {idle && gps.state !== 'ready' && gps.state !== 'checking' ? (
-          <Banner tone="warning" message={GPS_MESSAGES[gps.state]} action={{ label: 'تشغيل', onPress: () => void gps.fix() }} />
-        ) : null}
-        {notice ? <Banner tone={notice.tone === 'info' ? 'info' : notice.tone} message={notice.text} /> : null}
-        {problem ? <Banner tone="danger" message={problem} /> : null}
-
-        {idle ? (
-          <>
-            <Button
-              label={more ? 'إخفاء بيانات الجلسة' : 'بيانات الجلسة (اختياري)'}
-              variant="ghost"
-              size="sm"
-              onPress={() => setMore((v) => !v)}
-            />
-            {more ? (
-              <View style={{ gap: spacing.sm }}>
-                <TextField label="اسم المسجل" value={info.recorderName} onChangeText={set('recorderName')} maxLength={200} />
-                <TextField label="الحي" value={info.district} onChangeText={set('district')} maxLength={150} />
-                <TextField label="الشارع" value={info.street} onChangeText={set('street')} maxLength={150} />
-                <TextField label="اسم ورقة Excel" value={info.excelSheetName} onChangeText={set('excelSheetName')} />
-              </View>
-            ) : null}
-            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-              <RoundButton
-                label={gps.state === 'ready' ? 'بدء التشييك المباشر' : GPS_LOCKED}
-                icon="microphone"
-                onPress={() => void start()}
-                disabled={gps.state !== 'ready' || noReference}
-              />
-            </View>
-          </>
-        ) : (
-          <>
-            <AppText weight="bold">
-              {status === 'connecting'
+          title={
+            idle
+              ? 'التشييك المباشر'
+              : status === 'connecting'
                 ? 'جارٍ بدء الجلسة…'
                 : status === 'reconnecting'
                   ? 'جارٍ إعادة الاتصال…'
                   : status === 'stopping'
                     ? 'ننتظر آخر اللوحات…'
-                    : `يستمع الآن${current ? ` — ${current.displayName}` : ''}`}
-            </AppText>
-            {status === 'running' ? <AppText color="textMuted">{LISTEN_HINT}</AppText> : null}
-            {running && network.level === 'weak' ? <AppText color="warning">{WEAK_NETWORK_HINT}</AppText> : null}
-            <Button label="إنهاء" variant="danger" onPress={() => void stop()} loading={status === 'stopping'} disabled={status === 'connecting'} fullWidth />
+                    : `يستمع الآن${current ? ` — ${current.displayName}` : ''}`
+          }
+          subtitle={reference ? `المرجع النشط: ${reference.fileName}` : undefined}
+          icon={running ? 'waveform' : 'access-point'}
+        />
+        {/* What the check needs, at a glance. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {idle && gps.state !== 'checking' ? (
+            <Badge text={gps.state === 'ready' ? 'GPS نشط' : 'GPS غير متاح'} tone={gps.state === 'ready' ? 'success' : 'danger'} icon="map-marker" />
+          ) : null}
+          {idle && gps.state === 'ready' && reference ? <Badge text="جاهز للتشييك" tone="success" icon="check-circle" /> : null}
+          {running ? (
+            <Badge
+              text={`${network.type} • ${network.label}${network.ms !== null ? ` (${network.ms} م.ث)` : ''}`}
+              tone={network.level === 'excellent' ? 'success' : network.level === 'ok' ? 'warning' : 'danger'}
+              icon="signal"
+            />
+          ) : null}
+        </View>
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        {idle ? (
+          <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+            <RoundButton
+              label={gps.state === 'ready' ? 'بدء التشييك المباشر' : GPS_LOCKED}
+              icon="microphone"
+              onPress={() => void start()}
+              disabled={gps.state !== 'ready' || noReference}
+            />
+          </View>
+        ) : (
+          <>
+            {status === 'running' ? (
+              <AppText color="textMuted" align="center">
+                {LISTEN_HINT}
+              </AppText>
+            ) : null}
+            {running && network.level === 'weak' ? <Banner tone="warning" message={WEAK_NETWORK_HINT} /> : null}
+            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+              <RoundButton label="إنهاء" icon="stop" tone="danger" size={96} onPress={() => void stop()} loading={status === 'stopping'} disabled={status === 'connecting'} />
+            </View>
           </>
         )}
       </Card>
+
+      {idle ? (
+        <CollapsibleCard
+          title="بيانات جلسة التشييك"
+          subtitle="اختيارية: تُحفظ مع كل لوحة"
+          icon="tune-variant"
+          toggleLabel={more ? 'إخفاء بيانات الجلسة' : 'بيانات الجلسة (اختياري)'}
+          open={more}
+          onToggle={() => setMore((v) => !v)}
+        >
+          <TextField label="اسم المسجل" icon="account-outline" value={info.recorderName} onChangeText={set('recorderName')} maxLength={200} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <TextField label="الحي" value={info.district} onChangeText={set('district')} maxLength={150} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TextField label="الشارع" value={info.street} onChangeText={set('street')} maxLength={150} />
+            </View>
+          </View>
+          <TextField label="اسم ورقة Excel" icon="table" value={info.excelSheetName} onChangeText={set('excelSheetName')} />
+        </CollapsibleCard>
+      ) : null}
 
       <LivePlates />
     </View>

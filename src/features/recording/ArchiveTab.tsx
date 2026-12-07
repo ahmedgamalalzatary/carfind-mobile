@@ -7,24 +7,12 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Button,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PaginationBar,
-  SearchBox,
-  Sheet,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { ActionBar, AppText, Button, EmptyState, ErrorState, FilterChips, LoadingState, PaginationBar, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import type { PlateFilter } from '@/features/checks/rules';
 import { ConvertSheet } from '@/features/checks/ConvertSheet';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -121,46 +109,29 @@ export function ArchiveTab() {
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       keyboardShouldPersistTaps="handled"
     >
-      <AppText variant="title" weight="bold">
-        {title}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="إضافة لوحة" size="sm" onPress={() => setAdding(true)} />
-        <Button
-          label="تصدير Excel"
-          size="sm"
-          variant="secondary"
-          disabled={!items.totalCount}
-          onPress={() =>
-            startExport('تصدير الأرشيف', exportFileName('نسخة تسجيل', 'xlsx'), (target, signal) => exportArchive(api(), target, signal), MIME.xlsx)
-          }
-        />
-        <Button label="تحويل إلى ملف بيانات" size="sm" variant="secondary" disabled={!items.totalCount} onPress={() => setConverting(true)} />
-        <Button label="مسح الكل" size="sm" variant="danger" disabled={!items.totalCount} onPress={clearAll} />
-      </View>
+      <SectionHeader title={title} subtitle={`${formatNumber(items.totalCount)} لوحة في الأرشيف`} icon="table-large" />
+      <ActionBar
+        actions={[
+          { label: 'إضافة لوحة', icon: 'plus-circle-outline', onPress: () => setAdding(true) },
+          {
+            label: 'تصدير Excel',
+            icon: 'microsoft-excel',
+            disabled: !items.totalCount,
+            onPress: () => startExport('تصدير الأرشيف', exportFileName('نسخة تسجيل', 'xlsx'), (target, signal) => exportArchive(api(), target, signal), MIME.xlsx),
+          },
+          {
+            label: 'لملف بيانات',
+            accessibilityLabel: 'تحويل إلى ملف بيانات',
+            icon: 'database-arrow-right-outline',
+            tone: 'info',
+            disabled: !items.totalCount,
+            onPress: () => setConverting(true),
+          },
+          { label: 'مسح الكل', icon: 'delete-sweep-outline', tone: 'danger', disabled: !items.totalCount, onPress: clearAll },
+        ]}
+      />
       <SearchBox onSearch={setSearch} placeholder="بحث باللوحة أو الحي أو الشارع أو المسجل أو الملاحظات" />
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {FILTERS.map((f) => (
-          <Pressable
-            key={f.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === f.value }}
-            onPress={() => setFilter(f.value)}
-            style={{
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.xs,
-              borderRadius: radius.pill,
-              borderWidth: 1,
-              borderColor: filter === f.value ? colors.primary : colors.border,
-              backgroundColor: filter === f.value ? colors.primarySoft : colors.surface,
-            }}
-          >
-            <AppText variant="label" color={filter === f.value ? 'primary' : 'textMuted'}>
-              {f.label}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+      <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       {items.totalPages > 1 ? (
         <AppText variant="caption" color="textMuted">
           البحث والفلتر يعملان على الصفحة المعروضة.
@@ -169,15 +140,15 @@ export function ArchiveTab() {
 
       {rows.length ? (
         <ScrollView horizontal>
-          <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface }}>
+          <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }}>
             <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceRaised }}>
               {COLUMNS.map((c) => (
-                <AppText key={c.title} variant="label" color="textMuted" style={{ width: c.width, padding: spacing.sm }}>
+                <AppText key={c.title} variant="label" weight="bold" color="textMuted" align="center" style={{ width: c.width, padding: spacing.sm, borderStartWidth: 1, borderStartColor: colors.border }}>
                   {c.title}
                 </AppText>
               ))}
             </View>
-            {rows.map((r) => (
+            {rows.map((r, n) => (
               <Pressable
                 key={r.id}
                 accessibilityRole="button"
@@ -187,15 +158,17 @@ export function ArchiveTab() {
                   flexDirection: 'row',
                   borderTopWidth: 1,
                   borderTopColor: colors.border,
-                  backgroundColor: r.isMatched ? colors.dangerSoft : undefined,
+                  backgroundColor: r.isMatched ? colors.dangerSoft : n % 2 ? colors.inset : undefined,
                 }}
               >
                 {COLUMNS.map((c, i) => (
                   <AppText
                     key={c.title}
-                    weight={i === 0 ? 'bold' : undefined}
+                    variant="label"
+                    align="center"
+                    weight={i < 2 ? 'bold' : undefined}
                     color={i === 1 ? (r.isMatched ? 'danger' : 'success') : undefined}
-                    style={{ width: c.width, padding: spacing.sm }}
+                    style={{ width: c.width, padding: spacing.sm, borderStartWidth: 1, borderStartColor: colors.border }}
                     numberOfLines={2}
                   >
                     {c.value(r)}
@@ -213,25 +186,26 @@ export function ArchiveTab() {
 
       <PaginationBar page={page} totalPages={items.totalPages} totalCount={items.totalCount} onChange={setPage} disabled={archive.isFetching} />
 
-      <Sheet visible={picked !== null} title={picked ? formatPlate(picked.normalizedPlate) : ''} onClose={() => setPicked(null)}>
+      <Sheet visible={picked !== null} title={picked ? formatPlate(picked.normalizedPlate) : ''} icon="car-outline" iconTone={picked?.isMatched ? 'danger' : 'primary'} onClose={() => setPicked(null)}>
         {picked ? (
           <View style={{ gap: spacing.sm }}>
-            <Button label="نسخ اللوحة" variant="secondary" onPress={() => void copy(formatPlate(picked.normalizedPlate), 'تم نسخ اللوحة.')} fullWidth />
+            <Button label="نسخ اللوحة" icon="content-copy" variant="secondary" onPress={() => void copy(formatPlate(picked.normalizedPlate), 'تم نسخ اللوحة.')} fullWidth />
             {picked.locationLink ? (
               <>
-                <Button label="فتح الموقع" variant="secondary" onPress={() => void Linking.openURL(picked.locationLink!)} fullWidth />
-                <Button label="نسخ الموقع" variant="secondary" onPress={() => void copy(picked.locationLink!, 'تم نسخ رابط الموقع.')} fullWidth />
+                <Button label="فتح الموقع" icon="map-marker-outline" variant="secondary" onPress={() => void Linking.openURL(picked.locationLink!)} fullWidth />
+                <Button label="نسخ الموقع" icon="link-variant" variant="secondary" onPress={() => void copy(picked.locationLink!, 'تم نسخ رابط الموقع.')} fullWidth />
               </>
             ) : null}
             <Button
               label="تعديل"
+              icon="pencil-outline"
               onPress={() => {
                 setEditing(picked);
                 setPicked(null);
               }}
               fullWidth
             />
-            <Button label="حذف" variant="danger" onPress={() => removeRow(picked)} fullWidth />
+            <Button label="حذف" icon="trash-can-outline" variant="danger" onPress={() => removeRow(picked)} fullWidth />
           </View>
         ) : null}
       </Sheet>

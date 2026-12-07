@@ -199,7 +199,7 @@ describe('StartSortPanel', () => {
     const fetchMock = server({ 'POST /referral-jobs/from-check-file': () => ok('j3') });
     await renderPanel();
     await fireEvent.press(await screen.findByRole('tab', { name: 'ملف التشييك' }));
-    expect(await screen.findByText('ملف التشييك النشط: المجمع ديسمبر.xlsx')).toBeOnTheScreen();
+    expect(await screen.findByText('المجمع ديسمبر.xlsx')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'فرز ملف التشييك النشط' }));
     await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j3'));
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/referral-jobs/from-check-file'))).toBe(true);
@@ -215,7 +215,7 @@ describe('StartSortPanel', () => {
     await renderPanel();
     await fireEvent.press(await screen.findByRole('tab', { name: 'دفعة شهادات' }));
     expect(screen.getByText(BATCH_WARNING)).toBeOnTheScreen();
-    expect(await screen.findByText('40 شهادة • 38 مستخرجة • 0 متبقية')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('مستخرجة: 38')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'فرز الدفعة' }));
     expect(await screen.findByText('أُرسلت 37 لوحة من الدفعة 12 (1 مكررة)، وتُركت 2 شهادة بلا لوحة صالحة.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.endsWith('/certificates/sort'));

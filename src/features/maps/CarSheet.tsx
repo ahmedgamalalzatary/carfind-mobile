@@ -3,24 +3,18 @@
 import * as Clipboard from 'expo-clipboard';
 import { Linking, View } from 'react-native';
 
-import { AppText, Button, Card, PlateTag, Sheet, useToast } from '@/components/ui';
+import { ActionBar, AppText, Button, Card, DetailsBox, Field, Icon, IconButton, PlateTag, Sheet, useToast } from '@/components/ui';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
 import { googleMapsLink, navigationLink, onMap, type MapCar } from './rules';
 
 function Line({ label, value }: { label: string; value: string | null | undefined }) {
-  if (!value?.trim()) return null;
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-      <AppText color="textMuted">{label}</AppText>
-      <AppText style={{ flexShrink: 1 }}>{value}</AppText>
-    </View>
-  );
+  return <Field label={label} value={value?.trim()} />;
 }
 
 export function CarDetails({ car }: { car: MapCar }) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const plate = formatPlate(car.plate);
   const copy = async (text: string, done: string) => {
@@ -30,8 +24,33 @@ export function CarDetails({ car }: { car: MapCar }) {
 
   return (
     <Card accessibilityLabel={`سيارة ${plate}`}>
-      <PlateTag plate={plate} />
-      <View style={{ gap: spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+        <PlateTag plate={plate} tone="danger" size="lg" />
+        <IconButton icon="content-copy" label="نسخ اللوحة" tone="primary" onPress={() => void copy(plate, 'تم نسخ اللوحة.')} />
+      </View>
+      {car.source?.trim() ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            padding: spacing.sm,
+            borderRadius: radius.sm,
+            borderWidth: 1,
+            borderColor: `${colors.warning}55`,
+            backgroundColor: colors.warningSoft,
+          }}
+        >
+          <Icon name="file-outline" color="warning" size={18} />
+          <AppText variant="label" weight="semibold" color="warning">
+            المصدر
+          </AppText>
+          <AppText variant="label" weight="bold" style={{ flex: 1 }}>
+            {car.source}
+          </AppText>
+        </View>
+      ) : null}
+      <DetailsBox>
         {car.extra.map(([label, value]) => (
           <Line key={label} label={label} value={value} />
         ))}
@@ -41,25 +60,20 @@ export function CarDetails({ car }: { car: MapCar }) {
         <Line label="المسجل" value={car.recorderName} />
         <Line label="وقت التسجيل" value={car.recordedAt} />
         <Line label="ملاحظات" value={car.notes} />
-        <Line label="المصدر" value={car.source} />
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="نسخ اللوحة" size="sm" variant="ghost" onPress={() => void copy(plate, 'تم نسخ اللوحة.')} />
-        {onMap(car) ? (
-          <>
-            <Button
-              label="نسخ الإحداثيات"
-              size="sm"
-              variant="ghost"
-              onPress={() => void copy(`${car.latitude}, ${car.longitude}`, 'تم نسخ الإحداثيات.')}
-            />
-            <Button label="فتح في خرائط Google" size="sm" variant="secondary" onPress={() => void Linking.openURL(googleMapsLink(car))} />
-            <Button label="الملاحة" size="sm" onPress={() => void Linking.openURL(navigationLink(car))} />
-          </>
-        ) : car.locationLink ? (
-          <Button label="فتح الموقع" size="sm" variant="secondary" onPress={() => void Linking.openURL(car.locationLink!)} />
-        ) : null}
-      </View>
+      </DetailsBox>
+      {onMap(car) ? (
+        <>
+          <Button label="الملاحة" icon="navigation-variant" onPress={() => void Linking.openURL(navigationLink(car))} fullWidth />
+          <ActionBar
+            actions={[
+              { label: 'خرائط Google', accessibilityLabel: 'فتح في خرائط Google', icon: 'google-maps', tone: 'teal', onPress: () => void Linking.openURL(googleMapsLink(car)) },
+              { label: 'نسخ الإحداثيات', icon: 'map-marker-outline', tone: 'info', onPress: () => void copy(`${car.latitude}, ${car.longitude}`, 'تم نسخ الإحداثيات.') },
+            ]}
+          />
+        </>
+      ) : car.locationLink ? (
+        <Button label="فتح الموقع" icon="map-marker-outline" onPress={() => void Linking.openURL(car.locationLink!)} fullWidth />
+      ) : null}
     </Card>
   );
 }
@@ -69,7 +83,7 @@ export function CarsSheet({ cars, onClose }: { cars: MapCar[] | null; onClose: (
   const { spacing } = useTheme();
   if (!cars?.length) return null;
   return (
-    <Sheet visible title={cars.length > 1 ? `${cars.length} سيارات في هذا الموقع` : formatPlate(cars[0]!.plate)} onClose={onClose}>
+    <Sheet visible title={cars.length > 1 ? `${cars.length} سيارات في هذا الموقع` : formatPlate(cars[0]!.plate)} icon="car-outline" iconTone="danger" onClose={onClose}>
       <View style={{ gap: spacing.sm }}>
         {cars.map((car) => (
           <CarDetails key={car.key} car={car} />

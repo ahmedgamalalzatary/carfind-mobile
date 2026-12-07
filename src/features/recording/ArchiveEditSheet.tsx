@@ -1,16 +1,21 @@
 // Edit one archive row (contract 6): plate, type, notes and recorder for this row; district and street
 // for this row or the whole recording it came from. A changed plate is checked again by the server.
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Sheet, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Choices, Sheet, TextField, useToast } from '@/components/ui';
 import { editRowProblem } from '@/features/checks/rules';
 import { formatPlate, parsePlate, toApiPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
 import { updateArchiveRow, type ArchiveRow } from './archive';
+
+const SCOPES = [
+  ['one', 'هذا الصف فقط'],
+  ['all', 'التسجيل كاملاً'],
+] as const;
 
 export function ArchiveEditSheet({ row, onClose, onSaved }: { row: ArchiveRow | null; onClose: () => void; onSaved: () => void }) {
   if (!row) return null;
@@ -18,7 +23,7 @@ export function ArchiveEditSheet({ row, onClose, onSaved }: { row: ArchiveRow | 
 }
 
 function ArchiveEditForm({ row, onClose, onSaved }: { row: ArchiveRow; onClose: () => void; onSaved: () => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const [plate, setPlate] = useState(formatPlate(row.normalizedPlate));
   const [vehicleType, setVehicleType] = useState(row.vehicleType ?? '');
@@ -55,13 +60,8 @@ function ArchiveEditForm({ row, onClose, onSaved }: { row: ArchiveRow; onClose: 
     }
   };
 
-  const scopes = [
-    [false, 'هذا الصف فقط'],
-    [true, 'التسجيل كاملاً'],
-  ] as const;
-
   return (
-    <Sheet visible title="تعديل الصف" onClose={onClose}>
+    <Sheet visible title="تعديل الصف" icon="pencil-outline" iconTone="warning" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <TextField label="رقم اللوحة" value={plate} onChangeText={setPlate} autoCorrect={false} />
         <TextField label="نوع المركبة" value={vehicleType} onChangeText={setVehicleType} />
@@ -72,38 +72,13 @@ function ArchiveEditForm({ row, onClose, onSaved }: { row: ArchiveRow; onClose: 
             <AppText variant="label" color="textMuted">
               تطبيق الحي والشارع على
             </AppText>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-              {scopes.map(([value, label]) => (
-                <Pressable
-                  key={label}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: wholeSession === value }}
-                  onPress={() => setWholeSession(value)}
-                  style={{
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.xs,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: wholeSession === value ? colors.primary : colors.border,
-                    backgroundColor: wholeSession === value ? colors.primarySoft : colors.surface,
-                  }}
-                >
-                  <AppText variant="label" color={wholeSession === value ? 'primary' : 'textMuted'}>
-                    {label}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
+            <Choices role="radio" options={SCOPES} value={wholeSession ? 'all' : 'one'} onChange={(v) => setWholeSession(v === 'all')} />
           </View>
         ) : null}
         <TextField label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
         <TextField label="اسم المسجل" value={recorderName} onChangeText={setRecorderName} maxLength={200} />
-        {problem ? (
-          <Card tone="danger" accessibilityRole="alert">
-            <AppText>{problem}</AppText>
-          </Card>
-        ) : null}
-        <Button label="حفظ" onPress={() => void save()} loading={busy} fullWidth />
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

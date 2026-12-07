@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, ProgressBar, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, EmptyState, ErrorState, LoadingState, MetricStrip, PaginationBar, ProgressBar, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { hasPermission } from '@/features/account/permissions';
 import { useMyPermissions } from '@/features/auth/queries';
 import { listBatches, sortBatch } from '@/features/sorting/api';
@@ -79,17 +79,25 @@ export function BatchesTab() {
 }
 
 function BatchCard({ batch: b, canSort, onSort }: { batch: CertificateBatch; canSort: boolean; onSort: () => void }) {
-  const { spacing } = useTheme();
   return (
     <Card accessibilityLabel={`الدفعة ${b.batchNo}`}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <AppText weight="bold">{`الدفعة ${b.batchNo}`}</AppText>
-        <Badge text={b.isReady ? 'جاهزة' : 'قيد المعالجة'} tone={b.isReady ? 'success' : 'warning'} />
-      </View>
-      <AppText color="textMuted">{formatDateTime(b.createdAt)}</AppText>
-      <AppText>{`${formatNumber(b.total)} إجمالي • ${formatNumber(b.extracted)} مستخرجة • ${formatNumber(b.needsReview)} مراجعة • ${formatNumber(b.failed)} فشلت`}</AppText>
+      <SectionHeader
+        title={`الدفعة ${b.batchNo}`}
+        subtitle={formatDateTime(b.createdAt)}
+        icon="layers"
+        tone="violet"
+        trailing={<Badge text={b.isReady ? 'جاهزة' : 'قيد المعالجة'} tone={b.isReady ? 'success' : 'warning'} />}
+      />
+      <MetricStrip
+        items={[
+          { label: 'إجمالي', value: b.total },
+          { label: 'مستخرجة', value: b.extracted, tone: 'success' },
+          { label: 'مراجعة', value: b.needsReview, tone: 'warning' },
+          { label: 'فشلت', value: b.failed, tone: b.failed ? 'danger' : 'neutral' },
+        ]}
+      />
       {!b.isReady ? <ProgressBar label={`${formatNumber(b.pending)} متبقية`} fraction={batchProgress(b)} /> : null}
-      {canSort ? <Button label={`فرز الدفعة ${b.batchNo}`} size="sm" variant="secondary" onPress={onSort} disabled={!b.isReady} /> : null}
+      {canSort ? <Button label={`فرز الدفعة ${b.batchNo}`} icon="lightning-bolt" fullWidth onPress={onSort} disabled={!b.isReady} /> : null}
     </Card>
   );
 }
@@ -119,7 +127,7 @@ function SortSheet({ batch, onClose }: { batch: CertificateBatch; onClose: () =>
   };
 
   return (
-    <Sheet visible title={`فرز الدفعة ${batch.batchNo}`} onClose={onClose}>
+    <Sheet visible title={`فرز الدفعة ${batch.batchNo}`} icon="lightning-bolt" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <Banner tone="warning" message={BATCH_WARNING} />
         <Choices role="radio" options={FILTER_TYPES.map((f) => [f.value, f.label] as const)} value={filterType} onChange={setFilterType} />
@@ -128,7 +136,7 @@ function SortSheet({ batch, onClose }: { batch: CertificateBatch; onClose: () =>
         </AppText>
         <AppText color="textMuted">تتابع النتيجة في «الفرز» ← «آخر عملية فرز».</AppText>
         {problem ? <Banner tone="danger" message={problem} /> : null}
-        <Button label="بدء الفرز" onPress={() => void start()} loading={busy} fullWidth />
+        <Button label="بدء الفرز" icon="filter-check-outline" onPress={() => void start()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

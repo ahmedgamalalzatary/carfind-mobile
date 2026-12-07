@@ -3,9 +3,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Linking, Pressable, View } from 'react-native';
+import { FlatList, Linking, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, PlateTag, SearchBox, ThemedRefreshControl, useToast } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, Choices, DetailsBox, EmptyState, ErrorState, Field, InfoChips, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, ThemedRefreshControl, useToast } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
@@ -36,75 +36,58 @@ function PlateCard({ row }: { row: RecordedPlate }) {
           icon={row.isMatched ? 'alert-octagon' : 'shield-check'}
         />
       </View>
-      {row.bankName ? <AppText>{`البنك: ${row.bankName}`}</AppText> : null}
-      {row.vehicleTypeInCheckFile ? <AppText>{`النوع في ملف التشييك: ${row.vehicleTypeInCheckFile}`}</AppText> : null}
-      {row.vehicleType ? <AppText color="textMuted">{`النوع: ${row.vehicleType}`}</AppText> : null}
-      {place ? <AppText color="textMuted">{place}</AppText> : null}
-      {row.recorderName ? <AppText color="textMuted">{`المسجل: ${row.recorderName}`}</AppText> : null}
-      {row.notes ? <AppText color="textMuted">{row.notes}</AppText> : null}
-      <AppText variant="caption" color="textMuted">
-        {formatDateTime(row.recordedAt)}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="نسخ اللوحة" size="sm" variant="ghost" onPress={() => void copy(plate, 'تم نسخ اللوحة.')} />
-        {row.locationLink ? (
-          <>
-            <Button label="الموقع" size="sm" variant="ghost" onPress={() => void Linking.openURL(row.locationLink!)} />
-            <Button label="نسخ الموقع" size="sm" variant="ghost" onPress={() => void copy(row.locationLink!, 'تم نسخ رابط الموقع.')} />
-          </>
-        ) : null}
-      </View>
+      {row.bankName || row.vehicleTypeInCheckFile ? (
+        <DetailsBox>
+          <Field label="البنك" value={row.bankName} />
+          <Field label="النوع في ملف التشييك" value={row.vehicleTypeInCheckFile} />
+        </DetailsBox>
+      ) : null}
+      <InfoChips
+        items={[
+          { icon: 'car-outline', text: row.vehicleType, tone: 'info' },
+          { icon: 'map-marker-outline', text: place, tone: 'teal' },
+          { icon: 'account-outline', text: row.recorderName },
+          { icon: 'note-text-outline', text: row.notes, tone: 'warning' },
+          { icon: 'clock-outline', text: formatDateTime(row.recordedAt), tone: 'neutral' },
+        ]}
+      />
+      <ActionBar
+        actions={[
+          { label: 'نسخ اللوحة', icon: 'content-copy', onPress: () => void copy(plate, 'تم نسخ اللوحة.') },
+          row.locationLink ? { label: 'الموقع', icon: 'map-marker-outline', tone: 'teal', onPress: () => void Linking.openURL(row.locationLink!) } : null,
+          row.locationLink ? { label: 'نسخ الموقع', icon: 'link-variant', tone: 'info', onPress: () => void copy(row.locationLink!, 'تم نسخ رابط الموقع.') } : null,
+        ]}
+      />
     </Card>
   );
 }
 
 export function RecordingPlatesScreen() {
   const { id = '', name = '' } = useLocalSearchParams<{ id: string; name: string }>();
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const copy = useCopy();
   const [matchedOnly, setMatchedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const plates = useRecordingPlates(id, matchedOnly, page);
 
-  const tabs = [
-    [false, 'كل اللوحات'],
-    [true, 'المطلوبة'],
-  ] as const;
-
   const header = (
     <View style={{ gap: spacing.sm }}>
       {name ? (
-        <AppText variant="title" weight="bold">
-          {name}
-        </AppText>
+        <SectionHeader title={name} subtitle="لوحات التسجيل" icon="road-variant" />
       ) : null}
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {tabs.map(([value, label]) => (
-          <Pressable
-            key={label}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: matchedOnly === value }}
-            onPress={() => {
-              setMatchedOnly(value);
-              setPage(1);
-            }}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: matchedOnly === value ? colors.primary : colors.border,
-              backgroundColor: matchedOnly === value ? colors.primarySoft : colors.surface,
-            }}
-          >
-            <AppText weight="bold" color={matchedOnly === value ? 'primary' : 'textMuted'}>
-              {label}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+      <Choices
+        role="tab"
+        options={[
+          ['all', 'كل اللوحات', 'format-list-bulleted'],
+          ['matched', 'المطلوبة', 'alert-octagon-outline'],
+        ]}
+        value={matchedOnly ? 'matched' : 'all'}
+        onChange={(v) => {
+          setMatchedOnly(v === 'matched');
+          setPage(1);
+        }}
+      />
       <SearchBox onSearch={setSearch} placeholder="بحث باللوحة أو الحي أو الشارع" />
     </View>
   );
@@ -125,6 +108,7 @@ export function RecordingPlatesScreen() {
           {header}
           <Button
             label="نسخ كل اللوحات"
+            icon="content-copy"
             size="sm"
             variant="secondary"
             disabled={!rows.length}

@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, LoadingState, SectionHeader, TextField, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, CheckMark, Chip, Divider, Icon, LoadingState, MetricStrip, SectionHeader, TextField, type IconName, useToast } from '@/components/ui';
 import { hasPermission, PERMISSION_INFO } from '@/features/account/permissions';
 import { useMyPermissions } from '@/features/auth/queries';
 import { useCheckFiles, useDataFiles } from '@/features/files/queries';
@@ -22,37 +22,46 @@ import { useIncomingFile, useSortingStore } from './store';
 
 type Source = 'file' | 'paste' | 'checkFile' | 'batch';
 
-const SOURCES: { value: Source; label: string }[] = [
-  { value: 'file', label: 'ملف إحالة' },
-  { value: 'paste', label: 'لصق لوحات' },
-  { value: 'checkFile', label: 'ملف التشييك' },
-  { value: 'batch', label: 'دفعة شهادات' },
+const SOURCES: { value: Source; label: string; icon: IconName }[] = [
+  { value: 'file', label: 'ملف إحالة', icon: 'file-excel-outline' },
+  { value: 'paste', label: 'لصق لوحات', icon: 'content-paste' },
+  { value: 'checkFile', label: 'ملف التشييك', icon: 'file-check-outline' },
+  { value: 'batch', label: 'دفعة شهادات', icon: 'certificate-outline' },
 ];
 
 export const BATCH_WARNING = 'تحذير !! يرجى التأكد من الشهادة قبل السحب';
 export const NO_DATA_FILES = 'لا توجد ملفات بيانات للفرز عليها. ارفع ملف بيانات من «ملفات البيانات» أولاً.';
 
-function Option({ label, selected, onPress, role = 'radio' }: { label: string; selected: boolean; onPress: () => void; role?: 'radio' | 'tab' }) {
+/** One of the two ways to sort, as a big card: its icon, name and what it does. */
+function FilterCard({ value, label, about, selected, onPress }: { value: FilterType; label: string; about: string; selected: boolean; onPress: () => void }) {
   const { colors, radius, spacing } = useTheme();
   return (
     <Pressable
-      accessibilityRole={role}
-      accessibilityState={role === 'tab' ? { selected } : { checked: selected }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
+      accessibilityHint={about}
       onPress={onPress}
-      style={{
-        flexGrow: 1,
-        alignItems: 'center',
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.sm,
+      style={({ pressed }) => ({
+        flex: 1,
+        gap: spacing.sm,
+        padding: spacing.md,
         borderRadius: radius.md,
-        borderWidth: 1,
+        borderWidth: 2,
         borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-      }}
+        backgroundColor: selected ? colors.primarySoft : colors.inset,
+        opacity: pressed ? 0.8 : 1,
+      })}
     >
-      <AppText variant="label" weight="bold" color={selected ? 'primary' : 'textMuted'}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Icon name={value === 'New' ? 'lightning-bolt' : 'layers'} size={26} color={selected ? 'primary' : 'textMuted'} />
+        <CheckMark checked={selected} round />
+      </View>
+      <AppText weight="bold" color={selected ? 'primary' : 'text'}>
         {label}
+      </AppText>
+      <AppText variant="caption" color="textMuted">
+        {about}
       </AppText>
     </Pressable>
   );
@@ -81,33 +90,38 @@ export function StartSortPanel() {
   const noDataFiles = dataFiles.isSuccess && dataFiles.data.items.length === 0;
 
   return (
-    <Card>
-      <SectionHeader title="بدء فرز جديد" icon="filter-plus-outline" tone="primary" />
+    <View style={{ gap: spacing.md }}>
       {!canSort ? (
         <Banner tone="warning" message={PERMISSION_INFO.canSort.denied} />
       ) : (
         <>
           {noDataFiles ? <Banner tone="warning" message={NO_DATA_FILES} /> : null}
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {FILTER_TYPES.map((f) => (
-              <Option key={f.value} label={f.label} selected={filterType === f.value} onPress={() => setFilterType(f.value)} />
-            ))}
-          </View>
-          <AppText variant="caption" color="textMuted">
-            {FILTER_TYPES.find((f) => f.value === filterType)!.about}
-          </AppText>
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {SOURCES.map((s) => (
-              <Option key={s.value} role="tab" label={s.label} selected={source === s.value} onPress={() => setSource(s.value)} />
-            ))}
-          </View>
-          {source === 'file' ? <ReferralFileSection filterType={filterType} onStarted={started} onTakeIncoming={() => setSource('file')} /> : null}
-          {source === 'paste' ? <PasteSection filterType={filterType} onStarted={started} /> : null}
-          {source === 'checkFile' ? <CheckFileSection onStarted={started} /> : null}
-          {source === 'batch' ? <BatchSection filterType={filterType} onStarted={started} /> : null}
+          <Card>
+            <SectionHeader title="نوع الفرز والمطابقة" icon="tune-variant" tone="info" />
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
+              {FILTER_TYPES.map((f) => (
+                <FilterCard key={f.value} value={f.value} label={f.label} about={f.about} selected={filterType === f.value} onPress={() => setFilterType(f.value)} />
+              ))}
+            </View>
+          </Card>
+          <Card>
+            <SectionHeader title="بدء فرز جديد" subtitle="اختر مصدر اللوحات" icon="filter-plus-outline" />
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {SOURCES.map((s) => (
+                <View key={s.value} style={{ flexGrow: 1, flexBasis: '45%' }}>
+                  <Chip role="tab" label={s.label} icon={s.icon} selected={source === s.value} onPress={() => setSource(s.value)} />
+                </View>
+              ))}
+            </View>
+            <Divider />
+            {source === 'file' ? <ReferralFileSection filterType={filterType} onStarted={started} onTakeIncoming={() => setSource('file')} /> : null}
+            {source === 'paste' ? <PasteSection filterType={filterType} onStarted={started} /> : null}
+            {source === 'checkFile' ? <CheckFileSection onStarted={started} /> : null}
+            {source === 'batch' ? <BatchSection filterType={filterType} onStarted={started} /> : null}
+          </Card>
         </>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -135,7 +149,7 @@ function useStart(onStarted: Started) {
 }
 
 function PasteSection({ filterType, onStarted }: { filterType: FilterType; onStarted: Started }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [text, setText] = useState('');
   const { busy, problem, run } = useStart(onStarted);
   const parsed = parsePastedPlates(text);
@@ -150,16 +164,11 @@ function PasteSection({ filterType, onStarted }: { filterType: FilterType; onSta
         hint="لوحة في كل سطر، أو افصل بينها بفواصل."
         numberOfLines={5}
       />
-      <AppText weight="bold">{`تم التعرف على ${formatNumber(parsed.plates.length)} لوحة`}</AppText>
+      <Badge text={`تم التعرف على ${formatNumber(parsed.plates.length)} لوحة`} tone={parsed.plates.length ? 'success' : 'default'} icon="card-text-outline" />
       {parsed.plates.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {parsed.plates.slice(0, 20).map((p) => (
-            <View
-              key={p}
-              style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border }}
-            >
-              <AppText variant="caption">{p}</AppText>
-            </View>
+            <Badge key={p} text={p} />
           ))}
           {parsed.plates.length > 20 ? <AppText variant="caption" color="textMuted">{`و${formatNumber(parsed.plates.length - 20)} غيرها`}</AppText> : null}
         </View>
@@ -167,6 +176,7 @@ function PasteSection({ filterType, onStarted }: { filterType: FilterType; onSta
       {problem ? <Banner tone="danger" message={problem} /> : null}
       <Button
         label="بدء الفرز"
+        icon="filter-check-outline"
         onPress={() =>
           void run(() => pasteReferralJob(api(), parsed.text, filterType)).then((ok) => {
             if (ok) setText('');
@@ -190,7 +200,7 @@ function CheckFileSection({ onStarted }: { onStarted: Started }) {
     <View style={{ gap: spacing.sm }}>
       {checkFiles.isPending ? <LoadingState /> : null}
       {active ? (
-        <AppText>{`ملف التشييك النشط: ${active.fileName}`}</AppText>
+        <SectionHeader title={active.fileName} subtitle="ملف التشييك النشط" icon="file-check-outline" tone="success" />
       ) : checkFiles.isSuccess ? (
         <Banner tone="warning" message="لا يوجد ملف تشييك نشط. فعّل ملفاً من «ملفات التشييك» أولاً." />
       ) : null}
@@ -198,7 +208,7 @@ function CheckFileSection({ onStarted }: { onStarted: Started }) {
         تُفرز كل لوحات ملف التشييك النشط على ملفات البيانات.
       </AppText>
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label="فرز ملف التشييك النشط" onPress={() => void run(() => sortActiveCheckFile(api()))} loading={busy} disabled={!active} fullWidth />
+      <Button label="فرز ملف التشييك النشط" icon="filter-check-outline" onPress={() => void run(() => sortActiveCheckFile(api()))} loading={busy} disabled={!active} fullWidth />
     </View>
   );
 }
@@ -232,8 +242,8 @@ function BatchSection({ filterType, onStarted }: { filterType: FilterType; onSta
       ) : (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-            <Option label={`أحدث دفعة (${latest.data.batchNo})`} selected={batchNo === null} onPress={() => setBatchNo(null)} />
-            <Option label="اختيار دفعة" selected={picking && batchNo !== null} onPress={() => setPicking(true)} />
+            <Chip role="radio" label={`أحدث دفعة (${latest.data.batchNo})`} selected={batchNo === null} onPress={() => setBatchNo(null)} />
+            <Chip role="radio" label="اختيار دفعة" selected={picking && batchNo !== null} onPress={() => setPicking(true)} />
           </View>
           {picking ? (
             batches.isPending ? (
@@ -241,24 +251,32 @@ function BatchSection({ filterType, onStarted }: { filterType: FilterType; onSta
             ) : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                 {(batches.data ?? []).map((b) => (
-                  <Option key={b.batchNo} label={`دفعة ${b.batchNo}`} selected={batchNo === b.batchNo} onPress={() => setBatchNo(b.batchNo)} />
+                  <Chip key={b.batchNo} role="radio" label={`دفعة ${b.batchNo}`} selected={batchNo === b.batchNo} onPress={() => setBatchNo(b.batchNo)} />
                 ))}
               </View>
             )
           ) : null}
           {shown ? (
             <Card accessibilityLabel={`الدفعة ${shown.batchNo}`}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <AppText weight="bold">{`الدفعة ${shown.batchNo}`}</AppText>
-                <Badge text={shown.isReady ? 'جاهزة' : 'قيد المعالجة'} tone={shown.isReady ? 'success' : 'warning'} />
-              </View>
-              <AppText color="textMuted">{formatDateTime(shown.createdAt)}</AppText>
-              <AppText>{`${formatNumber(shown.total)} شهادة • ${formatNumber(shown.extracted)} مستخرجة • ${formatNumber(shown.pending)} متبقية`}</AppText>
+              <SectionHeader
+                title={`الدفعة ${shown.batchNo}`}
+                subtitle={formatDateTime(shown.createdAt)}
+                icon="certificate-outline"
+                tone="violet"
+                trailing={<Badge text={shown.isReady ? 'جاهزة' : 'قيد المعالجة'} tone={shown.isReady ? 'success' : 'warning'} />}
+              />
+              <MetricStrip
+                items={[
+                  { label: 'شهادة', value: shown.total },
+                  { label: 'مستخرجة', value: shown.extracted, tone: 'success' },
+                  { label: 'متبقية', value: shown.pending, tone: 'warning' },
+                ]}
+              />
               {!shown.isReady ? <AppText color="warning">الدفعة ما زالت قيد المعالجة؛ انتظر حتى تكتمل.</AppText> : null}
             </Card>
           ) : null}
           {problem ? <Banner tone="danger" message={problem} /> : null}
-          <Button label="فرز الدفعة" onPress={() => void submit()} loading={busy} disabled={!shown || !shown.isReady} fullWidth />
+          <Button label="فرز الدفعة" icon="lightning-bolt" onPress={() => void submit()} loading={busy} disabled={!shown || !shown.isReady} fullWidth />
         </>
       )}
     </View>

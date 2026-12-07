@@ -55,19 +55,22 @@ export function SectionHeader({
   icon,
   tone = 'primary',
   trailing,
+  plain = false,
 }: {
   title: string;
   subtitle?: string;
   icon?: IconName;
   tone?: Tone;
   trailing?: ReactNode;
+  /** Not a heading: a row's own name. */
+  plain?: boolean;
 }) {
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
       {icon ? <IconTile name={icon} tone={tone} /> : null}
       <View style={{ flex: 1, gap: spacing.xxs }}>
-        <AppText weight="bold" accessibilityRole="header">
+        <AppText weight="bold" accessibilityRole={plain ? undefined : 'header'}>
           {title}
         </AppText>
         {subtitle ? (

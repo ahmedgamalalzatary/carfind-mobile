@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Screen, TextField, useToast } from '@/components/ui';
+import { Banner, Button, Card, Divider, Screen, SectionHeader, TextField, useToast } from '@/components/ui';
 
 import { changePassword } from './api';
 
@@ -60,49 +60,49 @@ export function ChangePasswordScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
-      <AppText color="textMuted">{`كلمة المرور الجديدة ${MIN_PASSWORD} أحرف على الأقل.`}</AppText>
+      <Card>
+        <SectionHeader title="تغيير كلمة المرور" subtitle={`كلمة المرور الجديدة ${MIN_PASSWORD} أحرف على الأقل.`} icon="lock-reset" />
+        <Divider />
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        <TextField
+          label="كلمة المرور الحالية"
+          icon="lock-outline"
+          value={current}
+          onChangeText={setCurrent}
+          error={errors.current}
+          secure
+          ltr
+          autoCapitalize="none"
+          autoComplete="current-password"
+          editable={!busy}
+        />
+        <TextField
+          label="كلمة المرور الجديدة"
+          icon="lock-plus-outline"
+          value={next}
+          onChangeText={setNext}
+          error={errors.next}
+          secure
+          ltr
+          autoCapitalize="none"
+          autoComplete="new-password"
+          editable={!busy}
+        />
+        <TextField
+          label="تأكيد كلمة المرور الجديدة"
+          icon="lock-check-outline"
+          value={confirm}
+          onChangeText={setConfirm}
+          error={errors.confirm}
+          secure
+          ltr
+          autoCapitalize="none"
+          autoComplete="new-password"
+          editable={!busy}
+        />
 
-      {problem ? (
-        <Card tone="danger" accessibilityRole="alert">
-          <AppText>{problem}</AppText>
-        </Card>
-      ) : null}
-
-      <TextField
-        label="كلمة المرور الحالية"
-        value={current}
-        onChangeText={setCurrent}
-        error={errors.current}
-        secure
-        ltr
-        autoCapitalize="none"
-        autoComplete="current-password"
-        editable={!busy}
-      />
-      <TextField
-        label="كلمة المرور الجديدة"
-        value={next}
-        onChangeText={setNext}
-        error={errors.next}
-        secure
-        ltr
-        autoCapitalize="none"
-        autoComplete="new-password"
-        editable={!busy}
-      />
-      <TextField
-        label="تأكيد كلمة المرور الجديدة"
-        value={confirm}
-        onChangeText={setConfirm}
-        error={errors.confirm}
-        secure
-        ltr
-        autoCapitalize="none"
-        autoComplete="new-password"
-        editable={!busy}
-      />
-
-      <Button label="حفظ كلمة المرور" onPress={() => void submit()} loading={busy} fullWidth />
+        <Button label="حفظ كلمة المرور" icon="content-save-outline" onPress={() => void submit()} loading={busy} fullWidth />
+      </Card>
     </Screen>
   );
 }

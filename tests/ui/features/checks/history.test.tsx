@@ -63,7 +63,7 @@ describe('CheckHistoryScreen: sessions', () => {
     await renderSignedIn(<CheckHistoryScreen />);
     expect(await screen.findByText('شارع التحلية')).toBeOnTheScreen();
     expect(screen.getByText('مكتملة')).toBeOnTheScreen();
-    expect(screen.getByText('2 لوحة • 1 مطلوبة • 1 سليمة')).toBeOnTheScreen();
+    expect(screen.getByLabelText('مطلوبة: 1')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'عرض لوحات شارع التحلية' }));
     expect(await screen.findByText('ا ب ج 1234')).toBeOnTheScreen();
@@ -189,7 +189,7 @@ describe('CheckHistoryScreen: convert to data file', () => {
     await renderSignedIn(<CheckHistoryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'تحويل إلى ملف بيانات' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'إضافة إلى ملف موجود' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'حي الملز.xlsx (1,200)' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'حي الملز.xlsx (1,200)' }));
     await fireEvent.press(screen.getByRole('button', { name: 'تحويل' }));
     expect(await screen.findByText('لا توجد لوحات جديدة لم تُحوَّل من قبل.')).toBeOnTheScreen();
     expect(requestOf(fetchMock, called(fetchMock, 'POST', '/convert-to-data-file')).body).toEqual({ existingDataFileId: 'f1' });

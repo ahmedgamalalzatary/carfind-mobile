@@ -10,6 +10,7 @@ import { AppText, Avatar, Badge, IconTile, useConfirm } from '@/components/ui';
 import { Logo } from '@/features/auth/Brand';
 import { logout } from '@/features/auth/logout';
 import { ROLE_LABELS } from '@/features/auth/types';
+import { ThemePill } from '@/features/settings/ThemePill';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -32,6 +33,11 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
   const close = useCallback(() => setVisible(false), []);
   const api = useMemo<DrawerApi>(() => ({ open: () => setVisible(true), close }), [close]);
+
+  // Rows of one section together, in the order the sections first appear.
+  const items = user ? drawerItemsFor(user.role).filter((item) => item.action !== 'logout') : [];
+  const sections = [...new Set(items.map((item) => item.section))];
+  const rows = sections.flatMap((section) => items.filter((item) => item.section === section));
 
   const choose = (item: DrawerItem) => {
     close();
@@ -109,12 +115,14 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
               ) : null}
 
               <View style={{ gap: spacing.xxs }}>
-                {user
-                  ? drawerItemsFor(user.role)
-                      .filter((item) => item.action !== 'logout')
-                      .map((item) => (
+                {rows.map((item, i) => (
+                      <View key={item.key}>
+                        {item.section && item.section !== rows[i - 1]?.section ? (
+                          <AppText variant="caption" weight="bold" color="textSubtle" accessibilityRole="header" style={{ paddingTop: i ? spacing.md : 0, paddingBottom: spacing.xs }}>
+                            {item.section}
+                          </AppText>
+                        ) : null}
                         <Pressable
-                          key={item.key}
                           accessibilityRole="button"
                           accessibilityLabel={item.label}
                           onPress={() => choose(item)}
@@ -122,20 +130,25 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                             flexDirection: 'row',
                             alignItems: 'center',
                             gap: spacing.md,
-                            minHeight: touchTarget + 4,
+                            minHeight: touchTarget + 8,
                             paddingHorizontal: spacing.sm,
                             borderRadius: radius.md,
                             backgroundColor: pressed ? colors.primarySoft : 'transparent',
                           })}
                         >
                           <IconTile name={item.icon} tone="neutral" size={38} />
-                          <AppText weight="semibold" style={{ flex: 1 }}>
-                            {item.label}
-                          </AppText>
+                          <View style={{ flex: 1 }}>
+                            <AppText weight="semibold">{item.label}</AppText>
+                            {item.about ? (
+                              <AppText variant="caption" color="textMuted" numberOfLines={1}>
+                                {item.about}
+                              </AppText>
+                            ) : null}
+                          </View>
                           <MaterialCommunityIcons name="chevron-left" size={20} color={colors.textSubtle} />
                         </Pressable>
-                      ))
-                  : null}
+                      </View>
+                ))}
               </View>
             </ScrollView>
 
@@ -143,12 +156,14 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
               ? drawerItemsFor(user.role)
                   .filter((item) => item.action === 'logout')
                   .map((item) => (
-                    <View key={item.key} style={{ padding: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+                    <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+                      <ThemePill />
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={item.label}
                         onPress={() => choose(item)}
                         style={({ pressed }) => ({
+                          flex: 1,
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'center',

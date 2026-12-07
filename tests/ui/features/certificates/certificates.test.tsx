@@ -111,7 +111,7 @@ describe('CertificatesScreen', () => {
     expect(screen.getByText('بدون لوحة مستخرجة')).toBeOnTheScreen();
     expect(screen.getByText('مستخرجة')).toBeOnTheScreen();
     expect(screen.getByText('فشلت')).toBeOnTheScreen();
-    expect(screen.getByText('تويوتا • كامري • أبيض • شركة الإيجار')).toBeOnTheScreen();
+    expect(screen.getByText('تويوتا كامري')).toBeOnTheScreen();
     expect(screen.getAllByText(/دفعة 7/).length).toBeGreaterThan(0);
     expect(requestOf(fetchMock).query.get('scope')).toBe('all');
 
@@ -166,7 +166,7 @@ describe('CertificatesScreen', () => {
     await fireEvent.press(await screen.findByRole('tab', { name: 'الدفعات' }));
     expect(await screen.findByText(/أحدث دفعة: 7/)).toBeOnTheScreen();
     const card = screen.getByLabelText('الدفعة 6');
-    expect(within(card).getByText('10 إجمالي • 6 مستخرجة • 1 مراجعة • 1 فشلت')).toBeOnTheScreen();
+    expect(within(card).getByLabelText('مستخرجة: 6')).toBeOnTheScreen();
     expect(within(screen.getByLabelText('الدفعة 7')).getByRole('button', { name: 'فرز الدفعة 7' })).toBeDisabled();
 
     await fireEvent.press(within(card).getByRole('button', { name: 'فرز الدفعة 6' }));
@@ -220,8 +220,8 @@ describe('Drive tab (super admin)', () => {
     await fireEvent.press(await screen.findByRole('tab', { name: 'مزامنة Drive' }));
     expect(await screen.findByText('متصل')).toBeOnTheScreen();
     expect(screen.getByText('drive@example.com')).toBeOnTheScreen();
-    expect(screen.getByText('مستخرجة: 40')).toBeOnTheScreen();
-    expect(screen.getByText('فشلت: 5')).toBeOnTheScreen();
+    expect(screen.getByLabelText('مستخرجة: 40')).toBeOnTheScreen();
+    expect(screen.getByLabelText('فشلت: 5')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'مزامنة الآن' }));
     expect(await screen.findByText('بدأت المزامنة في الخلفية.')).toBeOnTheScreen();

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Button, Card, Choices, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, Sheet, StatGrid, StatTile, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, FilterChips, InfoChips, LoadingState, PaginationBar, SearchBox, Sheet, StatGrid, StatTile, ThemedRefreshControl } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
 import { useTheme } from '@/theme';
 
@@ -42,9 +42,8 @@ export function UsersScreen() {
           <StatTile label="بدون مجموعة" value={k.noGroup} icon="account-question-outline" tone="warning" />
           <StatTile label="اشتراك منتهٍ" value={k.expired} icon="calendar-alert" tone="violet" />
         </StatGrid>
-        <Choices
-          role="tab"
-          options={USER_FILTERS}
+        <FilterChips
+          options={USER_FILTERS.map(([value, label]) => ({ value, label }))}
           value={filter}
           onChange={(v) => {
             setFilter(v);
@@ -52,7 +51,7 @@ export function UsersScreen() {
           }}
         />
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-          <Button label={group ? `المجموعة: ${group.name}` : 'كل المجموعات'} size="sm" variant="secondary" onPress={() => setSheet('group')} />
+          <Button label={group ? `المجموعة: ${group.name}` : 'كل المجموعات'} icon="account-group-outline" size="sm" variant="secondary" onPress={() => setSheet('group')} />
           {group ? <Button label="كل المجموعات" size="sm" variant="ghost" onPress={() => setGroup(null)} /> : null}
         </View>
         {shown.length ? (
@@ -71,7 +70,7 @@ export function UsersScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<ThemedRefreshControl refreshing={users.isRefetching} onRefresh={() => void users.refetch()} />}
     >
-      <Button label="مستخدم جديد" onPress={() => setSheet('create')} fullWidth />
+      <Button label="مستخدم جديد" icon="account-plus-outline" onPress={() => setSheet('create')} fullWidth />
       <SearchBox
         placeholder="بحث بالاسم أو البريد أو المجموعة"
         onSearch={(v) => {
@@ -81,7 +80,7 @@ export function UsersScreen() {
       />
       {body}
       {opened ? <AccountSheet key={opened.id} kind="users" account={opened} onClose={() => setOpened(null)} /> : null}
-      <Sheet visible={sheet !== null} title={sheet === 'create' ? 'مستخدم جديد' : 'اختيار مجموعة'} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet !== null} title={sheet === 'create' ? 'مستخدم جديد' : 'اختيار مجموعة'} icon={sheet === 'create' ? 'account-plus-outline' : 'account-group-outline'} onClose={() => setSheet(null)}>
         {sheet === 'create' ? (
           <AccountForm kind="users" onDone={() => setSheet(null)} />
         ) : (
@@ -118,6 +117,7 @@ function UserCard({ user: u, now, onPress }: { user: UserRow; now: Date; onPress
           </View>
           <Badge text={u.isActive ? 'نشط' : 'موقوف'} tone={u.isActive ? 'success' : 'danger'} />
         </View>
+        <Divider />
         <Badge text={u.groupName ?? 'بدون مجموعة'} tone={u.groupName ? 'teal' : 'warning'} icon="account-group-outline" />
         {granted.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -126,9 +126,7 @@ function UserCard({ user: u, now, onPress }: { user: UserRow; now: Date; onPress
             ))}
           </View>
         ) : null}
-        <AppText variant="caption" color="textMuted">
-          {subscriptionText(u.subscriptionExpiresAt, now)}
-        </AppText>
+        <InfoChips items={[{ icon: 'calendar-clock', text: subscriptionText(u.subscriptionExpiresAt, now), tone: isExpired(u.subscriptionExpiresAt, now) ? 'danger' : 'warning' }]} />
       </Card>
     </Pressable>
   );

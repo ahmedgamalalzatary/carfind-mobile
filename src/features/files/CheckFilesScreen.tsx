@@ -2,25 +2,11 @@
 // checks and check-file sorting compare against.
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Badge,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  SearchBox,
-  TextField,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Button, Card, Chip, DropZone, EmptyState, ErrorState, FilterChips, InfoChips, LoadingState, SearchBox, SectionHeader, TextField, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -40,7 +26,7 @@ const FILTERS: { value: CheckFileFilter; label: string }[] = [
 ];
 
 export function CheckFilesScreen() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -134,40 +120,13 @@ export function CheckFilesScreen() {
               />
             )}
             {canManage ? (
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <Button label="رفع ملف تشييك" onPress={() => setUploadOpen(true)} style={{ flex: 1 }} />
-                <Button
-                  label="استبدال لوحات بنك"
-                  variant="secondary"
-                  onPress={() => setReplaceOpen(true)}
-                  disabled={!active}
-                  style={{ flex: 1 }}
-                />
+              <View style={{ gap: spacing.sm }}>
+                <DropZone label="رفع ملف تشييك" hint="ملف البنوك، Excel أو CSV. يصبح المرجع النشط" onPress={() => setUploadOpen(true)} />
+                <Button label="استبدال لوحات بنك" icon="bank-transfer" variant="secondary" onPress={() => setReplaceOpen(true)} disabled={!active} fullWidth />
               </View>
             ) : null}
             <SearchBox onSearch={setSearch} placeholder="بحث باسم الملف أو من رفعه" />
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-              {FILTERS.map((f) => (
-                <Pressable
-                  key={f.value}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: filter === f.value }}
-                  onPress={() => setFilter(f.value)}
-                  style={{
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.xs,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: filter === f.value ? colors.primary : colors.border,
-                    backgroundColor: filter === f.value ? colors.primarySoft : colors.surface,
-                  }}
-                >
-                  <AppText variant="label" color={filter === f.value ? 'primary' : 'textMuted'}>
-                    {f.label}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
+            <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
           </View>
         }
         ListEmptyComponent={
@@ -182,41 +141,44 @@ export function CheckFilesScreen() {
         }
         renderItem={({ item }) => (
           <Card tone={item.isActive ? 'success' : 'default'} accessibilityLabel={`ملف تشييك ${item.fileName}`}>
-            <AppText weight="bold">{item.fileName}</AppText>
-            {item.isActive ? <Badge text="المرجع النشط" tone="success" /> : <Badge text="متوقف" />}
-            <AppText>{`${formatNumber(item.totalPlates)} لوحة`}</AppText>
-            <AppText color="textMuted">{`رفعه ${item.uploaderName}`}</AppText>
-            <AppText variant="caption" color="textMuted">
-              {formatDateTime(item.createdAt)}
-            </AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Button
-                label={item.isActive ? 'إيقاف' : 'تعيين كمرجع نشط'}
-                size="sm"
-                variant={item.isActive ? 'secondary' : 'primary'}
-                disabled={busyId === item.id}
-                onPress={() => toggle(item)}
-              />
-              {canManage ? (
-                <>
-                  <Button
-                    label="تنزيل"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busyId === item.id}
-                    onPress={() =>
-                      startExport(
-                        `تنزيل «${item.fileName}»`,
-                        exportFileName(baseName(item.fileName), 'xlsx'),
-                        (target, signal) => exportCheckFile(api(), item.id, target, signal),
-                        MIME.xlsx,
-                      )
-                    }
-                  />
-                  <Button label="حذف" size="sm" variant="danger" disabled={busyId === item.id} onPress={() => remove(item)} />
-                </>
-              ) : null}
-            </View>
+            <SectionHeader
+              title={item.fileName}
+              subtitle={`${formatNumber(item.totalPlates)} لوحة`}
+              icon="file-check-outline"
+              tone={item.isActive ? 'success' : 'neutral'}
+              trailing={item.isActive ? <Badge text="المرجع النشط" tone="success" icon="check-circle" /> : <Badge text="متوقف" />}
+            />
+            <InfoChips
+              items={[
+                { icon: 'account-outline', text: `رفعه ${item.uploaderName}` },
+                { icon: 'clock-outline', text: formatDateTime(item.createdAt), tone: 'neutral' },
+              ]}
+            />
+            <ActionBar
+              actions={[
+                {
+                  label: item.isActive ? 'إيقاف' : 'تعيين كمرجع نشط',
+                  icon: item.isActive ? 'pause-circle-outline' : 'check-circle-outline',
+                  tone: item.isActive ? 'warning' : 'primary',
+                  disabled: busyId === item.id,
+                  onPress: () => toggle(item),
+                },
+                canManage && {
+                  label: 'تنزيل',
+                  icon: 'download-outline',
+                  tone: 'info',
+                  disabled: busyId === item.id,
+                  onPress: () =>
+                    startExport(
+                      `تنزيل «${item.fileName}»`,
+                      exportFileName(baseName(item.fileName), 'xlsx'),
+                      (target, signal) => exportCheckFile(api(), item.id, target, signal),
+                      MIME.xlsx,
+                    ),
+                },
+                canManage && { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: busyId === item.id, onPress: () => remove(item) },
+              ]}
+            />
           </Card>
         )}
       />
@@ -246,14 +208,15 @@ export function CheckFilesScreen() {
         }}
         extra={
           <View style={{ gap: spacing.sm }}>
-            <TextField label="اسم البنك" value={bankName} onChangeText={setBankName} hint="اختر من القائمة أو اكتب الاسم." />
+            <TextField label="اسم البنك" icon="bank-outline" value={bankName} onChangeText={setBankName} hint="اختر من القائمة أو اكتب الاسم." />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
               {banks.data?.map((bank) => (
-                <Button
+                <Chip
                   key={bank.name}
+                  role="button"
+                  icon="bank-outline"
                   label={`${bank.name} (${formatNumber(bank.plateCount)})`}
-                  size="sm"
-                  variant={bankName.trim() === bank.name ? 'primary' : 'secondary'}
+                  selected={bankName.trim() === bank.name}
                   onPress={() => setBankName(bank.name)}
                 />
               ))}

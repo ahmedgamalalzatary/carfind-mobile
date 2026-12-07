@@ -1,7 +1,7 @@
 // The answer to a manual check (contract 5): wanted, with the bank and what the file says, or clean.
 import { View } from 'react-native';
 
-import { AppText, Button, Card, Field, Icon, PlateTag, Sheet } from '@/components/ui';
+import { AppText, Button, Card, DetailsBox, Field, Icon, PlateTag, Sheet } from '@/components/ui';
 import { alerts } from '@/lib/alerts';
 import { formatDateTime } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
@@ -42,7 +42,7 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
             </AppText>
           )}
         </Card>
-        <View style={{ gap: spacing.sm }}>
+        <DetailsBox>
           {plate.isMatched ? (
             <>
               <Line label="البنك" value={plate.bankName} />
@@ -53,7 +53,7 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
           <Line label="الحي" value={outcome.district} />
           <Line label="الشارع" value={outcome.street} />
           <Line label="الوقت" value={formatDateTime(plate.checkedAt)} />
-        </View>
+        </DetailsBox>
         <Button label="تم" icon="check" onPress={close} fullWidth />
       </View>
     </Sheet>

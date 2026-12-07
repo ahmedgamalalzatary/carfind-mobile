@@ -31,7 +31,7 @@ export function SystemScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-      <Section title="أرقام النظام">
+      <Section title="أرقام النظام" icon="chart-box-outline" tone="info">
         {failed?.error ? (
           <ErrorState message={failed.error.message} onRetry={refresh} />
         ) : groups.data && admins.data && users.data ? (
@@ -43,13 +43,13 @@ export function SystemScreen() {
         ) : (
           <LoadingState />
         )}
-        <Button label="تحديث" size="sm" variant="secondary" onPress={refresh} loading={queries.some((q) => q.isFetching)} />
+        <Button label="تحديث" icon="refresh" variant="secondary" onPress={refresh} loading={queries.some((q) => q.isFetching)} />
       </Section>
-      <Section title="حسابك">
+      <Section title="حسابك" icon="shield-account-outline">
         <Field label="الاسم" value={user?.fullName} />
         <Field label="الدور" value={user ? ROLE_LABELS[user.role] : null} />
       </Section>
-      <Button label="تسجيل الخروج" variant="danger" onPress={signOut} fullWidth />
+      <Button label="تسجيل الخروج" icon="logout" variant="danger" onPress={signOut} fullWidth />
     </ScrollView>
   );
 }

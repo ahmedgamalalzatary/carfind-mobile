@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, PaginationBar, PlateTag, SearchBox, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Card, DetailsBox, Divider, EmptyState, ErrorState, Field, FilterChips, Icon, InfoChips, LoadingState, PaginationBar, PlateTag, SearchBox, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -34,12 +34,11 @@ export function MatchedPlatesScreen({ userId, name }: { userId?: string; name?: 
     const rows = filterBySource(list.data.items, source);
     body = (
       <>
-        <Choices
-          role="tab"
+        <FilterChips<PlateSource | 'all'>
           options={[
-            ['all', `الكل (${counts.all})`],
-            ['LiveCheck', `${SOURCE_LABELS.LiveCheck} (${counts.LiveCheck})`],
-            ['Archive', `${SOURCE_LABELS.Archive} (${counts.Archive})`],
+            { value: 'all', label: 'الكل', count: counts.all, icon: 'layers' },
+            { value: 'LiveCheck', label: SOURCE_LABELS.LiveCheck, count: counts.LiveCheck, icon: 'radar' },
+            { value: 'Archive', label: SOURCE_LABELS.Archive, count: counts.Archive, icon: 'microphone' },
           ]}
           value={source}
           onChange={setSource}
@@ -85,20 +84,29 @@ export function MatchedPlatesScreen({ userId, name }: { userId?: string; name?: 
 }
 
 function PlateCard({ row: r, onPress }: { row: MatchedPlateRow; onPress: () => void }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const place = placeText(r);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`تفاصيل ${r.rawPlate}`} onPress={onPress}>
-      <Card tone="danger">
+      <Card style={{ borderColor: `${r.source === 'LiveCheck' ? colors.teal : colors.warning}70` }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <PlateTag plate={r.rawPlate} tone="danger" />
-          <Badge text={SOURCE_LABELS[r.source] ?? r.source} tone="default" />
+          <Badge text={SOURCE_LABELS[r.source] ?? r.source} tone={r.source === 'LiveCheck' ? 'teal' : 'warning'} icon={r.source === 'LiveCheck' ? 'radar' : 'microphone'} />
         </View>
-        <AppText color="textMuted">{[r.userFullName, r.vehicleType].filter(Boolean).join(' • ')}</AppText>
-        {place ? <AppText color="textMuted">{place}</AppText> : null}
-        <AppText variant="caption" color="textMuted">
-          {formatDateTime(r.recordedAt)}
-        </AppText>
+        <Divider />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Avatar size={32} />
+          <AppText weight="semibold" style={{ flex: 1 }}>
+            {[r.userFullName, r.vehicleType].filter(Boolean).join(' • ')}
+          </AppText>
+          <Icon name="chevron-left" color="textSubtle" />
+        </View>
+        <InfoChips
+          items={[
+            { icon: 'map-marker-outline', text: place, tone: 'teal' },
+            { icon: 'clock-outline', text: formatDateTime(r.recordedAt), tone: 'neutral' },
+          ]}
+        />
       </Card>
     </Pressable>
   );
@@ -115,24 +123,26 @@ function PlateSheet({ row: r, onClose }: { row: MatchedPlateRow | null; onClose:
     toast.show('تم النسخ.', 'success');
   };
   return (
-    <Sheet visible title={r.rawPlate} onClose={onClose}>
-      <View style={{ gap: spacing.sm }}>
-        <Field label="المصدر" value={SOURCE_LABELS[r.source] ?? r.source} />
-        <Field label="اللوحة كما سُمعت" value={r.rawPlate} />
-        <Field label="العضو" value={r.userFullName} />
-        <Field label="المسجّل" value={r.recorderName} />
-        <Field label="نوع المركبة" value={r.vehicleType} />
-        <Field label="الحي / الشارع" value={place} />
-        <Field label="الوقت" value={formatDateTime(r.recordedAt)} />
-        <Field label="ملاحظات" value={r.notes} />
+    <Sheet visible title={r.rawPlate} icon="alert-octagon" iconTone="danger" onClose={onClose}>
+      <View style={{ gap: spacing.md }}>
+        <DetailsBox>
+          <Field label="المصدر" value={SOURCE_LABELS[r.source] ?? r.source} />
+          <Field label="اللوحة كما سُمعت" value={r.rawPlate} />
+          <Field label="العضو" value={r.userFullName} />
+          <Field label="المسجّل" value={r.recorderName} />
+          <Field label="نوع المركبة" value={r.vehicleType} />
+          <Field label="الحي / الشارع" value={place} />
+          <Field label="الوقت" value={formatDateTime(r.recordedAt)} />
+          <Field label="ملاحظات" value={r.notes} />
+        </DetailsBox>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           {r.locationLink ? (
             <View style={{ flex: 1 }}>
-              <Button label="فتح الموقع" onPress={() => void Linking.openURL(r.locationLink!)} fullWidth />
+              <Button label="فتح الموقع" icon="map-marker-outline" onPress={() => void Linking.openURL(r.locationLink!)} fullWidth />
             </View>
           ) : null}
           <View style={{ flex: 1 }}>
-            <Button label="نسخ" variant="secondary" onPress={() => void copy()} fullWidth />
+            <Button label="نسخ" icon="content-copy" variant="secondary" onPress={() => void copy()} fullWidth />
           </View>
         </View>
       </View>

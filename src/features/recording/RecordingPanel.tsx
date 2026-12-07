@@ -6,9 +6,9 @@ import { useAudioRecorder } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Button, Card, Choices, CollapsibleCard, IconButton, RoundButton, SectionHeader, SelectRow, TextField, useToast } from '@/components/ui';
 import { useGpsReady, type GpsState } from '@/features/live/hooks';
 import { alerts } from '@/lib/alerts';
 import { formatDuration, formatNumber } from '@/lib/format';
@@ -67,33 +67,8 @@ export function useRecordingController(depsOverride?: RecorderDeps): RecordingCo
   return controller;
 }
 
-function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { colors, radius, spacing } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-      }}
-    >
-      <AppText variant="label" weight={selected ? 'bold' : 'semibold'} color={selected ? 'primary' : 'textMuted'}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: RecorderDeps; uploads?: RecordingUploads }) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const controller = useRecordingController(deps);
   const { status, elapsedMs, points, accuracy, notice, savedId } = useRecorderStore();
@@ -103,6 +78,7 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
   const [mode, setMode] = useState<TrackingMode>('Auto');
   const [interval, setIntervalSeconds] = useState(DEFAULT_INTERVAL_SECONDS);
   const [problem, setProblem] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(true);
 
   const idle = status === 'idle';
   const active = status === 'recording' || status === 'paused';
@@ -112,6 +88,8 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
   const checkInfo = () => {
     const issue = recordingInfoProblem(info);
     setProblem(issue);
+    // What is missing may be folded away.
+    if (issue) setInfoOpen(true);
     return !issue;
   };
 
@@ -160,130 +138,207 @@ export function RecordingPanel({ deps, uploads = recordingUploads }: { deps?: Re
     <View style={{ gap: spacing.md }}>
       <PendingRecordings uploads={uploads} hide={savedId} />
 
-      <Card>
-        <SectionHeader title="التسجيل الميداني" icon="microphone-outline" tone="primary" />
-        {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
-        {problem ? <Banner tone="danger" message={problem} /> : null}
+      {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
 
-        {saved && idle ? (
-          <View style={{ gap: spacing.sm }}>
-            <AppText weight="bold">{`تسجيل «${saved.info.street}» محفوظ على الهاتف (${formatDuration((saved.durationMs ?? 0) / 1000)})`}</AppText>
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Button label="تفريغ" onPress={() => upload(saved.id)} style={{ flex: 1 }} />
-              <Button label="حذف" variant="danger" onPress={() => discard(saved.id)} style={{ flex: 1 }} />
-            </View>
+      {saved && idle ? (
+        <Card tone="success">
+          <SectionHeader
+            title={`تسجيل «${saved.info.street}» محفوظ على الهاتف (${formatDuration((saved.durationMs ?? 0) / 1000)})`}
+            subtitle="فرّغه الآن لتظهر لوحاته، أو احذفه."
+            icon="check-decagram-outline"
+            tone="success"
+          />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Button label="تفريغ" icon="cloud-upload-outline" onPress={() => upload(saved.id)} style={{ flex: 2 }} />
+            <Button label="حذف" variant="danger" onPress={() => discard(saved.id)} style={{ flex: 1 }} />
           </View>
-        ) : null}
+        </Card>
+      ) : null}
 
-        {idle ? (
-          <>
-            {gps.state !== 'ready' && gps.state !== 'checking' ? (
-              <Banner tone="warning" message={GPS_MESSAGES[gps.state]} action={{ label: 'تشغيل', onPress: () => void gps.fix() }} />
-            ) : null}
-            <TextField label="اسم المسجل *" value={info.recorderName} onChangeText={set('recorderName')} maxLength={200} />
-            <TextField label="الحي *" value={info.district} onChangeText={set('district')} maxLength={150} />
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+      {idle ? (
+        <>
+          {gps.state !== 'ready' && gps.state !== 'checking' ? (
+            <Banner tone="warning" message={GPS_MESSAGES[gps.state]} action={{ label: 'تشغيل', onPress: () => void gps.fix() }} />
+          ) : null}
+
+          <CollapsibleCard title="بيانات التسجيل الأساسية" icon="tune-variant" open={infoOpen} onToggle={() => setInfoOpen((v) => !v)}>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
-                <TextField label="الشارع الحالي *" value={info.street} onChangeText={set('street')} maxLength={150} />
+                <TextField label="اسم المسجل *" value={info.recorderName} onChangeText={set('recorderName')} maxLength={200} />
               </View>
-              {info.street ? <Button label="مسح الشارع" size="sm" variant="ghost" onPress={() => set('street')('')} /> : null}
+              <View style={{ flex: 1 }}>
+                <TextField label="الحي *" value={info.district} onChangeText={set('district')} maxLength={150} />
+              </View>
             </View>
             <TextField
               label="اسم ورقة Excel (اختياري)"
+              icon="table"
               value={info.excelSheetName}
               onChangeText={set('excelSheetName')}
               placeholder={DEFAULT_SHEET_NAME}
               maxLength={150}
             />
+          </CollapsibleCard>
 
-            <SectionHeader title="تتبع الموقع" icon="crosshairs-gps" tone="teal" />
-            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Choice label="تلقائي" selected={mode === 'Auto'} onPress={() => setMode('Auto')} />
-              <Choice label="يدوي (تثبيت نقطة)" selected={mode === 'Manual'} onPress={() => setMode('Manual')} />
-            </View>
-            {mode === 'Auto' ? (
-              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-                {INTERVALS.map((s) => (
-                  <Choice key={s} label={`كل ${s} ث`} selected={interval === s} onPress={() => setIntervalSeconds(s)} />
-                ))}
+          <ReadyStrip info={info} gps={gps.state} />
+
+          <Card>
+            <SectionHeader
+              title="الشارع الميداني الحالي"
+              subtitle="يُسجَّل مع الجلسة ويُربط بمواقع اللوحات"
+              icon="road-variant"
+              trailing={<Badge text="إلزامي" tone="warning" />}
+            />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <TextField label="الشارع الحالي *" value={info.street} onChangeText={set('street')} maxLength={150} />
               </View>
-            ) : null}
-
-            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-              <RoundButton
-                label={gps.state === 'ready' ? 'بدء التسجيل' : GPS_LOCKED}
-                icon="record-circle-outline"
-                onPress={() => void start()}
-                disabled={gps.state !== 'ready'}
-              />
+              {info.street ? (
+                <View style={{ paddingBottom: spacing.xs + 2 }}>
+                  <IconButton icon="close" label="مسح الشارع" tone="danger" onPress={() => set('street')('')} />
+                </View>
+              ) : null}
             </View>
-            <Button label="تفريغ ملف صوتي موجود" variant="secondary" onPress={() => void pickFile()} fullWidth />
-          </>
-        ) : (
-          <>
-            <AppText variant="display" weight="heavy" align="center" accessibilityLabel="مدة التسجيل" style={{ writingDirection: 'ltr' }}>
-              {`${formatDuration(elapsedMs / 1000)} / ${formatDuration(MAX_RECORDING_MS / 1000)}`}
-            </AppText>
-            <AppText weight="bold">
-              {status === 'starting'
+          </Card>
+
+          <Card>
+            <SectionHeader
+              title="تتبع الموقع (GPS)"
+              subtitle={mode === 'Auto' ? `تُلتقط نقطة تلقائياً كل ${interval} ث أثناء التسجيل` : 'تثبّت النقاط بنفسك أثناء التسجيل'}
+              icon="map-marker-radius-outline"
+              tone="teal"
+            />
+            <Choices<TrackingMode>
+              role="radio"
+              options={[
+                ['Auto', 'تلقائي'],
+                ['Manual', 'يدوي (تثبيت نقطة)'],
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+            {mode === 'Auto' ? <Choices role="radio" options={INTERVALS.map((s) => [s, `كل ${s} ث`] as const)} value={interval} onChange={setIntervalSeconds} /> : null}
+          </Card>
+
+          <Card>
+            <SectionHeader title="التسجيل الصوتي" subtitle="الحد الأقصى 5 دقائق" icon="microphone" />
+            {problem ? <Banner tone="danger" message={problem} /> : null}
+            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+              <RoundButton label={gps.state === 'ready' ? 'بدء التسجيل' : GPS_LOCKED} icon="record" onPress={() => void start()} disabled={gps.state !== 'ready'} />
+            </View>
+            <Button label="تفريغ ملف صوتي موجود" icon="file-music-outline" variant="secondary" onPress={() => void pickFile()} fullWidth />
+          </Card>
+        </>
+      ) : (
+        <Card tone={status === 'paused' ? 'warning' : 'danger'}>
+          <SectionHeader
+            title={
+              status === 'starting'
                 ? 'جارٍ بدء التسجيل…'
                 : status === 'paused'
                   ? 'التسجيل متوقف مؤقتاً'
                   : status === 'stopping'
                     ? 'جارٍ حفظ التسجيل…'
-                    : `يسجّل الآن — ${info.street}`}
-            </AppText>
-            {remaining <= 60_000 && status === 'recording' ? (
-              <AppText color="warning">{`متبقٍ ${formatDuration(remaining / 1000)}`}</AppText>
-            ) : null}
-            <AppText color="textMuted">{`نقاط الموقع: ${formatNumber(points)}`}</AppText>
-            {weak ? <AppText color="warning">إشارة الموقع ضعيفة (دقة أسوأ من 25 م).</AppText> : null}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {status === 'recording' ? (
-                <Button label="إيقاف مؤقت" variant="secondary" onPress={() => controller.pause()} style={{ flex: 1 }} />
-              ) : null}
-              {status === 'paused' ? (
-                <Button
-                  label="استئناف"
-                  variant="secondary"
-                  onPress={() => {
-                    try {
-                      controller.resume();
-                    } catch {
-                      setProblem('تعذّر استئناف التسجيل.');
-                    }
-                  }}
-                  style={{ flex: 1 }}
-                />
-              ) : null}
-              {mode === 'Manual' && active ? (
-                <Button label="تثبيت نقطة" variant="secondary" onPress={() => void controller.pin()} style={{ flex: 1 }} />
-              ) : null}
-            </View>
-            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-              <RoundButton
-                label="إيقاف وحفظ"
-                icon="stop"
-                tone="danger"
-                onPress={() => void controller.stop()}
-                loading={status === 'stopping'}
-                disabled={!active}
-                size={96}
+                    : `يسجّل الآن — ${info.street}`
+            }
+            icon={status === 'paused' ? 'pause-circle-outline' : 'record-circle-outline'}
+            tone={status === 'paused' ? 'warning' : 'danger'}
+          />
+          {problem ? <Banner tone="danger" message={problem} /> : null}
+          <AppText variant="display" weight="heavy" align="center" accessibilityLabel="مدة التسجيل" style={{ writingDirection: 'ltr' }}>
+            {`${formatDuration(elapsedMs / 1000)} / ${formatDuration(MAX_RECORDING_MS / 1000)}`}
+          </AppText>
+          <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, overflow: 'hidden' }}>
+            <View
+              style={{
+                height: '100%',
+                width: `${Math.min(100, (elapsedMs / MAX_RECORDING_MS) * 100)}%`,
+                backgroundColor: remaining <= 60_000 ? colors.warning : colors.danger,
+              }}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs }}>
+            <Badge text={`نقاط الموقع: ${formatNumber(points)}`} tone="teal" icon="map-marker-outline" />
+            {remaining <= 60_000 && status === 'recording' ? <Badge text={`متبقٍ ${formatDuration(remaining / 1000)}`} tone="warning" icon="timer-sand" /> : null}
+            {weak ? <Badge text="إشارة الموقع ضعيفة (دقة أسوأ من 25 م)." tone="warning" icon="crosshairs-question" /> : null}
+          </View>
+          <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+            <RoundButton label="إيقاف وحفظ" icon="stop" tone="danger" onPress={() => void controller.stop()} loading={status === 'stopping'} disabled={!active} size={96} />
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {status === 'recording' ? <Button label="إيقاف مؤقت" icon="pause" variant="secondary" onPress={() => controller.pause()} style={{ flex: 1 }} /> : null}
+            {status === 'paused' ? (
+              <Button
+                label="استئناف"
+                icon="play"
+                onPress={() => {
+                  try {
+                    controller.resume();
+                  } catch {
+                    setProblem('تعذّر استئناف التسجيل.');
+                  }
+                }}
+                style={{ flex: 1 }}
               />
-            </View>
-          </>
-        )}
-        <Button label="التسجيلات السابقة" variant="ghost" onPress={() => router.push('/recordings')} />
-      </Card>
+            ) : null}
+            {mode === 'Manual' && active ? (
+              <Button label="تثبيت نقطة" icon="map-marker-plus-outline" variant="secondary" onPress={() => void controller.pin()} style={{ flex: 1 }} />
+            ) : null}
+          </View>
+        </Card>
+      )}
+
+      <SelectRow
+        role="button"
+        label="التسجيلات السابقة"
+        subtitle="التسجيلات واللوحات المفرّغة والأرشيف"
+        icon="playlist-music-outline"
+        selected={false}
+        onPress={() => router.push('/recordings')}
+      />
 
       {active ? <RecordingManualCheck info={info} onWanted={() => controller.pause()} /> : null}
     </View>
   );
 }
 
+/** What is filled in so far, at a glance: green once the recording can start. */
+function ReadyStrip({ info, gps }: { info: RecordingInfo; gps: GpsState }) {
+  const { colors, radius, spacing } = useTheme();
+  const filled = !recordingInfoProblem(info);
+  const ready = gps === 'ready' && filled;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: spacing.xs,
+        padding: spacing.sm,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: ready ? `${colors.success}55` : colors.border,
+        backgroundColor: ready ? colors.successSoft : colors.surface,
+      }}
+    >
+      {filled ? (
+        ready ? <Badge text="جاهز للتسجيل" tone="success" icon="check-circle" /> : null
+      ) : (
+        <Badge text="أكمل البيانات" tone="warning" icon="progress-pencil" />
+      )}
+      {gps === 'checking' ? (
+        <Badge text="جارٍ فحص GPS" icon="crosshairs" />
+      ) : (
+        <Badge text={gps === 'ready' ? 'GPS نشط' : 'GPS غير متاح'} tone={gps === 'ready' ? 'success' : 'danger'} icon="map-marker" />
+      )}
+      {info.recorderName.trim() ? <Badge text={`المسجل: ${info.recorderName.trim()}`} icon="account-outline" /> : null}
+      {info.district.trim() ? <Badge text={`الحي: ${info.district.trim()}`} icon="home-city-outline" /> : null}
+    </View>
+  );
+}
+
 /** Recordings saved but not uploaded yet (contract 6), with "تفريغ الكل". */
 function PendingRecordings({ uploads, hide }: { uploads: RecordingUploads; hide: string | null }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const items = usePendingRecordings((s) => s.items).filter((i) => i.id !== hide);
   if (!items.length) return null;
@@ -300,27 +355,34 @@ function PendingRecordings({ uploads, hide }: { uploads: RecordingUploads; hide:
       ) : null}
       {items.map((item) => (
         <Card key={item.id} accessibilityLabel={`تسجيل معلّق ${item.info.street}`}>
-          <AppText weight="bold">{item.info.street}</AppText>
-          <AppText color="textMuted">
-            {item.state === 'uploading'
-              ? 'جارٍ التفريغ…'
-              : item.durationMs !== null
-                ? `محفوظ على الهاتف • ${formatDuration(item.durationMs / 1000)}`
-                : 'ملف صوتي محفوظ على الهاتف'}
-          </AppText>
-          {item.state === 'failed' && item.error ? <AppText color="danger">{item.error}</AppText> : null}
+          <SectionHeader
+            title={item.info.street}
+            subtitle={
+              item.state === 'uploading'
+                ? 'جارٍ التفريغ…'
+                : item.durationMs !== null
+                  ? `محفوظ على الهاتف • ${formatDuration(item.durationMs / 1000)}`
+                  : 'ملف صوتي محفوظ على الهاتف'
+            }
+            icon={item.state === 'uploading' ? 'cloud-sync-outline' : 'microphone-message'}
+            tone={item.state === 'failed' ? 'danger' : item.state === 'uploading' ? 'info' : 'warning'}
+            trailing={item.state === 'uploading' ? <ActivityIndicator color={colors.primary} /> : null}
+          />
+          {item.state === 'failed' && item.error ? <Banner tone="danger" message={item.error} /> : null}
           {item.state !== 'uploading' ? (
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Button label="تفريغ" size="sm" onPress={() => uploads.enqueue(item.id)} />
-              <Button
-                label="حذف"
-                size="sm"
-                variant="danger"
-                onPress={() => {
-                  if (discardPending(item.id)) toast.show('حُذف التسجيل من الهاتف.', 'success');
-                }}
-              />
-            </View>
+            <ActionBar
+              actions={[
+                { label: 'تفريغ', icon: 'cloud-upload-outline', onPress: () => uploads.enqueue(item.id) },
+                {
+                  label: 'حذف',
+                  icon: 'trash-can-outline',
+                  tone: 'danger',
+                  onPress: () => {
+                    if (discardPending(item.id)) toast.show('حُذف التسجيل من الهاتف.', 'success');
+                  },
+                },
+              ]}
+            />
           ) : null}
         </Card>
       ))}

@@ -9,7 +9,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { ActionBar, AppText, Button, Card, Chip, Choices, DetailsBox, EmptyState, ErrorState, Field, ListHeading, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatNumber } from '@/lib/format';
@@ -37,36 +37,6 @@ import {
 
 const UNMATCHED_PAGE_SIZE = 50;
 const ZOOMS = [0.8, 1, 1.25, 1.5];
-
-function Segment<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
-  const { colors, radius, spacing } = useTheme();
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-      {options.map(([v, label]) => (
-        <Pressable
-          key={v}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: value === v }}
-          accessibilityLabel={label}
-          onPress={() => onChange(v)}
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            paddingVertical: spacing.sm,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: value === v ? colors.primary : colors.border,
-            backgroundColor: value === v ? colors.primarySoft : colors.surface,
-          }}
-        >
-          <AppText weight="bold" color={value === v ? 'primary' : 'textMuted'}>
-            {label}
-          </AppText>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 function useCopy() {
   const toast = useToast();
@@ -100,23 +70,26 @@ export function SortingResultsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: spacing.lg, paddingBottom: 0, gap: spacing.sm }}>
-        <Segment
+        <Choices
+          role="tab"
           options={[
-            ['matched', 'المطابقة'],
-            ['unmatched', 'غير المطابقة'],
+            ['matched', 'المطابقة', 'check-decagram-outline'],
+            ['unmatched', 'غير المطابقة', 'close-circle-outline'],
           ]}
           value={tab}
           onChange={setTab}
         />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <Button label="إضافة الكل لملف التشييك" size="sm" variant="secondary" onPress={() => setAppending(true)} />
-          <Button label="واتساب" size="sm" variant="secondary" onPress={() => void share()} />
-          <Button label="تصدير" size="sm" variant="secondary" onPress={() => setExporting(true)} />
-        </View>
+        <ActionBar
+          actions={[
+            { label: 'لملف التشييك', accessibilityLabel: 'إضافة الكل لملف التشييك', icon: 'file-check-outline', tone: 'teal', onPress: () => setAppending(true) },
+            { label: 'واتساب', icon: 'whatsapp', onPress: () => void share() },
+            { label: 'تصدير', icon: 'download-outline', tone: 'info', onPress: () => setExporting(true) },
+          ]}
+        />
       </View>
       {tab === 'matched' ? <MatchedView jobId={id} /> : <UnmatchedView jobId={id} />}
       <AppendToCheckFileSheet key={appending ? 'open' : 'closed'} jobId={id} visible={appending} onClose={() => setAppending(false)} />
-      <Sheet visible={exporting} title="تصدير نتيجة الفرز" onClose={() => setExporting(false)}>
+      <Sheet visible={exporting} title="تصدير نتيجة الفرز" icon="microsoft-excel" onClose={() => setExporting(false)}>
         <View style={{ gap: spacing.sm }}>
           <Button label="التقرير الكامل" variant="secondary" onPress={() => report('full', 'تقرير الفرز')} fullWidth />
           <Button label="المطابقة فقط" variant="secondary" onPress={() => report('matched', 'المطابقة')} fullWidth />
@@ -162,11 +135,12 @@ function MatchedView({ jobId }: { jobId: string }) {
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       keyboardShouldPersistTaps="handled"
     >
-      <AppText weight="bold">{`${formatNumber(all.length)} نتيجة مطابقة`}</AppText>
-      <Segment
+      <ListHeading title={`${formatNumber(all.length)} نتيجة مطابقة`} />
+      <Choices
+        role="tab"
         options={[
-          ['table', 'جدول'],
-          ['list', 'قائمة'],
+          ['table', 'جدول', 'table-large'],
+          ['list', 'قائمة', 'view-agenda-outline'],
         ]}
         value={view}
         onChange={setView}
@@ -175,6 +149,7 @@ function MatchedView({ jobId }: { jobId: string }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Button
           label="نسخ كل اللوحات"
+          icon="content-copy"
           size="sm"
           variant="secondary"
           disabled={!rows.length}
@@ -182,8 +157,8 @@ function MatchedView({ jobId }: { jobId: string }) {
         />
         {view === 'table' ? (
           <>
-            <Button label="تصغير" size="sm" variant="ghost" disabled={zoomIndex <= 0} onPress={() => setZoom(ZOOMS[zoomIndex - 1]!)} />
-            <Button label="تكبير" size="sm" variant="ghost" disabled={zoomIndex >= ZOOMS.length - 1} onPress={() => setZoom(ZOOMS[zoomIndex + 1]!)} />
+            <Button label="تصغير" icon="magnify-minus-outline" size="sm" variant="ghost" disabled={zoomIndex <= 0} onPress={() => setZoom(ZOOMS[zoomIndex - 1]!)} />
+            <Button label="تكبير" icon="magnify-plus-outline" size="sm" variant="ghost" disabled={zoomIndex >= ZOOMS.length - 1} onPress={() => setZoom(ZOOMS[zoomIndex + 1]!)} />
           </>
         ) : null}
       </View>
@@ -196,25 +171,13 @@ function MatchedView({ jobId }: { jobId: string }) {
             {columns.map((c) => {
               const on = !hidden.includes(c.key);
               return (
-                <Pressable
+                <Chip
                   key={c.key}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
+                  label={c.label}
                   accessibilityLabel={`عمود ${c.label}`}
+                  selected={on}
                   onPress={() => setHidden((h) => (on ? [...h, c.key] : h.filter((k) => k !== c.key)))}
-                  style={{
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.xs,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: on ? colors.primary : colors.border,
-                    backgroundColor: on ? colors.primarySoft : colors.surface,
-                  }}
-                >
-                  <AppText variant="label" color={on ? 'primary' : 'textMuted'}>
-                    {c.label}
-                  </AppText>
-                </Pressable>
+                />
               );
             })}
           </View>
@@ -231,23 +194,23 @@ function MatchedView({ jobId }: { jobId: string }) {
             <SectionHeader title={`ملف: ${group}`} icon="file-excel-outline" tone="primary" />
             {view === 'table' ? (
               <ScrollView horizontal>
-                <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface }}>
+                <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }}>
                   <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceRaised, borderStartWidth: 6, borderStartColor: 'transparent' }}>
                     {[{ key: '__plate', label: 'اللوحة' }, ...shownColumns].map((c) => (
-                      <AppText key={c.key} variant="label" color="textMuted" style={{ width: width(c.key === '__plate' ? 110 : 120), padding: spacing.sm, fontSize: 12 * zoom }}>
+                      <AppText key={c.key} variant="label" weight="bold" color="textMuted" style={{ width: width(c.key === '__plate' ? 110 : 120), padding: spacing.sm, fontSize: 12 * zoom }}>
                         {c.label}
                       </AppText>
                     ))}
                   </View>
                   {rows
                     .filter((r) => r.dataFileName === group)
-                    .map((r) => (
+                    .map((r, n) => (
                       <Pressable
                         key={r.matchResultId}
                         accessibilityRole="button"
                         accessibilityLabel={`صف ${formatPlate(r.normalizedPlate)}`}
                         onPress={() => setPicked(r)}
-                        style={[{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border }, stripe(r)]}
+                        style={[{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: n % 2 ? colors.inset : undefined }, stripe(r)]}
                       >
                         <AppText weight="bold" style={{ width: width(110), padding: spacing.sm, fontSize: 14 * zoom }}>
                           {formatPlate(r.normalizedPlate)}
@@ -267,11 +230,14 @@ function MatchedView({ jobId }: { jobId: string }) {
                 .map((r) => (
                   <Pressable key={r.matchResultId} accessibilityRole="button" accessibilityLabel={`لوحة ${formatPlate(r.normalizedPlate)}`} onPress={() => setPicked(r)}>
                     <Card style={stripe(r)}>
-                      <PlateTag plate={formatPlate(r.normalizedPlate)} />
-                      {columns.map((c) => {
-                        const value = cellValue(r, c);
-                        return value ? <AppText key={c.key} color="textMuted">{`${c.label}: ${value}`}</AppText> : null;
-                      })}
+                      <PlateTag plate={formatPlate(r.normalizedPlate)} tone="success" />
+                      {columns.some((c) => cellValue(r, c)) ? (
+                        <DetailsBox>
+                          {columns.map((c) => (
+                            <Field key={c.key} label={c.label} value={cellValue(r, c)} />
+                          ))}
+                        </DetailsBox>
+                      ) : null}
                     </Card>
                   </Pressable>
                 ))
@@ -315,10 +281,11 @@ function UnmatchedView({ jobId }: { jobId: string }) {
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
       keyboardShouldPersistTaps="handled"
     >
-      <AppText weight="bold">{`${formatNumber(unmatched.data.totalCount)} لوحة غير مطابقة`}</AppText>
+      <ListHeading title={`${formatNumber(unmatched.data.totalCount)} لوحة غير مطابقة`} />
       <SearchBox onSearch={setSearch} placeholder="بحث باللوحة" />
       <Button
         label="نسخ لوحات الصفحة"
+        icon="content-copy"
         size="sm"
         variant="secondary"
         disabled={!rows.length}
@@ -333,8 +300,8 @@ function UnmatchedView({ jobId }: { jobId: string }) {
         rows.map((r) => (
           <Card key={r.referralPlateId} accessibilityLabel={`لوحة ${formatPlate(r.normalizedPlate)}`}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <AppText weight="bold">{formatPlate(r.normalizedPlate)}</AppText>
-              <Button label="نسخ" size="sm" variant="ghost" onPress={() => copy(formatPlate(r.normalizedPlate), 'تم نسخ اللوحة.')} />
+              <PlateTag plate={formatPlate(r.normalizedPlate)} />
+              <Button label="نسخ" icon="content-copy" size="sm" variant="ghost" onPress={() => copy(formatPlate(r.normalizedPlate), 'تم نسخ اللوحة.')} />
             </View>
             {r.rawPlate !== r.normalizedPlate ? <AppText variant="caption" color="textMuted">{`كما في الإحالة: ${r.rawPlate}`}</AppText> : null}
           </Card>

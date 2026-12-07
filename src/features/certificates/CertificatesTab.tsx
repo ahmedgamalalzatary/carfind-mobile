@@ -3,13 +3,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Badge, Card, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Badge, Card, DetailsBox, EmptyState, ErrorState, FilterChips, Icon, InfoChips, LabeledSwitch, LoadingState, PaginationBar, PlateTag, SearchBox, ThemedRefreshControl, type IconName } from '@/components/ui';
 import { useBatches } from '@/features/sorting/queries';
 import { formatDateTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { CertificateSheet } from './CertificateSheets';
-import { Choices, LabeledSwitch } from '@/components/ui/Choices';
 import { useCertificates } from './queries';
 import { CERTIFICATE_FILTERS, CERTIFICATE_STATUS, certificateTitle, PAGE_SIZE, vehicleLine, type CertificateFilter, type CertificateItem } from './rules';
 
@@ -58,14 +57,14 @@ export function CertificatesTab() {
       refreshControl={<ThemedRefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />}
     >
       <SearchBox onSearch={change(setSearch)} placeholder="بحث باللوحة أو اسم الملف" />
-      <Choices role="tab" options={CERTIFICATE_FILTERS.map((f) => [f.value, f.label] as const)} value={filter} onChange={change(setFilter)} />
+      <FilterChips options={CERTIFICATE_FILTERS} value={filter} onChange={change(setFilter)} />
       {filter === 'batch' ? (
         batches.isPending ? (
           <LoadingState />
         ) : (
-          <Choices
+          <FilterChips
             role="radio"
-            options={[[0, 'أحدث دفعة'] as const, ...(batches.data ?? []).map((b) => [b.batchNo, `دفعة ${b.batchNo}`] as const)]}
+            options={[{ value: 0, label: 'أحدث دفعة' }, ...(batches.data ?? []).map((b) => ({ value: b.batchNo, label: `دفعة ${b.batchNo}` }))]}
             value={batchNo ?? 0}
             onChange={change((v: number) => setBatchNo(v || null))}
           />
@@ -86,23 +85,39 @@ function CertificateCard({ certificate: c, onPress }: { certificate: Certificate
     <Pressable accessibilityRole="button" accessibilityLabel={`تفاصيل ${certificateTitle(c)}`} onPress={onPress}>
       <Card tone={c.status === 'Failed' ? 'danger' : c.status === 'NeedsReview' ? 'warning' : 'default'}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <AppText weight="bold" color={c.plateDisplay ? 'text' : 'textMuted'}>
-            {certificateTitle(c)}
-          </AppText>
+          {c.plateDisplay ? <PlateTag plate={certificateTitle(c)} /> : <AppText weight="bold" color="textMuted" style={{ flex: 1 }}>{certificateTitle(c)}</AppText>}
           <Badge text={status.label} tone={status.tone} />
         </View>
-        {vehicle ? <AppText>{vehicle}</AppText> : null}
-        <AppText variant="caption" color="textMuted">
-          {[c.batchNo !== null ? `دفعة ${c.batchNo}` : null, `أُضيفت ${formatDateTime(c.addedAt)}`, c.driveCreatedAt ? `Drive ${formatDateTime(c.driveCreatedAt)}` : null]
-            .filter(Boolean)
-            .join(' • ')}
-        </AppText>
-        {c.isRemovedFromDrive ? (
-          <AppText variant="caption" color="danger">
-            محذوفة من Drive
-          </AppText>
+        <InfoChips
+          items={[
+            { icon: 'layers', text: c.batchNo !== null ? `دفعة ${c.batchNo}` : null, tone: 'violet' },
+            { icon: 'calendar-plus', text: `أُضيفت ${formatDateTime(c.addedAt)}`, tone: 'neutral' },
+            { icon: 'google-drive', text: c.driveCreatedAt ? `Drive ${formatDateTime(c.driveCreatedAt)}` : null, tone: 'teal' },
+          ]}
+        />
+        {vehicle ? (
+          <DetailsBox>
+            <Spec icon="car-outline" text={[c.make, c.model].filter((v) => v?.trim()).join(' ')} />
+            <Spec icon="palette-outline" text={c.color} />
+            <Spec icon="bank-outline" text={c.lessor} />
+          </DetailsBox>
         ) : null}
+        {c.isRemovedFromDrive ? <Badge text="محذوفة من Drive" tone="danger" icon="cloud-off-outline" /> : null}
       </Card>
     </Pressable>
+  );
+}
+
+/** One fact about the car, with its icon. */
+function Spec({ icon, text }: { icon: IconName; text: string | null | undefined }) {
+  const { spacing } = useTheme();
+  if (!text?.trim()) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      <Icon name={icon} size={18} color="primary" />
+      <AppText variant="label" weight="semibold" style={{ flex: 1 }}>
+        {text}
+      </AppText>
+    </View>
   );
 }

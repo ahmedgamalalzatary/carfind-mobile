@@ -2,11 +2,11 @@
 // row or the whole session; the recorder name always belongs to the session (server rule).
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Sheet, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Choices, Sheet, TextField, useToast } from '@/components/ui';
 import { formatPlate, parsePlate, toApiPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -14,13 +14,18 @@ import { updateRow } from './api';
 import { refreshChecks } from './queries';
 import { editRowProblem, type CheckRow } from './rules';
 
+const SCOPES = [
+  ['one', 'هذه اللوحة فقط'],
+  ['all', 'الجلسة كاملة'],
+] as const;
+
 export function EditRowSheet({ row, onClose }: { row: CheckRow | null; onClose: () => void }) {
   if (!row) return null;
   return <EditRowForm key={row.id} row={row} onClose={onClose} />;
 }
 
 function EditRowForm({ row, onClose }: { row: CheckRow; onClose: () => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [plate, setPlate] = useState(formatPlate(row.normalizedPlate));
@@ -58,13 +63,8 @@ function EditRowForm({ row, onClose }: { row: CheckRow; onClose: () => void }) {
     }
   };
 
-  const scopes = [
-    [false, 'هذه اللوحة فقط'],
-    [true, 'الجلسة كاملة'],
-  ] as const;
-
   return (
-    <Sheet visible title="تعديل اللوحة" onClose={onClose}>
+    <Sheet visible title="تعديل اللوحة" icon="pencil-outline" iconTone="warning" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <TextField label="رقم اللوحة" value={plate} onChangeText={setPlate} autoCorrect={false} />
         <TextField label="نوع المركبة" value={vehicleType} onChangeText={setVehicleType} />
@@ -74,28 +74,7 @@ function EditRowForm({ row, onClose }: { row: CheckRow; onClose: () => void }) {
           <AppText variant="label" color="textMuted">
             تطبيق الحي والشارع على
           </AppText>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {scopes.map(([value, label]) => (
-              <Pressable
-                key={label}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: wholeSession === value }}
-                onPress={() => setWholeSession(value)}
-                style={{
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.xs,
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: wholeSession === value ? colors.primary : colors.border,
-                  backgroundColor: wholeSession === value ? colors.primarySoft : colors.surface,
-                }}
-              >
-                <AppText variant="label" color={wholeSession === value ? 'primary' : 'textMuted'}>
-                  {label}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+          <Choices role="radio" options={SCOPES} value={wholeSession ? 'all' : 'one'} onChange={(v) => setWholeSession(v === 'all')} />
         </View>
         <TextField
           label="اسم المسجل"
@@ -104,12 +83,8 @@ function EditRowForm({ row, onClose }: { row: CheckRow; onClose: () => void }) {
           maxLength={200}
           hint="يتغير على الجلسة كلها."
         />
-        {problem ? (
-          <Card tone="danger" accessibilityRole="alert">
-            <AppText>{problem}</AppText>
-          </Card>
-        ) : null}
-        <Button label="حفظ" onPress={() => void save()} loading={busy} fullWidth />
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

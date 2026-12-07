@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, SectionHeader, TextField, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, Divider, SectionHeader, TextField, useToast } from '@/components/ui';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
 import { useLocationGuard } from '@/features/location/LocationGuard';
@@ -23,7 +23,7 @@ export const NO_ACTIVE_REFERENCE =
   'لا يوجد ملف تشييك نشط، فلا يمكن معرفة إن كانت اللوحة مطلوبة. فعّل ملفاً من «ملفات التشييك» أولاً.';
 
 export function ManualCheckCard() {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const getFix = useLocationGuard();
@@ -79,18 +79,25 @@ export function ManualCheckCard() {
   };
 
   return (
-    <Card>
-      <SectionHeader title="تشييك يدوي" icon="playlist-edit" tone="teal" />
-      {reference ? <AppText color="textMuted">{`المرجع النشط: ${reference.fileName}`}</AppText> : null}
+    <Card style={{ borderColor: `${colors.teal}70` }}>
+      <SectionHeader
+        title="تشييك يدوي"
+        subtitle={reference ? `المرجع النشط: ${reference.fileName}` : 'أدخل لوحة واحدة لفحصها الآن'}
+        icon="playlist-edit"
+        tone="teal"
+        trailing={<Badge text="فحص فوري" tone="teal" />}
+      />
+      <Divider />
       {noReference ? <Banner tone="warning" message={NO_ACTIVE_REFERENCE} /> : null}
 
       <PlateInput key={inputKey} onChange={setPlate} showErrors={tried} />
-      <TextField label="نوع المركبة (اختياري)" value={vehicleType} onChangeText={setVehicleType} />
+      <TextField label="نوع المركبة (اختياري)" icon="car-outline" value={vehicleType} onChangeText={setVehicleType} />
 
       <Button
         label={more ? 'إخفاء بيانات الجلسة' : 'بيانات الجلسة (اختياري)'}
         variant="ghost"
         size="sm"
+        icon={more ? 'chevron-up' : 'chevron-down'}
         onPress={() => setMore((v) => !v)}
       />
       {more ? (
@@ -101,8 +108,8 @@ export function ManualCheckCard() {
         </View>
       ) : null}
 
-      <Button label="تشييك" onPress={() => void submit()} loading={busy} disabled={noReference} fullWidth />
-      <AppText variant="caption" color="textMuted">
+      <Button label="تشييك" icon="shield-search" onPress={() => void submit()} loading={busy} disabled={noReference} fullWidth />
+      <AppText variant="caption" color="textMuted" align="center">
         يُسجَّل موقعك الحالي مع اللوحة.
       </AppText>
 

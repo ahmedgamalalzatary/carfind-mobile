@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { ActivityIndicator, View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Sheet, useToast } from '@/components/ui';
+import { AppText, Button, SectionHeader, Sheet, useToast } from '@/components/ui';
 import { MIME, saveToDevice, shareFile } from '@/lib/files';
 import { useTheme } from '@/theme';
 
@@ -72,7 +72,7 @@ export function ExportProvider({ children }: { children: ReactNode }) {
   return (
     <ExportContext.Provider value={start}>
       {children}
-      <Sheet visible={state.step !== 'idle'} title={state.step === 'idle' ? '' : state.title} onClose={close}>
+      <Sheet visible={state.step !== 'idle'} title={state.step === 'idle' ? '' : state.title} icon="download-outline" onClose={close}>
         {state.step === 'downloading' ? (
           <View style={{ alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
             <ActivityIndicator size="large" color={colors.primary} />
@@ -81,9 +81,9 @@ export function ExportProvider({ children }: { children: ReactNode }) {
           </View>
         ) : state.step === 'ready' ? (
           <View style={{ gap: spacing.md }}>
-            <AppText weight="bold">{fileNameOf(state.uri)}</AppText>
-            <Button label="حفظ على الهاتف" onPress={() => void save()} fullWidth />
-            <Button label="مشاركة" variant="secondary" onPress={() => void share()} fullWidth />
+            <SectionHeader title={fileNameOf(state.uri)} subtitle="الملف جاهز" icon="file-check-outline" tone="success" />
+            <Button label="حفظ على الهاتف" icon="content-save-outline" onPress={() => void save()} fullWidth />
+            <Button label="مشاركة" icon="share-variant" variant="secondary" onPress={() => void share()} fullWidth />
           </View>
         ) : null}
       </Sheet>

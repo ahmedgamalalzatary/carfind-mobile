@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import type { TransferProgress } from '@/api/client';
 import { ApiError, toApiError } from '@/api/errors';
-import { AppText, Button, Card, ProgressBar, Sheet, TextField } from '@/components/ui';
+import { Banner, Button, Card, DropZone, ProgressBar, SectionHeader, Sheet, TextField } from '@/components/ui';
 import { formatBytes } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -118,18 +118,15 @@ export function UploadSheet({
   };
 
   return (
-    <Sheet visible={visible} title={title} onClose={close}>
+    <Sheet visible={visible} title={title} icon="cloud-upload-outline" onClose={close}>
       <View style={{ gap: spacing.md }}>
-        <AppText color="textMuted">{`Excel أو CSV، حتى ${formatBytes(rules.maxBytes)}.`}</AppText>
-
         {file ? (
           <Card>
-            <AppText weight="bold">{file.name}</AppText>
-            {file.size ? <AppText color="textMuted">{formatBytes(file.size)}</AppText> : null}
+            <SectionHeader title={file.name} subtitle={file.size ? formatBytes(file.size) : undefined} icon="file-excel-outline" tone="success" />
           </Card>
         ) : null}
 
-        <Button label={file ? 'اختيار ملف آخر' : 'اختيار ملف'} variant="secondary" onPress={() => void choose()} disabled={uploading} />
+        <DropZone label={file ? 'اختيار ملف آخر' : 'اختيار ملف'} hint={`Excel أو CSV، حتى ${formatBytes(rules.maxBytes)}.`} onPress={() => void choose()} disabled={uploading} />
 
         {file && renameable ? (
           <TextField
@@ -144,9 +141,7 @@ export function UploadSheet({
         {extra}
 
         {problem && !duplicate ? (
-          <Card tone="danger" accessibilityRole="alert">
-            <AppText>{problem}</AppText>
-          </Card>
+          <Banner tone="danger" message={problem} />
         ) : null}
 
         {progress ? (

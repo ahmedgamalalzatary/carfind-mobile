@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { Badge, Banner, Button, ErrorState, LoadingState, Sheet, TextField, useToast } from '@/components/ui';
+import { Badge, Banner, Button, DetailsBox, ErrorState, LoadingState, Sheet, TextField, useToast } from '@/components/ui';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
@@ -30,7 +30,7 @@ export function CertificateSheet({ id, onClose }: { id: string | null; onClose: 
   const title = detail.data ? certificateTitle(detail.data) : 'الشهادة';
 
   return (
-    <Sheet visible={id !== null} title={editing ? `تعديل ${title}` : title} onClose={close}>
+    <Sheet visible={id !== null} title={editing ? `تعديل ${title}` : title} icon={editing ? 'pencil-outline' : 'certificate-outline'} onClose={close}>
       {detail.isPending ? (
         <LoadingState />
       ) : detail.isError ? (
@@ -66,7 +66,7 @@ function Details({ detail: d, onEdit }: { detail: CertificateDetail; onEdit: () 
   };
 
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.md }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge text={status.label} tone={status.tone} />
         {d.isManuallyEdited ? <Badge text="مُعدلة يدوياً" tone="warning" /> : null}
@@ -74,27 +74,29 @@ function Details({ detail: d, onEdit }: { detail: CertificateDetail; onEdit: () 
         {d.isRemovedFromDrive ? <Badge text="محذوفة من Drive" tone="danger" /> : null}
       </View>
       {d.statusNote ? <Banner tone="warning" message={d.statusNote} /> : null}
-      <Field label="اسم الملف" value={d.fileName} />
-      <Field label="اللوحة" value={d.plateDisplay} />
-      <Field label="الماركة" value={d.make} />
-      <Field label="الموديل" value={d.model} />
-      <Field label="اللون" value={d.color} />
-      <Field label="المؤجر" value={d.lessor} />
-      <Field label="الدفعة" value={d.batchNo} />
-      <Field label="تاريخ الإضافة" value={formatDateTime(d.addedAt)} />
-      <Field label="تاريخ الإنشاء في Drive" value={d.driveCreatedAt ? formatDateTime(d.driveCreatedAt) : null} />
-      <Field label="آخر تعديل في Drive" value={d.driveModifiedAt ? formatDateTime(d.driveModifiedAt) : null} />
-      <Field label="تاريخ الاستخراج" value={d.extractedAt ? formatDateTime(d.extractedAt) : null} />
-      <Field label="عدد محاولات الاستخراج" value={String(d.extractionAttempts)} />
-      <Field label="حجم الملف" value={d.fileSize ? formatBytes(d.fileSize) : null} />
-      <Button label="عرض الشهادة" onPress={() => openViewer(d)} fullWidth />
+      <DetailsBox>
+        <Field label="اسم الملف" value={d.fileName} />
+        <Field label="اللوحة" value={d.plateDisplay} />
+        <Field label="الماركة" value={d.make} />
+        <Field label="الموديل" value={d.model} />
+        <Field label="اللون" value={d.color} />
+        <Field label="المؤجر" value={d.lessor} />
+        <Field label="الدفعة" value={d.batchNo} />
+        <Field label="تاريخ الإضافة" value={formatDateTime(d.addedAt)} />
+        <Field label="تاريخ الإنشاء في Drive" value={d.driveCreatedAt ? formatDateTime(d.driveCreatedAt) : null} />
+        <Field label="آخر تعديل في Drive" value={d.driveModifiedAt ? formatDateTime(d.driveModifiedAt) : null} />
+        <Field label="تاريخ الاستخراج" value={d.extractedAt ? formatDateTime(d.extractedAt) : null} />
+        <Field label="عدد محاولات الاستخراج" value={String(d.extractionAttempts)} />
+        <Field label="حجم الملف" value={d.fileSize ? formatBytes(d.fileSize) : null} />
+      </DetailsBox>
+      <Button label="عرض الشهادة" icon="file-pdf-box" onPress={() => openViewer(d)} fullWidth />
       {manage ? (
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Button label="إعادة المعالجة" variant="secondary" onPress={() => void retry()} loading={retrying} disabled={d.status === 'Processing'} fullWidth />
+            <Button label="إعادة المعالجة" icon="refresh" variant="secondary" onPress={() => void retry()} loading={retrying} disabled={d.status === 'Processing'} fullWidth />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="تعديل" variant="secondary" onPress={onEdit} disabled={d.status === 'Processing'} fullWidth />
+            <Button label="تعديل" icon="pencil-outline" variant="secondary" onPress={onEdit} disabled={d.status === 'Processing'} fullWidth />
           </View>
         </View>
       ) : null}
@@ -138,7 +140,7 @@ function EditPanel({ detail, onDone }: { detail: CertificateDetail; onDone: () =
       <TextField label="اللون" value={form.color} onChangeText={set('color')} />
       <TextField label="المؤجر" value={form.lessor} onChangeText={set('lessor')} />
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label="حفظ" onPress={() => void save()} loading={busy} fullWidth />
+      <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
       <Button label="إلغاء" variant="ghost" onPress={onDone} disabled={busy} fullWidth />
     </View>
   );

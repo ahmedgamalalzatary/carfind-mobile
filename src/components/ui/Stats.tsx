@@ -47,16 +47,16 @@ export function StatGrid({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>;
 }
 
-/** A person's mark: an account icon on a soft green square, with a dot for active (green) or stopped (red). */
+/** A person's mark: an account icon on a soft green circle, with a dot for active (green) or stopped (red). */
 export function Avatar({ active, size = 46 }: { active?: boolean; size?: number }) {
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size }}>
       <View
         style={{
           width: size,
           height: size,
-          borderRadius: radius.md,
+          borderRadius: size / 2,
           backgroundColor: colors.primarySoft,
           alignItems: 'center',
           justifyContent: 'center',
@@ -79,6 +79,39 @@ export function Avatar({ active, size = 46 }: { active?: boolean; size?: number 
           }}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** A person at the top of a page: the avatar, name, email, and badges (role, group, state). */
+export function PersonHero({ name, email, active, children }: { name: string; email?: string | null; active?: boolean; children?: React.ReactNode }) {
+  const { colors, radius, spacing, shadows } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.lg,
+        padding: spacing.lg,
+        borderRadius: radius.xl,
+        borderWidth: 1,
+        borderColor: `${colors.primary}40`,
+        backgroundColor: colors.surface,
+        boxShadow: shadows.card,
+      }}
+    >
+      <Avatar active={active} size={68} />
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <AppText variant="title" weight="bold">
+          {name}
+        </AppText>
+        {email ? (
+          <AppText variant="label" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+            {email}
+          </AppText>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{children}</View>
+      </View>
     </View>
   );
 }

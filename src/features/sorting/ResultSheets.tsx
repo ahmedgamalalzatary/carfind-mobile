@@ -5,7 +5,7 @@ import { Linking, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Sheet, TextField, useConfirm, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Chip, Sheet, TextField, useConfirm, useToast } from '@/components/ui';
 import { useBanks } from '@/features/files/queries';
 import { formatNumber } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
@@ -13,12 +13,7 @@ import { useTheme } from '@/theme';
 
 import { appendJobToCheckFile, locationUrl, recordEditFrom, removeMatch, updateRecord, type FlatRow, type RecordEdit } from './results';
 
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <Card tone="danger" accessibilityRole="alert">
-      <AppText>{text}</AppText>
-    </Card>
-  ) : null;
+const Problem = ({ text }: { text: string | null }) => (text ? <Banner tone="danger" message={text} /> : null);
 
 export function RowActionsSheet({
   jobId,
@@ -67,14 +62,14 @@ export function RowActionsSheet({
   };
 
   return (
-    <Sheet visible title={plate} onClose={onClose}>
+    <Sheet visible title={plate} subtitle={`من ملف «${row.dataFileName}»`} icon="car-outline" onClose={onClose}>
       <View style={{ gap: spacing.sm }}>
-        <AppText color="textMuted">{`من ملف «${row.dataFileName}»`}</AppText>
-        <Button label="نسخ اللوحة" variant="secondary" onPress={() => onCopy(plate, 'تم نسخ اللوحة.')} fullWidth />
-        {location ? <Button label="فتح الموقع" variant="secondary" onPress={() => void Linking.openURL(location)} fullWidth /> : null}
+        <Button label="نسخ اللوحة" icon="content-copy" variant="secondary" onPress={() => onCopy(plate, 'تم نسخ اللوحة.')} fullWidth />
+        {location ? <Button label="فتح الموقع" icon="map-marker-outline" variant="secondary" onPress={() => void Linking.openURL(location)} fullWidth /> : null}
         {canEdit ? (
           <Button
             label="تعديل السجل"
+            icon="pencil-outline"
             onPress={() => {
               onClose();
               onEdit(row);
@@ -86,8 +81,8 @@ export function RowActionsSheet({
             تعديل السجل متاح حين يعرض الفرز كل أعمدة البيانات.
           </AppText>
         )}
-        <Button label="إزالة من هذه النتيجة" variant="secondary" onPress={() => void remove(false)} fullWidth />
-        <Button label="حذف من ملف البيانات نهائياً" variant="danger" onPress={() => void remove(true)} fullWidth />
+        <Button label="إزالة من هذه النتيجة" icon="playlist-remove" variant="secondary" onPress={() => void remove(false)} fullWidth />
+        <Button label="حذف من ملف البيانات نهائياً" icon="trash-can-outline" variant="danger" onPress={() => void remove(true)} fullWidth />
       </View>
     </Sheet>
   );
@@ -136,7 +131,7 @@ function RecordEditForm({ row, onClose, onSaved }: { row: FlatRow; onClose: () =
   };
 
   return (
-    <Sheet visible title="تعديل السجل" onClose={onClose}>
+    <Sheet visible title="تعديل السجل" icon="pencil-outline" iconTone="warning" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         {FIELDS.map((f) => (
           <TextField
@@ -153,7 +148,7 @@ function RecordEditForm({ row, onClose, onSaved }: { row: FlatRow; onClose: () =
           يتغير السجل في ملف البيانات وفي كل نتيجة فرز ظهر فيها.
         </AppText>
         <Problem text={problem} />
-        <Button label="حفظ" onPress={() => void save()} loading={busy} fullWidth />
+        <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );
@@ -186,19 +181,19 @@ export function AppendToCheckFileSheet({ jobId, visible, onClose }: { jobId: str
   };
 
   return (
-    <Sheet visible={visible} title="إضافة اللوحات إلى ملف التشييك" onClose={onClose}>
+    <Sheet visible={visible} title="إضافة اللوحات إلى ملف التشييك" icon="file-check-outline" iconTone="teal" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <AppText color="textMuted">تُضاف كل لوحات هذه العملية (المطابقة وغير المطابقة) إلى ملف التشييك النشط باسم البنك الذي تختاره.</AppText>
-        <TextField label="اسم البنك" value={bankName} onChangeText={setBankName} maxLength={150} hint="اتركه فارغاً ليُسجَّل «غير محدد»." />
+        <TextField label="اسم البنك" icon="bank-outline" value={bankName} onChangeText={setBankName} maxLength={150} hint="اتركه فارغاً ليُسجَّل «غير محدد»." />
         {banks.data?.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {banks.data.map((b) => (
-              <Button key={b.name} label={b.name} size="sm" variant={bankName === b.name ? 'primary' : 'secondary'} onPress={() => setBankName(b.name)} />
+              <Chip key={b.name} role="button" icon="bank-outline" label={b.name} selected={bankName === b.name} onPress={() => setBankName(b.name)} />
             ))}
           </View>
         ) : null}
         <Problem text={problem} />
-        <Button label="إضافة" onPress={() => void submit()} loading={busy} fullWidth />
+        <Button label="إضافة" icon="plus" onPress={() => void submit()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

@@ -3,11 +3,11 @@
 // this phone is announced once when it ends.
 import * as Clipboard from 'expo-clipboard';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Button, Card, SectionHeader, useToast } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, MetricStrip, SectionHeader, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -21,7 +21,7 @@ import { FILTER_TYPES, JOB_STATUS, jobDoneMessage, SOURCE_LABELS } from './rules
 import { useSortingStore } from './store';
 
 export function LatestJobCard() {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const startExport = useExport();
   const latest = useLatestJob();
@@ -53,37 +53,40 @@ export function LatestJobCard() {
 
   return (
     <Card accessibilityLabel="آخر عملية فرز">
-      <SectionHeader title="آخر عملية فرز" icon="layers-outline" tone="violet" trailing={<Badge text={status.label} tone={status.tone} />} />
-      <AppText color="textMuted">
-        {`${SOURCE_LABELS[job.sourceType]} • ${FILTER_TYPES.find((f) => f.value === job.filterType)?.label ?? ''} • ${formatDateTime(job.createdAt)}`}
-      </AppText>
+      <SectionHeader
+        title="آخر عملية فرز"
+        subtitle={`${SOURCE_LABELS[job.sourceType]} • ${FILTER_TYPES.find((f) => f.value === job.filterType)?.label ?? ''} • ${formatDateTime(job.createdAt)}`}
+        icon="layers-outline"
+        tone="violet"
+        trailing={<Badge text={status.label} tone={status.tone} />}
+      />
       {job.status === 'Processing' ? (
-        <AppText>{`جارٍ فرز ${formatNumber(job.totalReferralPlates)} لوحة…`}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <ActivityIndicator color={colors.primary} />
+          <AppText weight="semibold">{`جارٍ فرز ${formatNumber(job.totalReferralPlates)} لوحة…`}</AppText>
+        </View>
       ) : (
-        <AppText>
-          {`${formatNumber(job.totalReferralPlates)} لوحة • ${formatNumber(job.matchedPlatesCount)} مطابقة • ${formatNumber(job.unmatchedPlatesCount)} غير مطابقة` +
-            (job.skippedPlatesCount ? ` • ${formatNumber(job.skippedPlatesCount)} مستبعدة` : '')}
-        </AppText>
+        <MetricStrip
+          items={[
+            { label: 'لوحة', value: job.totalReferralPlates },
+            { label: 'مطابقة', value: job.matchedPlatesCount, tone: 'success' },
+            { label: 'غير مطابقة', value: job.unmatchedPlatesCount, tone: 'neutral' },
+            ...(job.skippedPlatesCount ? [{ label: 'مستبعدة', value: job.skippedPlatesCount, tone: 'warning' as const }] : []),
+          ]}
+        />
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {job.status === 'Completed' ? (
-          <>
-            <Button label="عرض النتائج" size="sm" onPress={() => openResults(job)} />
-            <Button label="نسخ النتائج" size="sm" variant="secondary" onPress={() => void copyResults()} />
-            <Button
-              label="تقرير Excel"
-              size="sm"
-              variant="secondary"
-              onPress={() =>
-                startExport('تقرير الفرز', exportFileName('تقرير الفرز', 'xlsx'), (target, signal) => exportJob(api(), job.id, target, signal), MIME.xlsx)
-              }
-            />
-          </>
-        ) : null}
-        {job.status !== 'Processing' ? (
-          <Button label="إخفاء" size="sm" variant="ghost" onPress={() => useSortingStore.getState().hide(job.id)} />
-        ) : null}
-      </View>
+      {job.status === 'Completed' ? <Button label="عرض النتائج" icon="table-eye" onPress={() => openResults(job)} fullWidth /> : null}
+      <ActionBar
+        actions={[
+          job.status === 'Completed' && { label: 'نسخ النتائج', icon: 'content-copy', onPress: () => void copyResults() },
+          job.status === 'Completed' && {
+            label: 'تقرير Excel',
+            icon: 'microsoft-excel',
+            onPress: () => startExport('تقرير الفرز', exportFileName('تقرير الفرز', 'xlsx'), (target, signal) => exportJob(api(), job.id, target, signal), MIME.xlsx),
+          },
+          job.status !== 'Processing' && { label: 'إخفاء', icon: 'eye-off-outline', tone: 'neutral', onPress: () => useSortingStore.getState().hide(job.id) },
+        ]}
+      />
     </Card>
   );
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Banner, Button, Card, Choices, EmptyState, ErrorState, Field, LoadingState, SearchBox, SectionHeader, Sheet, StatGrid, StatTile, TextField, ThemedRefreshControl, useConfirm } from '@/components/ui';
+import { ActionBar, AppText, Avatar, Badge, Banner, Button, Card, DetailsBox, Divider, EmptyState, ErrorState, Field, FilterChips, ListHeading, LoadingState, SearchBox, SectionHeader, Sheet, StatGrid, StatTile, TextField, ThemedRefreshControl, useConfirm } from '@/components/ui';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -37,7 +37,7 @@ export function GroupsScreen() {
           <StatTile label="بدون مشرف" value={k.noAdmin} icon="account-alert-outline" tone="warning" />
           <StatTile label="الأعضاء" value={k.members} icon="account-multiple-outline" tone="teal" />
         </StatGrid>
-        <Choices role="tab" options={GROUP_FILTERS} value={filter} onChange={setFilter} />
+        <FilterChips options={GROUP_FILTERS.map(([value, label]) => ({ value, label }))} value={filter} onChange={setFilter} />
         {shown.length ? (
           shown.map((g) => <GroupCard key={g.id} group={g} onPress={() => setOpened(g)} />)
         ) : (
@@ -53,7 +53,7 @@ export function GroupsScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<ThemedRefreshControl refreshing={groups.isRefetching} onRefresh={() => void groups.refetch()} />}
     >
-      <Button label="مجموعة جديدة" onPress={() => setCreating(true)} fullWidth />
+      <Button label="مجموعة جديدة" icon="account-multiple-plus-outline" onPress={() => setCreating(true)} fullWidth />
       <SearchBox placeholder="بحث بالاسم أو المشرف" onSearch={setSearch} />
       {body}
       {opened ? <GroupSheet key={opened.id} group={opened} onClose={() => setOpened(null)} /> : null}
@@ -74,6 +74,7 @@ function GroupCard({ group: g, onPress }: { group: GroupRow; onPress: () => void
           tone={g.isActive ? 'primary' : 'neutral'}
           trailing={<Badge text={g.isActive ? 'نشطة' : 'موقوفة'} tone={g.isActive ? 'success' : 'danger'} />}
         />
+        <Divider />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           <Badge text={`${formatNumber(g.membersCount)} عضو`} tone="teal" icon="account-multiple-outline" />
           <Badge text={`حد البيانات: ${rowLimitText(g.maxDataFileRows)}`} tone="info" icon="database-outline" />
@@ -96,7 +97,7 @@ function CreateGroupSheet({ onClose }: { onClose: () => void }) {
     if (!invalid) void run('create', () => createGroup(api(), { name: name.trim(), adminId: admin!.id }), 'تم إنشاء المجموعة.', onClose);
   };
   return (
-    <Sheet visible title="مجموعة جديدة" onClose={onClose}>
+    <Sheet visible title="مجموعة جديدة" icon="account-multiple-plus-outline" onClose={onClose}>
       {picking ? (
         <LookupPanel
           kind="admins"
@@ -108,8 +109,8 @@ function CreateGroupSheet({ onClose }: { onClose: () => void }) {
         />
       ) : (
         <View style={{ gap: spacing.sm }}>
-          <TextField label="اسم المجموعة" value={name} onChangeText={setName} maxLength={150} />
-          <Button label={admin ? `المشرف: ${admin.name}` : 'اختيار مشرف'} variant="secondary" onPress={() => setPicking(true)} fullWidth />
+          <TextField label="اسم المجموعة" icon="account-group-outline" value={name} onChangeText={setName} maxLength={150} />
+          <Button label={admin ? `المشرف: ${admin.name}` : 'اختيار مشرف'} icon="account-tie" variant="secondary" onPress={() => setPicking(true)} fullWidth />
           {problem ? <Banner tone="danger" message={problem} /> : null}
           <Button label="إنشاء" onPress={save} loading={busy === 'create'} fullWidth />
         </View>
@@ -164,7 +165,7 @@ function GroupSheet({ group: g, onClose }: { group: GroupRow; onClose: () => voi
   if (view === 'rename')
     body = (
       <View style={{ gap: spacing.sm }}>
-        <TextField label="اسم المجموعة" value={name} onChangeText={setName} maxLength={150} />
+        <TextField label="اسم المجموعة" icon="account-group-outline" value={name} onChangeText={setName} maxLength={150} />
         {problem ? <Banner tone="danger" message={problem} /> : null}
         <Button label="حفظ" onPress={rename} loading={busy === 'rename'} fullWidth />
         <Button label="رجوع" variant="ghost" onPress={back} fullWidth />
@@ -192,14 +193,28 @@ function GroupSheet({ group: g, onClose }: { group: GroupRow; onClose: () => voi
     const shown = (members.data ?? []).filter((m) => !term || m.fullName.toLowerCase().includes(term) || m.email.toLowerCase().includes(term));
     body = (
       <View style={{ gap: spacing.md }}>
-        <Badge text={active ? 'نشطة' : 'موقوفة'} tone={active ? 'success' : 'danger'} />
         <Card>
-          <AppText weight="bold">المشرف</AppText>
-          <AppText>{adminName ?? 'بدون مشرف'}</AppText>
+          <SectionHeader
+            title="المشرف"
+            subtitle={adminName ?? 'بدون مشرف'}
+            icon="account-tie"
+            tone={adminName ? 'primary' : 'warning'}
+            trailing={<Badge text={active ? 'نشطة' : 'موقوفة'} tone={active ? 'success' : 'danger'} />}
+          />
+          <DetailsBox>
+            <Field label="أُنشئت" value={formatDate(g.createdAt)} />
+            <Field label="حد صفوف البيانات" value={rowLimitText(g.maxDataFileRows)} />
+          </DetailsBox>
+          <ActionBar
+            actions={[
+              { label: 'إضافة عضو', icon: 'account-plus-outline', onPress: () => setView('add') },
+              { label: 'تعديل الاسم', icon: 'pencil-outline', tone: 'warning', onPress: () => setView('rename') },
+              { label: adminName ? 'تغيير المشرف' : 'تعيين مشرف', icon: 'account-switch-outline', tone: 'teal', onPress: () => setView('admin') },
+              { label: 'حد البيانات', accessibilityLabel: 'حد صفوف البيانات', icon: 'database-cog-outline', tone: 'info', onPress: () => setView('limit') },
+            ]}
+          />
         </Card>
-        <Field label="أُنشئت" value={formatDate(g.createdAt)} />
-        <Field label="حد صفوف البيانات" value={rowLimitText(g.maxDataFileRows)} />
-        <AppText weight="bold">{`الأعضاء (${formatNumber(count)})`}</AppText>
+        <ListHeading title={`الأعضاء (${formatNumber(count)})`} />
         <SearchBox placeholder="بحث في الأعضاء" onSearch={setSearch} delayMs={0} />
         {members.isPending ? (
           <LoadingState />
@@ -208,14 +223,16 @@ function GroupSheet({ group: g, onClose }: { group: GroupRow; onClose: () => voi
         ) : shown.length ? (
           shown.map((m) => (
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-              <View style={{ flexShrink: 1 }}>
-                <AppText>{m.fullName}</AppText>
+              <Avatar size={36} />
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold">{m.fullName}</AppText>
                 <AppText variant="caption" color="textMuted">
                   {m.email}
                 </AppText>
               </View>
               <Button
                 label="إزالة"
+                icon="account-remove-outline"
                 size="sm"
                 variant="ghost"
                 accessibilityLabel={`إزالة ${m.fullName}`}
@@ -227,12 +244,8 @@ function GroupSheet({ group: g, onClose }: { group: GroupRow; onClose: () => voi
         ) : (
           <AppText color="textMuted">لا يوجد أعضاء.</AppText>
         )}
-        <Button label="إضافة عضو" variant="secondary" onPress={() => setView('add')} fullWidth />
-        <Button label="تعديل الاسم" variant="secondary" onPress={() => setView('rename')} fullWidth />
-        <Button label={adminName ? 'تغيير المشرف' : 'تعيين مشرف'} variant="secondary" onPress={() => setView('admin')} fullWidth />
-        <Button label="حد صفوف البيانات" variant="secondary" onPress={() => setView('limit')} fullWidth />
-        <Button label={active ? 'إيقاف المجموعة' : 'تفعيل المجموعة'} variant={active ? 'danger' : 'primary'} onPress={toggle} loading={busy === 'toggle'} fullWidth />
-        <Button label="حذف المجموعة" variant="danger" onPress={remove} disabled={count > 0} loading={busy === 'delete'} fullWidth />
+        <Button label={active ? 'إيقاف المجموعة' : 'تفعيل المجموعة'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} variant={active ? 'secondary' : 'primary'} onPress={toggle} loading={busy === 'toggle'} fullWidth />
+        <Button label="حذف المجموعة" icon="trash-can-outline" variant="danger" onPress={remove} disabled={count > 0} loading={busy === 'delete'} fullWidth />
         {count > 0 ? (
           <AppText variant="caption" color="textMuted">
             لا تُحذف المجموعة إلا وهي فارغة.
@@ -243,10 +256,8 @@ function GroupSheet({ group: g, onClose }: { group: GroupRow; onClose: () => voi
   }
 
   return (
-    <Sheet visible title={name} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 600 }} keyboardShouldPersistTaps="handled">
-        {body}
-      </ScrollView>
+    <Sheet visible title={name} icon="account-group" onClose={onClose}>
+      {body}
     </Sheet>
   );
 }

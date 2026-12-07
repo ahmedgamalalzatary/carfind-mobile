@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Sheet, TextField } from '@/components/ui';
+import { AppText, Banner, Button, Sheet, TextField } from '@/components/ui';
 import { CheckResultSheet, type CheckOutcome } from '@/features/checks/CheckResultSheet';
 import { useLocationGuard } from '@/features/location/LocationGuard';
 import { PlateInput, type PlateValue } from '@/features/plates/PlateInput';
@@ -69,7 +69,7 @@ export function QuickAddSheet({ visible, onClose, onAdded }: { visible: boolean;
 
   return (
     <>
-      <Sheet visible={visible} title="إضافة لوحة إلى الأرشيف" onClose={onClose}>
+      <Sheet visible={visible} title="إضافة لوحة إلى الأرشيف" icon="plus-circle-outline" onClose={onClose}>
         <View style={{ gap: spacing.md }}>
           <PlateInput key={inputKey} onChange={setPlate} showErrors={tried} />
           <TextField label="اسم المسجل *" value={recorderName} onChangeText={setRecorderName} maxLength={200} />
@@ -79,12 +79,8 @@ export function QuickAddSheet({ visible, onClose, onAdded }: { visible: boolean;
           <AppText variant="caption" color="textMuted">
             تُفحص اللوحة على ملف التشييك النشط ويُسجَّل موقعك الحالي معها.
           </AppText>
-          {problem ? (
-            <Card tone="danger" accessibilityRole="alert">
-              <AppText>{problem}</AppText>
-            </Card>
-          ) : null}
-          <Button label="إضافة" onPress={() => void submit()} loading={busy} fullWidth />
+          {problem ? <Banner tone="danger" message={problem} /> : null}
+          <Button label="إضافة" icon="plus" onPress={() => void submit()} loading={busy} fullWidth />
         </View>
       </Sheet>
       <CheckResultSheet outcome={outcome} onClose={() => setOutcome(null)} />

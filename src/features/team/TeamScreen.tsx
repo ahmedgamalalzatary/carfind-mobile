@@ -1,12 +1,13 @@
 // The admin's members (contract 11): search, paged; a card opens the member's sheet.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Avatar, Badge, Card, EmptyState, ErrorState, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Avatar, Badge, Card, Divider, EmptyState, ErrorState, InfoChips, LoadingState, PaginationBar, SearchBox, SectionHeader, ThemedRefreshControl } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { listMembers } from './api';
@@ -18,7 +19,7 @@ export function TeamScreen() {
   const { spacing } = useTheme();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [opened, setOpened] = useState<Member | null>(null);
+  const [opened, setOpened] = useState<{ member: Member; startAt: 'member' | 'files' } | null>(null);
   const list = useQuery({
     queryKey: teamKeys.page(page, search),
     queryFn: ({ signal }) => listMembers(api(), page, search, signal),
@@ -32,8 +33,9 @@ export function TeamScreen() {
   else
     body = (
       <>
+        <SectionHeader title="أعضاء المجموعة الميدانية" icon="account-group" trailing={<Badge text={`${formatNumber(list.data.totalCount)} عضو`} tone="success" />} />
         {list.data.items.map((m) => (
-          <MemberCard key={m.id} member={m} onPress={() => setOpened(m)} />
+          <MemberCard key={m.id} member={m} onOpen={(startAt) => setOpened({ member: m, startAt })} />
         ))}
         <PaginationBar
           page={page}
@@ -59,17 +61,17 @@ export function TeamScreen() {
         }}
       />
       {body}
-      {opened ? <MemberSheet key={opened.id} member={opened} onClose={() => setOpened(null)} /> : null}
+      {opened ? <MemberSheet key={`${opened.member.id}-${opened.startAt}`} member={opened.member} startAt={opened.startAt} onClose={() => setOpened(null)} /> : null}
     </ScrollView>
   );
 }
 
-function MemberCard({ member: m, onPress }: { member: Member; onPress: () => void }) {
+function MemberCard({ member: m, onOpen }: { member: Member; onOpen: (startAt: 'member' | 'files') => void }) {
   const { spacing } = useTheme();
   const granted = MEMBER_PERMISSIONS.filter((k) => m.permissions[k]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`العضو ${m.fullName}`} onPress={onPress}>
-      <Card>
+    <Card>
+      <Pressable accessibilityRole="button" accessibilityLabel={`العضو ${m.fullName}`} onPress={() => onOpen('member')} style={{ gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Avatar active={m.isActive} />
           <View style={{ flex: 1, gap: spacing.xxs }}>
@@ -82,7 +84,8 @@ function MemberCard({ member: m, onPress }: { member: Member; onPress: () => voi
           </View>
           <Badge text={m.isActive ? 'نشط' : 'موقوف'} tone={m.isActive ? 'success' : 'danger'} />
         </View>
-        <AppText variant="caption" color="textSubtle">{`انضم ${formatDate(m.createdAt)}`}</AppText>
+        <Divider />
+        <InfoChips items={[{ icon: 'calendar-account-outline', text: `انضم ${formatDate(m.createdAt)}`, tone: 'neutral' }]} />
         {granted.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {granted.map((k) => (
@@ -94,7 +97,20 @@ function MemberCard({ member: m, onPress }: { member: Member; onPress: () => voi
             بلا صلاحيات إضافية
           </AppText>
         )}
-      </Card>
-    </Pressable>
+      </Pressable>
+      <ActionBar
+        actions={[
+          { label: 'الصلاحيات', accessibilityLabel: `صلاحيات ${m.fullName}`, icon: 'shield-key-outline', onPress: () => onOpen('member') },
+          { label: 'ملفات الفرز', accessibilityLabel: `ملفات الفرز لـ ${m.fullName}`, icon: 'folder-account-outline', tone: 'teal', onPress: () => onOpen('files') },
+          {
+            label: 'المطابقات',
+            accessibilityLabel: `اللوحات المطابقة لـ ${m.fullName}`,
+            icon: 'alert-decagram-outline',
+            tone: 'warning',
+            onPress: () => router.push({ pathname: '/matched-plates', params: { userId: m.id, name: m.fullName } }),
+          },
+        ]}
+      />
+    </Card>
   );
 }

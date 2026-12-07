@@ -194,7 +194,7 @@ describe('MemberLocationsScreen', () => {
     });
     await renderSignedIn(<MemberLocationsScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'طلب المواقع' }));
-    expect(await screen.findByText('1 متاح • 1 غير متاح')).toBeOnTheScreen();
+    expect(await screen.findByText('1 غير متاح')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'موقع سارة أحمد' })).toBeOnTheScreen();
     expect(screen.getByText('الجهاز مقفل أو خدمة الموقع غير مفعلة')).toBeOnTheScreen();
 

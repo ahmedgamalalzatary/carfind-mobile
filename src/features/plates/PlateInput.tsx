@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Choices, Icon, PlateTag, TextField } from '@/components/ui';
+import { Choices, TextField } from '@/components/ui';
 import { formatPlate, MAX_DIGITS, MAX_LETTERS, parsePlate, plateError, type ParsedPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
+
+import { PlateCells } from './PlateCells';
 
 export type PlateValue = { plate: ParsedPlate; error: string | null };
 
@@ -57,8 +59,8 @@ export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors
       <Choices
         role="tab"
         options={[
-          ['text', 'كتابة حرة'],
-          ['boxes', 'مربعات'],
+          ['text', 'كتابة حرة', 'keyboard-outline'],
+          ['boxes', 'مربعات', 'view-grid-outline'],
         ]}
         value={mode}
         onChange={switchTo}
@@ -101,13 +103,7 @@ export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors
         </View>
       )}
 
-      {preview ? (
-        // The plate as understood, drawn like a plate: what will be sent.
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Icon name={error ? 'card-bulleted-off-outline' : 'card-text-outline'} color={error ? 'textSubtle' : 'primary'} size={22} />
-          <PlateTag plate={preview} dim={Boolean(error)} accessibilityLabel={`اللوحة: ${preview}`} />
-        </View>
-      ) : null}
+      <PlateCells plate={plate} valid={!error} accessibilityLabel={preview ? `اللوحة: ${preview}` : undefined} />
     </View>
   );
 }

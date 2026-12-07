@@ -53,21 +53,21 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
   };
 
   return (
-    <Sheet visible={matched !== null} title={MATCHED_TITLE} onClose={close}>
+    <Sheet visible={matched !== null} title={MATCHED_TITLE} icon="alert-octagon" iconTone="danger" onClose={close}>
       {matched ? (
         <View style={{ gap: spacing.sm }}>
           <AppText color="textMuted">{`في تسجيل «${matched.name}»`}</AppText>
           {matched.plates.map((p) => (
             <Card key={p.id} tone="danger" accessibilityLabel={`لوحة مطلوبة ${formatPlate(p.normalizedPlate)}`}>
               <PlateTag plate={formatPlate(p.normalizedPlate)} tone="danger" />
-              {p.bankName ? <AppText>{`البنك: ${p.bankName}`}</AppText> : null}
+              {p.bankName ? <AppText weight="bold">{`البنك: ${p.bankName}`}</AppText> : null}
               {p.vehicleTypeInCheckFile ? <AppText color="textMuted">{`النوع في ملف التشييك: ${p.vehicleTypeInCheckFile}`}</AppText> : null}
               {[p.district, p.street].filter(Boolean).length ? (
                 <AppText color="textMuted">{[p.district, p.street].filter(Boolean).join(' - ')}</AppText>
               ) : null}
             </Card>
           ))}
-          <Button label="تم" onPress={close} fullWidth />
+          <Button label="تم" icon="check" onPress={close} fullWidth />
         </View>
       ) : null}
     </Sheet>

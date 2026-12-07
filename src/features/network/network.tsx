@@ -32,6 +32,7 @@ export function OfflineBanner() {
   if (!offline) return null;
   return (
     <Banner
+      flush
       tone="danger"
       message="لا يوجد اتصال بالإنترنت."
       details={OFFLINE_TIPS}

@@ -2,11 +2,11 @@
 // recording archive) goes into a new data file or one the user may edit.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, Sheet, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, SelectRow, Sheet, TextField, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { fileKeys, useDataFiles } from '@/features/files/queries';
 import { dataFileAccess } from '@/features/files/rules';
@@ -39,7 +39,7 @@ export function ConvertSheet({
   defaultName?: () => string;
   convert?: (target: ConvertTarget) => Promise<ConvertResult>;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const user = useSession((s) => s.session?.user);
@@ -76,32 +76,15 @@ export function ConvertSheet({
     }
   };
 
-  const choice = (selected: boolean) => ({
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: selected ? colors.primary : colors.border,
-    backgroundColor: selected ? colors.primarySoft : colors.surface,
-  });
-
   return (
-    <Sheet visible={visible} title="تحويل إلى ملف بيانات" onClose={onClose}>
+    <Sheet visible={visible} title="تحويل إلى ملف بيانات" icon="database-arrow-right-outline" iconTone="info" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <AppText color="textMuted">{about}</AppText>
         <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
           {canCreate ? (
-            <Pressable accessibilityRole="radio" accessibilityState={{ checked: effectiveMode === 'new' }} onPress={() => setMode('new')} style={choice(effectiveMode === 'new')}>
-              <AppText weight="bold">ملف بيانات جديد</AppText>
-            </Pressable>
+            <SelectRow label="ملف بيانات جديد" icon="file-plus-outline" selected={effectiveMode === 'new'} onPress={() => setMode('new')} />
           ) : null}
-          <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ checked: effectiveMode === 'existing' }}
-            onPress={() => setMode('existing')}
-            style={choice(effectiveMode === 'existing')}
-          >
-            <AppText weight="bold">إضافة إلى ملف موجود</AppText>
-          </Pressable>
+          <SelectRow label="إضافة إلى ملف موجود" icon="file-document-plus-outline" selected={effectiveMode === 'existing'} onPress={() => setMode('existing')} />
         </View>
 
         {effectiveMode === 'new' ? (
@@ -109,11 +92,13 @@ export function ConvertSheet({
         ) : targets.length ? (
           <View style={{ gap: spacing.xs }}>
             {targets.map((f) => (
-              <Button
+              <SelectRow
                 key={f.id}
-                label={`${f.fileName} (${formatNumber(f.rowCount)})`}
-                variant={fileId === f.id ? 'primary' : 'secondary'}
-                size="sm"
+                label={f.fileName}
+                subtitle={`${formatNumber(f.rowCount)} لوحة`}
+                accessibilityLabel={`${f.fileName} (${formatNumber(f.rowCount)})`}
+                icon="table-large"
+                selected={fileId === f.id}
                 onPress={() => setFileId(f.id)}
               />
             ))}
@@ -122,12 +107,8 @@ export function ConvertSheet({
           <AppText color="textMuted">لا توجد ملفات بيانات يمكنك الإضافة إليها.</AppText>
         )}
 
-        {problem ? (
-          <Card tone="danger" accessibilityRole="alert">
-            <AppText>{problem}</AppText>
-          </Card>
-        ) : null}
-        <Button label="تحويل" onPress={() => void submit()} loading={busy} fullWidth />
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        <Button label="تحويل" icon="check" onPress={() => void submit()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

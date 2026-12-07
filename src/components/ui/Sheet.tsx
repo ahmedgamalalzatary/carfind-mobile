@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme, type Tone } from '@/theme';
@@ -14,17 +14,19 @@ export type SheetProps = {
   children: ReactNode;
   /** An icon tile beside the title. */
   icon?: IconName;
+  /** A line under the title. */
+  subtitle?: string;
   iconTone?: Tone;
 };
 
 /** A panel that slides up from the bottom; tapping outside or the close button closes it. */
-export function Sheet({ visible, title, onClose, children, icon, iconTone = 'primary' }: SheetProps) {
+export function Sheet({ visible, title, onClose, children, icon, subtitle, iconTone = 'primary' }: SheetProps) {
   const { colors, radius, spacing, shadows } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.fill}>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]}
           onPress={onClose}
@@ -36,7 +38,7 @@ export function Sheet({ visible, title, onClose, children, icon, iconTone = 'pri
           style={[
             styles.panel,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.sheet,
               borderColor: colors.border,
               borderTopLeftRadius: radius.xl + 6,
               borderTopRightRadius: radius.xl + 6,
@@ -51,14 +53,23 @@ export function Sheet({ visible, title, onClose, children, icon, iconTone = 'pri
           <View style={[styles.handle, { backgroundColor: colors.border, borderRadius: radius.pill }]} />
           <View style={[styles.header, { gap: spacing.md }]}>
             {icon ? <IconTile name={icon} tone={iconTone} /> : null}
-            <AppText variant="title" weight="bold" accessibilityRole="header" style={styles.title}>
-              {title}
-            </AppText>
+            <View style={styles.title}>
+              <AppText variant="title" weight="bold" accessibilityRole="header">
+                {title}
+              </AppText>
+              {subtitle ? (
+                <AppText variant="caption" color="textMuted">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
             <IconButton icon="close" label="إغلاق" onPress={onClose} />
           </View>
-          {children}
+          <ScrollView style={styles.body} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xs }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -69,4 +80,5 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 44, height: 5 },
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1 },
+  body: { flexGrow: 0, flexShrink: 1 },
 });

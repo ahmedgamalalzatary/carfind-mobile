@@ -7,19 +7,7 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import {
-  AppText,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  SearchBox,
-  ThemedRefreshControl,
-  useConfirm,
-  useToast,
-} from '@/components/ui';
+import { ActionBar, Badge, Card, CheckMark, Choices, EmptyState, ErrorState, FilterChips, InfoChips, LoadingState, MetricStrip, SearchBox, SectionHeader, SelectionBar, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { downloadTarget } from '@/features/files/pick';
 import { exportFileName, MIME, saveFilesToDevice } from '@/lib/files';
@@ -42,7 +30,7 @@ const FILTERS: { value: RecordingFilter; label: string }[] = [
 type SheetState = { kind: 'details' | 'edit' | 'append' | 'play'; recording: RecordingSummary } | null;
 
 function RecordingsList() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -63,6 +51,10 @@ function RecordingsList() {
   const shown = filterRecordings(list, search, filter);
   const toggle = (id: string) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const refresh = () => void refreshRecordings(queryClient);
+  const switchSelecting = () => {
+    setSelecting((v) => !v);
+    setSelected([]);
+  };
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     try {
@@ -150,15 +142,6 @@ function RecordingsList() {
     }
   };
 
-  const chip = (selectedChip: boolean) => ({
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: selectedChip ? colors.primary : colors.border,
-    backgroundColor: selectedChip ? colors.primarySoft : colors.surface,
-  });
-
   return (
     <View style={{ flex: 1 }}>
       <FlatList
@@ -170,51 +153,48 @@ function RecordingsList() {
         ListHeaderComponent={
           <View style={{ gap: spacing.sm }}>
             <SearchBox onSearch={setSearch} placeholder="بحث باسم التسجيل" />
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {FILTERS.map((f) => (
-                <Pressable
-                  key={f.value}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: filter === f.value }}
-                  accessibilityLabel={`${f.label} (${counts[f.value]})`}
-                  onPress={() => setFilter(f.value)}
-                  style={chip(filter === f.value)}
-                >
-                  <AppText variant="label" color={filter === f.value ? 'primary' : 'textMuted'}>
-                    {`${f.label} (${formatNumber(counts[f.value])})`}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Button
-                label={selecting ? 'إلغاء التحديد' : 'تحديد تسجيلات'}
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  setSelecting((v) => !v);
-                  setSelected([]);
-                }}
+            <FilterChips options={FILTERS.map((x) => ({ ...x, count: counts[x.value] }))} value={filter} onChange={setFilter} />
+            {selecting ? (
+              <SelectionBar text={`${formatNumber(selected.length)} محدد`}>
+                <ActionBar
+                  actions={[
+                    {
+                      label: 'حفظ الصوت',
+                      accessibilityLabel: 'حفظ صوت المحدد',
+                      icon: 'download',
+                      disabled: !selected.length,
+                      loading: saving,
+                      onPress: () => void saveAudio(list.filter((r) => selected.includes(r.id))),
+                    },
+                    {
+                      label: 'حذف',
+                      accessibilityLabel: `حذف المحدد (${formatNumber(selected.length)})`,
+                      icon: 'trash-can-outline',
+                      tone: 'danger',
+                      disabled: !selected.length,
+                      onPress: removeSelected,
+                    },
+                    { label: 'إلغاء', accessibilityLabel: 'إلغاء التحديد', icon: 'close', tone: 'neutral', onPress: switchSelecting },
+                  ]}
+                />
+              </SelectionBar>
+            ) : (
+              <ActionBar
+                actions={[
+                  { label: 'تحديد', accessibilityLabel: 'تحديد تسجيلات', icon: 'checkbox-multiple-marked-outline', onPress: switchSelecting },
+                  {
+                    label: 'تنزيل الأصوات',
+                    accessibilityLabel: 'تنزيل كل الأصوات',
+                    icon: 'download-multiple',
+                    tone: 'info',
+                    loading: saving,
+                    disabled: !list.length,
+                    onPress: () => void saveAudio(list),
+                  },
+                  { label: 'حذف الكل', icon: 'delete-sweep-outline', tone: 'danger', disabled: !list.length, onPress: removeAll },
+                ]}
               />
-              {selecting ? (
-                <>
-                  <Button label={`حذف المحدد (${formatNumber(selected.length)})`} size="sm" variant="danger" disabled={!selected.length} onPress={removeSelected} />
-                  <Button
-                    label="حفظ صوت المحدد"
-                    size="sm"
-                    variant="secondary"
-                    disabled={!selected.length}
-                    loading={saving}
-                    onPress={() => void saveAudio(list.filter((r) => selected.includes(r.id)))}
-                  />
-                </>
-              ) : (
-                <>
-                  <Button label="تنزيل كل الأصوات" size="sm" variant="secondary" loading={saving} disabled={!list.length} onPress={() => void saveAudio(list)} />
-                  <Button label="حذف الكل" size="sm" variant="danger" disabled={!list.length} onPress={removeAll} />
-                </>
-              )}
-            </View>
+            )}
           </View>
         }
         ListEmptyComponent={
@@ -229,76 +209,73 @@ function RecordingsList() {
           const busy = isProcessing(item.status);
           const isSelected = selected.includes(item.id);
           return (
-            <Card accessibilityLabel={`تسجيل ${item.displayName}`}>
+            <Card accessibilityLabel={`تسجيل ${item.displayName}`} selected={selecting && isSelected}>
               <Pressable
                 accessibilityRole={selecting ? 'checkbox' : 'button'}
                 accessibilityState={selecting ? { checked: isSelected } : undefined}
                 accessibilityLabel={selecting ? `تحديد ${item.displayName}` : `تفاصيل ${item.displayName}`}
                 onPress={() => (selecting ? toggle(item.id) : setSheet({ kind: 'details', recording: item }))}
-                style={{ gap: spacing.xs }}
+                style={{ gap: spacing.sm }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  {selecting ? <AppText weight="bold">{isSelected ? '☑' : '☐'}</AppText> : null}
-                  <AppText weight="bold" style={{ flex: 1 }}>
-                    {item.displayName}
-                  </AppText>
-                  {!item.isRecord ? <Badge text="تشييك يدوي" /> : null}
-                  <Badge text={status.label} tone={status.tone} />
+                  {selecting ? <CheckMark checked={isSelected} /> : null}
+                  <View style={{ flex: 1 }}>
+                    <SectionHeader
+                      title={item.displayName}
+                      subtitle={formatDateTime(item.startedAt)}
+                      icon={item.isRecord ? 'road-variant' : 'playlist-edit'}
+                      tone={item.isRecord ? 'primary' : 'teal'}
+                      trailing={<Badge text={status.label} tone={status.tone} />}
+                    />
+                  </View>
                 </View>
-                <AppText>{`${formatNumber(item.totalPlates)} لوحة • ${formatNumber(item.matchedCount)} مطلوبة • ${formatNumber(item.unmatchedCount)} سليمة`}</AppText>
-                <AppText color="textMuted">
-                  {`${item.durationSeconds !== null ? `المدة ${formatDuration(item.durationSeconds)} • ` : ''}نقاط الموقع ${formatNumber(item.totalGpsPoints)}`}
-                </AppText>
-                <AppText variant="caption" color="textMuted">
-                  {formatDateTime(item.startedAt)}
-                </AppText>
+                <MetricStrip
+                  items={[
+                    { label: 'لوحة', value: item.totalPlates },
+                    { label: 'مطلوبة', value: item.matchedCount, tone: item.matchedCount ? 'danger' : 'neutral' },
+                    { label: 'سليمة', value: item.unmatchedCount, tone: 'success' },
+                  ]}
+                />
+                <InfoChips
+                  items={[
+                    { icon: 'playlist-edit', text: item.isRecord ? null : 'تشييك يدوي', tone: 'teal' },
+                    { icon: 'timer-outline', text: item.durationSeconds !== null ? `المدة ${formatDuration(item.durationSeconds)}` : null },
+                    { icon: 'map-marker-outline', text: `نقاط الموقع ${formatNumber(item.totalGpsPoints)}`, tone: 'teal' },
+                  ]}
+                />
               </Pressable>
               {!selecting ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                  <Button
-                    label="اللوحات"
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => router.push({ pathname: '/recording-plates', params: { id: item.id, name: item.displayName } })}
-                  />
-                  {item.isRecord ? (
-                    <Button
-                      label="إعادة التفريغ"
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy}
-                      onPress={() => void run(() => retryRecording(api(), item.id), 'بدأت إعادة التفريغ.')}
-                    />
-                  ) : null}
-                  <Button
-                    label="Excel"
-                    size="sm"
-                    variant="secondary"
-                    onPress={() =>
-                      startExport(`تصدير «${item.displayName}»`, exportFileName(item.displayName, 'xlsx'), (target, signal) =>
-                        exportRecording(api(), item.id, target, signal),
-                      MIME.xlsx)
-                    }
-                  />
-                  <Button label="تعديل الحي والشارع" size="sm" variant="ghost" disabled={busy} onPress={() => setSheet({ kind: 'edit', recording: item })} />
-                  <Button label="إضافة لملف بيانات" size="sm" variant="ghost" onPress={() => setSheet({ kind: 'append', recording: item })} />
-                  {item.isRecord ? (
-                    <>
-                      <Button label="تشغيل الصوت" size="sm" variant="ghost" onPress={() => setSheet({ kind: 'play', recording: item })} />
-                      <Button
-                        label="تنزيل الصوت"
-                        size="sm"
-                        variant="ghost"
-                        onPress={() =>
-                          startExport(`صوت «${item.displayName}»`, exportFileName(item.displayName, 'm4a'), (target, signal) =>
-                            downloadRecordingAudio(api(), item.id, target, signal),
-                          MIME.m4a)
-                        }
-                      />
-                    </>
-                  ) : null}
-                  <Button label="حذف" size="sm" variant="danger" disabled={busy} onPress={() => remove(item)} />
-                </View>
+                <ActionBar
+                  actions={[
+                    { label: 'اللوحات', icon: 'table-large', onPress: () => router.push({ pathname: '/recording-plates', params: { id: item.id, name: item.displayName } }) },
+                    item.isRecord && { label: 'تشغيل', accessibilityLabel: 'تشغيل الصوت', icon: 'play-circle-outline', onPress: () => setSheet({ kind: 'play', recording: item }) },
+                    {
+                      label: 'Excel',
+                      icon: 'microsoft-excel',
+                      onPress: () =>
+                        startExport(`تصدير «${item.displayName}»`, exportFileName(item.displayName, 'xlsx'), (target, signal) => exportRecording(api(), item.id, target, signal), MIME.xlsx),
+                    },
+                    item.isRecord && {
+                      label: 'الصوت',
+                      accessibilityLabel: 'تنزيل الصوت',
+                      icon: 'download-outline',
+                      tone: 'info',
+                      onPress: () =>
+                        startExport(`صوت «${item.displayName}»`, exportFileName(item.displayName, 'm4a'), (target, signal) => downloadRecordingAudio(api(), item.id, target, signal), MIME.m4a),
+                    },
+                    item.isRecord && {
+                      label: 'إعادة',
+                      accessibilityLabel: 'إعادة التفريغ',
+                      icon: 'refresh',
+                      tone: 'teal',
+                      disabled: busy,
+                      onPress: () => void run(() => retryRecording(api(), item.id), 'بدأت إعادة التفريغ.'),
+                    },
+                    { label: 'لملف بيانات', accessibilityLabel: 'إضافة لملف بيانات', icon: 'database-plus-outline', tone: 'info', onPress: () => setSheet({ kind: 'append', recording: item }) },
+                    { label: 'تعديل', accessibilityLabel: 'تعديل الحي والشارع', icon: 'pencil-outline', tone: 'warning', disabled: busy, onPress: () => setSheet({ kind: 'edit', recording: item }) },
+                    { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: busy, onPress: () => remove(item) },
+                  ]}
+                />
               ) : null}
             </Card>
           );
@@ -320,36 +297,20 @@ function RecordingsList() {
 type Tab = 'recordings' | 'archive';
 
 export function RecordingsScreen() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [tab, setTab] = useState<Tab>('recordings');
-  const tabs = [
-    ['recordings', 'التسجيلات'],
-    ['archive', 'تفريغ اللوحات المسجلة'],
-  ] as const;
   return (
     <View style={{ flex: 1 }}>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: 0 }}>
-        {tabs.map(([value, label]) => (
-          <Pressable
-            key={value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === value }}
-            onPress={() => setTab(value)}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: tab === value ? colors.primary : colors.border,
-              backgroundColor: tab === value ? colors.primarySoft : colors.surface,
-            }}
-          >
-            <AppText weight="bold" color={tab === value ? 'primary' : 'textMuted'}>
-              {label}
-            </AppText>
-          </Pressable>
-        ))}
+      <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
+        <Choices<Tab>
+          role="tab"
+          options={[
+            ['recordings', 'التسجيلات', 'microphone-outline'],
+            ['archive', 'تفريغ اللوحات المسجلة', 'table-large'],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </View>
       {tab === 'recordings' ? <RecordingsList /> : <ArchiveTab />}
     </View>

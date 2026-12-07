@@ -3,11 +3,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Button, Card, ErrorState, LoadingState, Sheet, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Choices, DetailsBox, ErrorState, Field, LoadingState, MetricStrip, RoundButton, SelectRow, Sheet, TextField, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { downloadTarget } from '@/features/files/pick';
 import { fileKeys, useDataFiles } from '@/features/files/queries';
@@ -21,12 +21,7 @@ import { recordingKeys, refreshRecordings, useRecordingDetail } from './queries'
 import { RECORDING_STATUS, type RecordingSummary } from './rules';
 
 function Line({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-      <AppText color="textMuted">{label}</AppText>
-      <AppText style={{ flexShrink: 1 }}>{value?.toString().trim() ? value : '—'}</AppText>
-    </View>
-  );
+  return <Field label={label} value={value?.trim() ? value : '—'} />;
 }
 
 export function DetailsSheet({ recording, onClose }: { recording: RecordingSummary | null; onClose: () => void }) {
@@ -38,30 +33,34 @@ export function DetailsSheet({ recording, onClose }: { recording: RecordingSumma
   const ended = parseServerDate(d?.endedAt);
   const seconds = started && ended ? (ended.getTime() - started.getTime()) / 1000 : null;
   return (
-    <Sheet visible title={`تفاصيل «${recording.displayName}»`} onClose={onClose}>
+    <Sheet visible title={`تفاصيل «${recording.displayName}»`} icon="information-outline" iconTone="info" onClose={onClose}>
       {detail.isPending ? (
         <LoadingState />
       ) : detail.isError ? (
         <ErrorState message={detail.error.message} onRetry={() => void detail.refetch()} />
       ) : d ? (
-        <View style={{ gap: spacing.xs }}>
-          <Line label="النوع" value={d.isRecord ? 'تسجيل صوتي' : 'تشييك يدوي'} />
-          <Line label="الحالة" value={RECORDING_STATUS[d.status].label} />
-          <Line label="المسجل" value={d.recorderName} />
-          <Line label="الحي" value={d.district} />
-          <Line label="الشارع" value={d.street} />
-          <Line label="ورقة Excel" value={d.excelSheetName} />
-          <Line label="تتبع الموقع" value={d.trackingMode === 'Auto' ? `تلقائي (كل ${d.trackingIntervalSeconds} ث)` : 'يدوي'} />
-          <Line label="البداية" value={formatDateTime(d.startedAt)} />
-          <Line label="النهاية" value={d.endedAt ? formatDateTime(d.endedAt) : null} />
-          <Line label="المدة" value={seconds !== null ? formatDuration(seconds) : null} />
-          <Line label="عدد اللوحات" value={formatNumber(d.totalPlates)} />
-          <Line label="اللوحات المطلوبة" value={formatNumber(recording.matchedCount)} />
-          <Line label="نقاط الموقع" value={formatNumber(d.totalGpsPoints)} />
+        <View style={{ gap: spacing.md }}>
+          <MetricStrip
+            items={[
+              { label: 'عدد اللوحات', value: d.totalPlates },
+              { label: 'اللوحات المطلوبة', value: recording.matchedCount, tone: recording.matchedCount ? 'danger' : 'neutral' },
+              { label: 'نقاط الموقع', value: d.totalGpsPoints, tone: 'teal' },
+            ]}
+          />
+          <DetailsBox>
+            <Line label="النوع" value={d.isRecord ? 'تسجيل صوتي' : 'تشييك يدوي'} />
+            <Line label="الحالة" value={RECORDING_STATUS[d.status].label} />
+            <Line label="المسجل" value={d.recorderName} />
+            <Line label="الحي" value={d.district} />
+            <Line label="الشارع" value={d.street} />
+            <Line label="ورقة Excel" value={d.excelSheetName} />
+            <Line label="تتبع الموقع" value={d.trackingMode === 'Auto' ? `تلقائي (كل ${d.trackingIntervalSeconds} ث)` : 'يدوي'} />
+            <Line label="البداية" value={formatDateTime(d.startedAt)} />
+            <Line label="النهاية" value={d.endedAt ? formatDateTime(d.endedAt) : null} />
+            <Line label="المدة" value={seconds !== null ? formatDuration(seconds) : null} />
+          </DetailsBox>
           {d.status === 'Failed' && d.processingError ? (
-            <Card tone="danger">
-              <AppText>{`سبب الفشل: ${d.processingError}`}</AppText>
-            </Card>
+            <Banner tone="danger" message={`سبب الفشل: ${d.processingError}`} />
           ) : null}
         </View>
       ) : null}
@@ -75,7 +74,7 @@ export function EditPlaceSheet({ recording, onClose }: { recording: RecordingSum
   const detail = useRecordingDetail(recording?.id ?? null);
   if (!recording) return null;
   return (
-    <Sheet visible title="تعديل الحي والشارع" onClose={onClose}>
+    <Sheet visible title="تعديل الحي والشارع" icon="map-marker-outline" iconTone="warning" onClose={onClose}>
       {detail.isPending ? (
         <LoadingState />
       ) : detail.isError ? (
@@ -122,12 +121,8 @@ function EditPlaceForm(props: { district: string; street: string; onSave: (place
     <View style={{ gap: spacing.md }}>
       <TextField label="الحي" value={district} onChangeText={setDistrict} maxLength={150} />
       <TextField label="الشارع" value={street} onChangeText={setStreet} maxLength={150} />
-      {problem ? (
-        <Card tone="danger" accessibilityRole="alert">
-          <AppText>{problem}</AppText>
-        </Card>
-      ) : null}
-      <Button label="حفظ" onPress={() => void save()} loading={busy} fullWidth />
+      {problem ? <Banner tone="danger" message={problem} /> : null}
+      <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
     </View>
   );
 }
@@ -139,7 +134,7 @@ const MODES: { value: AppendMode; label: string }[] = [
 ];
 
 export function AppendSheet({ recording, onClose }: { recording: RecordingSummary | null; onClose: () => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const user = useSession((s) => s.session?.user);
@@ -175,41 +170,21 @@ export function AppendSheet({ recording, onClose }: { recording: RecordingSummar
   };
 
   return (
-    <Sheet visible title="إضافة اللوحات إلى ملف بيانات" onClose={onClose}>
+    <Sheet visible title="إضافة اللوحات إلى ملف بيانات" icon="database-plus-outline" iconTone="info" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {MODES.map((m) => (
-            <Pressable
-              key={m.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: mode === m.value }}
-              onPress={() => setMode(m.value)}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                padding: spacing.sm,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: mode === m.value ? colors.primary : colors.border,
-                backgroundColor: mode === m.value ? colors.primarySoft : colors.surface,
-              }}
-            >
-              <AppText variant="label" color={mode === m.value ? 'primary' : 'textMuted'}>
-                {m.label}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
+        <Choices role="radio" options={MODES.map((m) => [m.value, m.label] as const)} value={mode} onChange={setMode} />
         {files.isPending ? (
           <LoadingState />
         ) : targets.length ? (
-          <View style={{ gap: spacing.xs }}>
+          <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
             {targets.map((f) => (
-              <Button
+              <SelectRow
                 key={f.id}
-                label={`${f.fileName} (${formatNumber(f.rowCount)})`}
-                variant={fileId === f.id ? 'primary' : 'secondary'}
-                size="sm"
+                label={f.fileName}
+                subtitle={`${formatNumber(f.rowCount)} لوحة`}
+                accessibilityLabel={`${f.fileName} (${formatNumber(f.rowCount)})`}
+                icon="table-large"
+                selected={fileId === f.id}
                 onPress={() => setFileId(f.id)}
               />
             ))}
@@ -217,12 +192,8 @@ export function AppendSheet({ recording, onClose }: { recording: RecordingSummar
         ) : (
           <AppText color="textMuted">لا توجد ملفات بيانات يمكنك الإضافة إليها.</AppText>
         )}
-        {problem ? (
-          <Card tone="danger" accessibilityRole="alert">
-            <AppText>{problem}</AppText>
-          </Card>
-        ) : null}
-        <Button label="إضافة" onPress={() => void submit()} loading={busy} fullWidth />
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+        <Button label="إضافة" icon="plus" onPress={() => void submit()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );
@@ -247,11 +218,9 @@ export function PlayerSheet({ recording, onClose }: { recording: RecordingSummar
   }, [recording]);
 
   return (
-    <Sheet visible title={`صوت «${recording.displayName}»`} onClose={onClose}>
+    <Sheet visible title={`صوت «${recording.displayName}»`} icon="volume-high" onClose={onClose}>
       {error ? (
-        <Card tone="danger" accessibilityRole="alert">
-          <AppText>{error}</AppText>
-        </Card>
+        <Banner tone="danger" message={error} />
       ) : uri ? (
         <Player uri={uri} />
       ) : (
@@ -265,15 +234,16 @@ export function PlayerSheet({ recording, onClose }: { recording: RecordingSummar
 }
 
 function Player({ uri }: { uri: string }) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const ended = status.duration > 0 && status.currentTime >= status.duration - 0.25;
   return (
-    <View style={{ gap: spacing.md, alignItems: 'center' }}>
-      <AppText variant="headline" weight="bold">{`${formatDuration(status.currentTime)} / ${formatDuration(status.duration)}`}</AppText>
-      <Button
+    <View style={{ gap: spacing.lg, alignItems: 'center', paddingVertical: spacing.sm }}>
+      <RoundButton
         label={status.playing ? 'إيقاف مؤقت' : 'تشغيل'}
+        icon={status.playing ? 'pause' : 'play'}
+        size={84}
         onPress={() => {
           if (status.playing) player.pause();
           else {
@@ -281,8 +251,13 @@ function Player({ uri }: { uri: string }) {
             player.play();
           }
         }}
-        fullWidth
       />
+      <View style={{ alignSelf: 'stretch', height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, overflow: 'hidden' }}>
+        <View style={{ height: '100%', width: `${status.duration > 0 ? Math.min(100, (status.currentTime / status.duration) * 100) : 0}%`, backgroundColor: colors.primary }} />
+      </View>
+      <AppText weight="bold" color="textMuted" style={{ writingDirection: 'ltr' }}>
+        {`${formatDuration(status.currentTime)} / ${formatDuration(status.duration)}`}
+      </AppText>
     </View>
   );
 }

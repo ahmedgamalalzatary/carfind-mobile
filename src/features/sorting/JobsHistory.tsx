@@ -7,7 +7,7 @@ import { FlatList, Linking, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PaginationBar, Sheet, StatTile, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
+import { ActionBar, Badge, Button, Card, CheckMark, EmptyState, ErrorState, IconButton, ListHeading, LoadingState, MetricStrip, PaginationBar, SectionHeader, SelectionBar, Sheet, StatTile, ThemedRefreshControl, type IconName, useConfirm, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -25,6 +25,13 @@ const REPORTS: { kind: ReportKind; label: string; name: string }[] = [
   { kind: 'matched', label: 'المطابقة فقط', name: 'المطابقة' },
   { kind: 'unmatched', label: 'غير المطابقة فقط', name: 'غير المطابقة' },
 ];
+
+const SOURCE_ICONS: Record<ReferralJob['sourceType'], IconName> = {
+  FileUpload: 'file-excel-outline',
+  DirectPaste: 'content-paste',
+  CheckFile: 'file-check-outline',
+  Certificates: 'certificate-outline',
+};
 
 export const openResults = (job: ReferralJob) => router.push({ pathname: '/sorting-results', params: { id: job.id } });
 
@@ -50,6 +57,11 @@ export function JobsHistory() {
   const { items, totalCount } = jobs.data;
   const stats = jobStats(items);
   const toggle = (id: string) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  const switchSelecting = () => {
+    setSelecting((v) => !v);
+    setSelected([]);
+  };
 
   const remove = (job: ReferralJob) =>
     void confirm({ title: 'حذف عملية الفرز؟', message: 'تُحذف العملية ونتائجها نهائياً.', confirmLabel: 'حذف', destructive: true }).then(async (yes) => {
@@ -101,31 +113,36 @@ export function JobsHistory() {
               <StatTile label="قيد المعالجة" value={stats.processing} icon="sync" tone="warning" />
               <StatTile label="لوحات مرفوعة" value={stats.plates} icon="format-list-numbered" tone="violet" />
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Button
-                label={selecting ? 'إلغاء التحديد' : 'تحديد عمليات'}
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  setSelecting((v) => !v);
-                  setSelected([]);
-                }}
-              />
-              {selecting ? (
-                <Button
-                  label={`Excel مجمّع (${formatNumber(selected.length)})`}
-                  size="sm"
-                  disabled={!selected.length}
-                  onPress={() =>
-                    startExport(`تقرير مجمّع لـ ${formatNumber(selected.length)} عملية`, exportFileName('تقرير فرز مجمّع', 'xlsx'), (target, signal) =>
-                      exportCombined(api(), selected, target, signal),
-                    MIME.xlsx)
-                  }
-                />
-              ) : (
-                <Button label="حذف الكل" size="sm" variant="danger" disabled={!totalCount} onPress={removeAll} />
-              )}
-            </View>
+            <ListHeading
+              title="سجل عمليات الفرز"
+              trailing={
+                selecting ? null : (
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <IconButton icon="checkbox-multiple-marked-outline" label="تحديد عمليات" tone="primary" onPress={switchSelecting} />
+                    <IconButton icon="delete-sweep-outline" label="حذف الكل" tone="danger" disabled={!totalCount} onPress={removeAll} />
+                  </View>
+                )
+              }
+            />
+            {selecting ? (
+              <SelectionBar text={`${formatNumber(selected.length)} محددة`}>
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <Button
+                    label={`Excel مجمّع (${formatNumber(selected.length)})`}
+                    icon="microsoft-excel"
+                    size="sm"
+                    disabled={!selected.length}
+                    style={{ flex: 1 }}
+                    onPress={() =>
+                      startExport(`تقرير مجمّع لـ ${formatNumber(selected.length)} عملية`, exportFileName('تقرير فرز مجمّع', 'xlsx'), (target, signal) =>
+                        exportCombined(api(), selected, target, signal),
+                      MIME.xlsx)
+                    }
+                  />
+                  <Button label="إلغاء التحديد" size="sm" variant="ghost" onPress={switchSelecting} />
+                </View>
+              </SelectionBar>
+            ) : null}
           </View>
         }
         ListEmptyComponent={<EmptyState title="لا توجد عمليات فرز بعد" hint="ابدأ فرزاً من تبويب «الفرز»." />}
@@ -134,35 +151,44 @@ export function JobsHistory() {
           const isSelected = selected.includes(item.id);
           const done = item.status === 'Completed';
           return (
-            <Card accessibilityLabel={`عملية فرز ${formatDateTime(item.createdAt)}`}>
+            <Card accessibilityLabel={`عملية فرز ${formatDateTime(item.createdAt)}`} selected={selecting && isSelected}>
               <Pressable
                 accessibilityRole={selecting ? 'checkbox' : 'button'}
                 accessibilityState={selecting ? { checked: isSelected } : { disabled: !done }}
                 accessibilityLabel={selecting ? `تحديد عملية ${formatDateTime(item.createdAt)}` : `نتائج عملية ${formatDateTime(item.createdAt)}`}
                 onPress={() => (selecting ? toggle(item.id) : done && openResults(item))}
-                style={{ gap: spacing.xs }}
+                style={{ gap: spacing.sm }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  {selecting ? <AppText weight="bold">{isSelected ? '☑' : '☐'}</AppText> : null}
-                  <AppText weight="bold" style={{ flex: 1 }}>
-                    {`${SOURCE_LABELS[item.sourceType]} • ${FILTER_TYPES.find((f) => f.value === item.filterType)?.label ?? ''}`}
-                  </AppText>
-                  <Badge text={status.label} tone={status.tone} />
+                  {selecting ? <CheckMark checked={isSelected} /> : null}
+                  <View style={{ flex: 1 }}>
+                    <SectionHeader
+                      title={`${SOURCE_LABELS[item.sourceType]} • ${FILTER_TYPES.find((x) => x.value === item.filterType)?.label ?? ''}`}
+                      subtitle={formatDateTime(item.createdAt)}
+                      icon={SOURCE_ICONS[item.sourceType]}
+                      tone={done ? 'primary' : item.status === 'Processing' ? 'warning' : 'danger'}
+                      trailing={<Badge text={status.label} tone={status.tone} />}
+                    />
+                  </View>
                 </View>
-                <AppText>
-                  {`${formatNumber(item.totalReferralPlates)} لوحة • ${formatNumber(item.matchedPlatesCount)} مطابقة • ${formatNumber(item.unmatchedPlatesCount)} غير مطابقة • ${formatNumber(item.skippedPlatesCount)} مستبعدة`}
-                </AppText>
-                <AppText variant="caption" color="textMuted">
-                  {formatDateTime(item.createdAt)}
-                </AppText>
+                <MetricStrip
+                  items={[
+                    { label: 'لوحة', value: item.totalReferralPlates },
+                    { label: 'مطابقة', value: item.matchedPlatesCount, tone: 'success' },
+                    { label: 'غير مطابقة', value: item.unmatchedPlatesCount, tone: 'neutral' },
+                    { label: 'مستبعدة', value: item.skippedPlatesCount, tone: 'warning' },
+                  ]}
+                />
               </Pressable>
               {!selecting ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                  <Button label="النتائج" size="sm" disabled={!done} onPress={() => openResults(item)} />
-                  <Button label="تصدير" size="sm" variant="secondary" disabled={!done} onPress={() => setExporting(item)} />
-                  <Button label="واتساب" size="sm" variant="secondary" disabled={!done} onPress={() => void shareWhatsApp(item)} />
-                  <Button label="حذف" size="sm" variant="danger" onPress={() => remove(item)} />
-                </View>
+                <ActionBar
+                  actions={[
+                    { label: 'النتائج', icon: 'table-eye', disabled: !done, onPress: () => openResults(item) },
+                    { label: 'تصدير', icon: 'download-outline', tone: 'info', disabled: !done, onPress: () => setExporting(item) },
+                    { label: 'واتساب', icon: 'whatsapp', disabled: !done, onPress: () => void shareWhatsApp(item) },
+                    { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', onPress: () => remove(item) },
+                  ]}
+                />
               ) : null}
             </Card>
           );
@@ -171,7 +197,7 @@ export function JobsHistory() {
           <PaginationBar page={page} totalPages={totalPages(totalCount, PAGE_SIZE)} totalCount={totalCount} onChange={setPage} disabled={jobs.isFetching} />
         }
       />
-      <Sheet visible={exporting !== null} title="تصدير نتيجة الفرز" onClose={() => setExporting(null)}>
+      <Sheet visible={exporting !== null} title="تصدير نتيجة الفرز" icon="microsoft-excel" onClose={() => setExporting(null)}>
         <View style={{ gap: spacing.sm }}>
           {REPORTS.map((r) => (
             <Button

@@ -33,11 +33,12 @@ export function SubscriptionBanner() {
   const dismiss = useDismissed((s) => s.dismiss);
 
   if (status.kind === 'expired') {
-    return <Banner tone="danger" message="اشتراكك منتهي. تواصل مع الأدمن للتجديد." />;
+    return <Banner flush tone="danger" message="اشتراكك منتهي. تواصل مع الأدمن للتجديد." />;
   }
   if (status.kind === 'endingSoon' && dismissed !== status.expiresAt) {
     return (
       <Banner
+        flush
         tone="warning"
         message={`اشتراكك ينتهي خلال ${status.remaining}، في ${formatDateTime(status.expiresAt)}. تواصل مع الأدمن للتجديد.`}
         onDismiss={() => dismiss(status.expiresAt)}

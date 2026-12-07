@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
-import { AppText, Banner, Button, Card, EmptyState, ErrorState, LoadingState, SearchBox, useToast } from '@/components/ui';
+import { Badge, Banner, Button, Card, Choices, EmptyState, ErrorState, FilterChips, Icon, InfoChips, LoadingState, PlateTag, SearchBox, SectionHeader, useToast } from '@/components/ui';
 import { useMyGroup } from '@/features/auth/queries';
 import { useLocationGuard } from '@/features/location/LocationGuard';
 import { formatDateTime, formatNumber } from '@/lib/format';
@@ -15,6 +15,7 @@ import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
 import { CarsSheet } from './CarSheet';
+import { MapButton } from './MapButton';
 import { MapFileCard } from './MapFileCard';
 import { useLatestMap, useUploadedMap } from './queries';
 import { distancesFrom } from './routing';
@@ -26,65 +27,35 @@ type Source = 'latest' | 'mine' | 'file';
 const PROVIDER = Platform.OS === 'android' || Constants.expoConfig?.extra?.googleMapsOnIos ? PROVIDER_GOOGLE : undefined;
 const RIYADH = { latitude: 24.7136, longitude: 46.6753, latitudeDelta: 0.3, longitudeDelta: 0.3 };
 
-function Tabs<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
-  const { colors, radius, spacing } = useTheme();
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm }}>
-      {options.map(([v, label]) => (
-        <Pressable
-          key={v}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: value === v }}
-          accessibilityLabel={label}
-          onPress={() => onChange(v)}
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            paddingVertical: spacing.sm,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: value === v ? colors.primary : colors.border,
-            backgroundColor: value === v ? colors.primarySoft : colors.surface,
-          }}
-        >
-          <AppText variant="label" weight="bold" color={value === v ? 'primary' : 'textMuted'}>
-            {label}
-          </AppText>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 export function MapsScreen() {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const user = useSession((s) => s.session?.user);
   const group = useMyGroup();
   const [source, setSource] = useState<Source>('latest');
+  const [view, setView] = useState<'map' | 'list'>('map');
   const latest = useLatestMap(source !== 'file');
   const uploaded = useUploadedMap(source === 'file');
   const query = source === 'file' ? uploaded : latest;
   const canManage = group.isSuccess && canManageMapFile(user?.role, group.data !== null);
 
   let body;
+  let summary: string | null = null;
   if (query.isPending) body = <LoadingState />;
   else if (query.isError) body = <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />;
   else {
     const data = query.data;
     const all = data ? toCars(data.rows) : [];
     const cars = source === 'mine' ? mineOnly(all, user?.fullName ?? '') : all;
-    const summary = data
+    summary = data
       ? `${formatNumber(cars.filter(onMap).length)} سيارة على الخريطة • ${formatNumber(cars.filter((c) => !onMap(c)).length)} بدون إحداثيات • ${formatDateTime(
           'preparedAt' in data ? data.preparedAt : data.uploadedAt,
         )}`
       : null;
     body = data ? (
-      <>
-        {summary ? <AppText color="textMuted">{summary}</AppText> : null}
-        <CarsView key={source} cars={cars} />
-      </>
+      <CarsView key={source} cars={cars} view={view} />
     ) : (
       <EmptyState
+        icon="map-marker-off-outline"
         title={source === 'file' ? 'لا يوجد ملف خريطة مرفوع' : 'لا توجد عملية فرز مكتملة بعد'}
         hint={source === 'file' ? 'يرفع المشرف ملف Excel فيه السيارات ومواقعها.' : 'تظهر هنا سيارات آخر فرز اكتمل.'}
       />
@@ -92,28 +63,53 @@ export function MapsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
-      <Tabs
-        options={[
-          ['latest', 'الأحدث'],
-          ['mine', 'سياراتي'],
-          ['file', 'الملف المرفوع'],
-        ]}
-        value={source}
-        onChange={setSource}
-      />
-      {source === 'file' && canManage ? <MapFileCard file={uploaded.data ?? null} /> : null}
-      {body}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{body}</View>
+      {/* The first app's panel under the map: always in the same place, whatever is shown above it. */}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{
+          flexGrow: 0,
+          maxHeight: '55%',
+          backgroundColor: colors.surface,
+          borderTopWidth: 1,
+          borderColor: colors.border,
+          borderTopStartRadius: radius.xl,
+          borderTopEndRadius: radius.xl,
+        }}
+        contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
+      >
+        {summary ? <SectionHeader plain title={summary} icon="car-multiple" tone="danger" /> : null}
+        <Choices<Source>
+          role="tab"
+          options={[
+            ['latest', 'الأحدث', 'clock-outline'],
+            ['mine', 'سياراتي', 'account-outline'],
+            ['file', 'الملف المرفوع', 'file-excel-outline'],
+          ]}
+          value={source}
+          onChange={setSource}
+        />
+        <Choices
+          role="tab"
+          options={[
+            ['map', 'الخريطة', 'map-outline'],
+            ['list', 'القائمة', 'format-list-bulleted'],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {source === 'file' && canManage ? <MapFileCard file={uploaded.data ?? null} /> : null}
+      </ScrollView>
+    </View>
   );
 }
 
-function CarsView({ cars }: { cars: MapCar[] }) {
-  const { colors, radius, spacing } = useTheme();
+function CarsView({ cars, view }: { cars: MapCar[]; view: 'map' | 'list' }) {
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const getFix = useLocationGuard();
   const map = useRef<MapView>(null);
-  const [view, setView] = useState<'map' | 'list'>('map');
   const [listTab, setListTab] = useState<'onMap' | 'noCoords'>('onMap');
   const [search, setSearch] = useState('');
   const [opened, setOpened] = useState<MapCar[] | null>(null);
@@ -158,52 +154,48 @@ function CarsView({ cars }: { cars: MapCar[] }) {
   };
 
   return (
-    <View style={{ gap: spacing.md }}>
-      <Tabs
-        options={[
-          ['map', 'الخريطة'],
-          ['list', 'القائمة'],
-        ]}
-        value={view}
-        onChange={setView}
-      />
+    <View style={{ flex: 1 }}>
       {view === 'map' ? (
-        <View style={{ gap: spacing.sm }}>
-          {!spots.length ? <Banner tone="info" message="لا توجد سيارات بإحداثيات لعرضها على الخريطة." /> : null}
-          <View style={{ height: 420, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
+        <>
+          <View style={{ flex: 1, minHeight: 200 }}>
             <MapView ref={map} provider={PROVIDER} style={{ flex: 1 }} initialRegion={region} showsUserLocation showsMyLocationButton={false}>
               {spots.map((spot) => (
                 <Marker
                   key={spot.key}
                   coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
                   title={spot.cars.length > 1 ? `${spot.cars.length} سيارات` : formatPlate(spot.cars[0]!.plate)}
-                  pinColor={spot.cars.length > 1 ? colors.warning : colors.primary}
+                  pinColor={spot.cars.length > 1 ? colors.warning : colors.danger}
                   accessibilityLabel={spot.cars.length > 1 ? `${spot.cars.length} سيارات في موقع واحد` : `سيارة ${formatPlate(spot.cars[0]!.plate)}`}
                   onPress={() => setOpened(spot.cars)}
                 />
               ))}
             </MapView>
+            <View style={{ position: 'absolute', top: spacing.md, start: spacing.md, gap: spacing.sm }}>
+              <MapButton icon="crosshairs-gps" label="موقعي" onPress={() => void showMe()} />
+              <MapButton icon="fit-to-page-outline" label="عرض الكل" disabled={!spots.length} onPress={() => map.current?.animateToRegion(region)} />
+              <MapButton icon="plus" label="تكبير" onPress={() => void zoom(1)} />
+              <MapButton icon="minus" label="تصغير" onPress={() => void zoom(-1)} />
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <Button label="عرض الكل" size="sm" variant="secondary" disabled={!spots.length} onPress={() => map.current?.animateToRegion(region)} />
-            <Button label="موقعي" size="sm" variant="secondary" onPress={() => void showMe()} />
-            <Button label="تكبير" size="sm" variant="ghost" onPress={() => void zoom(1)} />
-            <Button label="تصغير" size="sm" variant="ghost" onPress={() => void zoom(-1)} />
-          </View>
-        </View>
+          {!spots.length ? (
+            <View style={{ position: 'absolute', bottom: spacing.md, start: spacing.md, end: spacing.md }}>
+              <Banner tone="info" message="لا توجد سيارات بإحداثيات لعرضها على الخريطة." />
+            </View>
+          ) : null}
+        </>
       ) : (
-        <View style={{ gap: spacing.sm }}>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
           <SearchBox onSearch={setSearch} placeholder="بحث باللوحة أو الشارع أو الحي" />
-          <Tabs
+          <FilterChips
             options={[
-              ['onMap', `على الخريطة (${formatNumber(located.length)})`],
-              ['noCoords', `بدون إحداثيات (${formatNumber(unlocated.length)})`],
+              { value: 'onMap', label: 'على الخريطة', count: located.length, icon: 'map-marker-outline' },
+              { value: 'noCoords', label: 'بدون إحداثيات', count: unlocated.length, icon: 'map-marker-off-outline' },
             ]}
             value={listTab}
             onChange={setListTab}
           />
           {listTab === 'onMap' ? (
-            <Button label="ترتيب حسب الأقرب بالطريق" size="sm" variant="secondary" loading={sorting} disabled={!located.length} onPress={() => void sortByRoad()} />
+            <Button label="ترتيب حسب الأقرب بالطريق" icon="navigation-variant-outline" variant="secondary" loading={sorting} disabled={!located.length} onPress={() => void sortByRoad()} />
           ) : null}
           {ordered.length ? (
             ordered.map((car) => {
@@ -212,13 +204,15 @@ function CarsView({ cars }: { cars: MapCar[] }) {
                 <Pressable key={car.key} accessibilityRole="button" accessibilityLabel={`تفاصيل ${formatPlate(car.plate)}`} onPress={() => setOpened([car])}>
                   <Card>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-                      <AppText weight="bold">{formatPlate(car.plate)}</AppText>
-                      {distance ? <AppText color="primary">{formatDistance(distance)}</AppText> : null}
+                      <PlateTag plate={formatPlate(car.plate)} />
+                      {distance ? <Badge text={formatDistance(distance)} tone="teal" icon="navigation-variant" /> : <Icon name="chevron-left" color="textSubtle" />}
                     </View>
-                    {[car.district, car.street].filter(Boolean).length ? (
-                      <AppText color="textMuted">{[car.district, car.street].filter(Boolean).join(' - ')}</AppText>
-                    ) : null}
-                    {car.vehicleType ? <AppText color="textMuted">{car.vehicleType}</AppText> : null}
+                    <InfoChips
+                      items={[
+                        { icon: 'map-marker-outline', text: [car.district, car.street].filter(Boolean).join(' - '), tone: 'teal' },
+                        { icon: 'car-outline', text: car.vehicleType, tone: 'info' },
+                      ]}
+                    />
                   </Card>
                 </Pressable>
               );
@@ -226,7 +220,7 @@ function CarsView({ cars }: { cars: MapCar[] }) {
           ) : (
             <EmptyState title="لا توجد سيارات" hint={search ? 'غيّر كلمة البحث.' : 'لا شيء في هذه القائمة.'} />
           )}
-        </View>
+        </ScrollView>
       )}
       <CarsSheet cars={opened} onClose={() => setOpened(null)} />
     </View>

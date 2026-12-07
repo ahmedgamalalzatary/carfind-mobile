@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ErrorState, LoadingState, Screen, SectionHeader, useConfirm } from '@/components/ui';
+import { AppText, Badge, Button, Card, ErrorState, LoadingState, PersonHero, PlateTag, Screen, SectionHeader, useConfirm } from '@/components/ui';
 import { logout } from '@/features/auth/logout';
 import { useMyGroup, useMyPermissions } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
@@ -14,7 +14,8 @@ import { formatPlate } from '@/lib/plate';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
-import { PERMISSION_INFO, PERMISSION_ORDER } from './permissions';
+import { PermissionCard } from './PermissionCard';
+import { PERMISSION_ORDER } from './permissions';
 import { SubscriptionSummary } from './SubscriptionBanner';
 
 export const SHELL_EDGES = ['bottom', 'left', 'right'] as const;
@@ -38,18 +39,16 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
 
   return (
     <Screen edges={[...SHELL_EDGES]}>
-      <Card>
-        <AppText variant="title" weight="bold">
-          {user?.fullName ?? ''}
-        </AppText>
-        {user?.email ? <AppText>{user.email}</AppText> : null}
-        <AppText color="textMuted">{user ? ROLE_LABELS[user.role] : ''}</AppText>
+      <PersonHero name={user?.fullName ?? ''} email={user?.email} active>
+        {user ? <Badge text={ROLE_LABELS[user.role]} tone="success" icon="shield-account-outline" /> : null}
         {group.isPending ? null : group.isError ? (
-          <AppText color="danger">{group.error.message}</AppText>
+          <AppText variant="caption" color="danger">
+            {group.error.message}
+          </AppText>
         ) : (
-          <AppText>{group.data?.groupName ?? 'لست في مجموعة بعد'}</AppText>
+          <Badge text={group.data?.groupName ?? 'لست في مجموعة بعد'} tone={group.data ? 'info' : 'warning'} icon="account-group-outline" />
         )}
-      </Card>
+      </PersonHero>
 
       <Card>
         <SectionHeader title="الاشتراك" icon="calendar-clock" tone="warning" />
@@ -57,7 +56,14 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
       </Card>
 
       <Card>
-        <SectionHeader title="الصلاحيات" icon="shield-check-outline" tone="info" />
+        <SectionHeader
+          title="الصلاحيات"
+          subtitle="ما يسمح به حسابك"
+          icon="shield-check-outline"
+          trailing={
+            permissions.data ? <Badge text={`${PERMISSION_ORDER.filter((k) => permissions.data[k]).length} من ${PERMISSION_ORDER.length} مفعّلة`} tone="success" /> : null
+          }
+        />
         {permissions.isPending ? (
           <LoadingState />
         ) : permissions.isError ? (
@@ -65,12 +71,7 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
         ) : (
           <View style={{ gap: spacing.sm }}>
             {PERMISSION_ORDER.map((key) => (
-              <View key={key}>
-                <AppText weight="bold">{`${PERMISSION_INFO[key].label}: ${permissions.data[key] ? 'مفعّلة' : 'غير مفعّلة'}`}</AppText>
-                <AppText variant="label" color="textMuted">
-                  {PERMISSION_INFO[key].explains}
-                </AppText>
-              </View>
+              <PermissionCard key={key} permission={key} on={permissions.data[key]} />
             ))}
           </View>
         )}
@@ -80,10 +81,8 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
         <SectionHeader title="مطابقاتي في جلسة التشييك الحالية" icon="alert-decagram-outline" tone="danger" />
         {wanted.length ? (
           wanted.map((p) => (
-            <View key={p.id}>
-              <AppText weight="bold" color="danger">
-                {formatPlate(p.normalizedPlate)}
-              </AppText>
+            <View key={p.id} style={{ gap: spacing.xs }}>
+              <PlateTag plate={formatPlate(p.normalizedPlate)} tone="danger" />
               <AppText variant="label" color="textMuted">
                 {[p.bankName, p.vehicleType, formatDateTime(p.checkedAt)].filter(Boolean).join(' • ')}
               </AppText>
@@ -94,8 +93,8 @@ export function ProfilePreview({ onChangePassword = () => router.push('/change-p
         )}
       </Card>
 
-      <Button label="تغيير كلمة المرور" variant="secondary" onPress={onChangePassword} fullWidth />
-      <Button label="تسجيل الخروج" variant="danger" onPress={askLogout} fullWidth />
+      <Button label="تغيير كلمة المرور" icon="lock-reset" variant="secondary" onPress={onChangePassword} fullWidth />
+      <Button label="تسجيل الخروج" icon="logout" variant="danger" onPress={askLogout} fullWidth />
     </Screen>
   );
 }

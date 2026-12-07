@@ -1,10 +1,10 @@
 // The plates of the live session (contract 5): cards or a table, search, copy, map, clear, export.
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Button, Card, SearchBox, useConfirm, useToast } from '@/components/ui';
+import { ActionBar, AppText, Badge, Card, Choices, DetailsBox, Field, InfoChips, ListHeading, PlateTag, SearchBox, useConfirm, useToast } from '@/components/ui';
 import { exportSession } from '@/features/checks/api';
 import { matchesPlate } from '@/features/checks/rules';
 import { useExport } from '@/features/files/ExportSheet';
@@ -19,7 +19,7 @@ import { useLiveStore } from './store';
 type View_ = 'cards' | 'table';
 
 export function LivePlates() {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -47,74 +47,55 @@ export function LivePlates() {
     }).then((yes) => yes && clearPlates());
   };
 
-  const views = [
-    ['cards', 'بطاقات'],
-    ['table', 'جدول'],
-  ] as const;
-
   return (
     <View style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText variant="title" weight="bold">
-          {`اللوحات (${formatNumber(plates.length)})`}
-        </AppText>
-        {wanted ? <Badge text={`${formatNumber(wanted)} مطلوبة`} tone="danger" /> : null}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.xs }}>
-          {views.map(([value, label]) => (
-            <Pressable
-              key={value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: view === value }}
-              onPress={() => setView(value)}
-              style={{
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.xs,
-                borderRadius: radius.pill,
-                borderWidth: 1,
-                borderColor: view === value ? colors.primary : colors.border,
-                backgroundColor: view === value ? colors.primarySoft : colors.surface,
-              }}
-            >
-              <AppText variant="label" color={view === value ? 'primary' : 'textMuted'}>
-                {label}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
-        {session ? (
-          <Button
-            label="تصدير Excel"
-            size="sm"
-            variant="secondary"
-            onPress={() =>
-              startExport(`تصدير «${session.displayName}»`, exportFileName(session.displayName, 'xlsx'), (target, signal) =>
-                exportSession(api(), session.id, target, signal),
-              MIME.xlsx)
-            }
-          />
-        ) : null}
-        {status === 'idle' && plates.length ? <Button label="تفريغ شاشة الرصد" size="sm" variant="ghost" onPress={clear} /> : null}
-      </View>
+      <ListHeading title={`اللوحات (${formatNumber(plates.length)})`} trailing={wanted ? <Badge text={`${formatNumber(wanted)} مطلوبة`} tone="danger" icon="alert-octagon" /> : null} />
+      <Choices<View_>
+        role="tab"
+        options={[
+          ['cards', 'بطاقات', 'view-agenda-outline'],
+          ['table', 'جدول', 'table-large'],
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      <ActionBar
+        actions={[
+          session && {
+            label: 'تصدير Excel',
+            icon: 'microsoft-excel',
+            onPress: () =>
+              startExport(`تصدير «${session.displayName}»`, exportFileName(session.displayName, 'xlsx'), (target, signal) => exportSession(api(), session.id, target, signal), MIME.xlsx),
+          },
+          status === 'idle' && plates.length > 0 && { label: 'تفريغ الشاشة', accessibilityLabel: 'تفريغ شاشة الرصد', icon: 'broom', tone: 'warning', onPress: clear },
+        ]}
+      />
       <SearchBox onSearch={setSearch} placeholder="بحث بحروف أو أرقام اللوحة" />
 
       {view === 'cards' ? (
         shown.map((p) => <LivePlateCard key={p.id} plate={p} onCopy={copy} />)
       ) : (
-        <Card>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surfaceRaised }}>
             {['اللوحة', 'الحالة', 'النوع', 'الوقت'].map((h) => (
-              <AppText key={h} variant="label" color="textMuted" style={{ flex: 1 }}>
+              <AppText key={h} variant="label" weight="bold" color="textMuted" style={{ flex: 1 }}>
                 {h}
               </AppText>
             ))}
           </View>
-          {shown.map((p) => (
+          {shown.map((p, n) => (
             <View
               key={p.id}
               accessibilityLabel={`صف ${formatPlate(p.normalizedPlate)}`}
-              style={{ flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                padding: spacing.sm,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+                backgroundColor: p.isMatched ? colors.dangerSoft : n % 2 ? colors.inset : undefined,
+              }}
             >
               <AppText weight="bold" style={{ flex: 1 }}>
                 {formatPlate(p.normalizedPlate)}
@@ -141,33 +122,31 @@ function LivePlateCard({ plate, onCopy }: { plate: LivePlate; onCopy: (text: str
   return (
     <Card tone={plate.isMatched ? 'danger' : 'default'} accessibilityLabel={`لوحة ${text}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-        <AppText variant={plate.isMatched ? 'headline' : 'title'} weight="bold" color={plate.isMatched ? 'danger' : 'text'}>
-          {text}
-        </AppText>
+        <PlateTag plate={text} tone={plate.isMatched ? 'danger' : 'default'} size={plate.isMatched ? 'lg' : 'md'} />
         <View style={{ flexDirection: 'row', gap: spacing.xs }}>
           {plate.edited ? <Badge text="مُعدّلة" tone="warning" /> : null}
-          <Badge text={plate.isMatched ? 'مطلوبة' : 'سليمة'} tone={plate.isMatched ? 'danger' : 'success'} />
+          <Badge text={plate.isMatched ? 'مطلوبة' : 'سليمة'} tone={plate.isMatched ? 'danger' : 'success'} icon={plate.isMatched ? 'alert-octagon' : 'shield-check'} />
         </View>
       </View>
-      {plate.isMatched ? (
-        <>
-          {plate.bankName ? <AppText weight="bold">{`البنك: ${plate.bankName}`}</AppText> : null}
-          {plate.vehicleTypeInCheckFile ? <AppText>{`النوع في ملف التشييك: ${plate.vehicleTypeInCheckFile}`}</AppText> : null}
-        </>
+      {plate.isMatched && (plate.bankName || plate.vehicleTypeInCheckFile) ? (
+        <DetailsBox>
+          <Field label="البنك" value={plate.bankName} />
+          <Field label="النوع في ملف التشييك" value={plate.vehicleTypeInCheckFile} />
+        </DetailsBox>
       ) : null}
-      {plate.vehicleType ? <AppText>{`النوع المشاهد: ${plate.vehicleType}`}</AppText> : null}
-      <AppText variant="caption" color="textMuted">
-        {formatDateTime(plate.checkedAt)}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label="نسخ اللوحة" size="sm" variant="ghost" onPress={() => void onCopy(text, 'تم نسخ اللوحة.')} />
-        {plate.locationLink ? (
-          <>
-            <Button label="الموقع" size="sm" variant="ghost" onPress={() => void Linking.openURL(plate.locationLink!)} />
-            <Button label="نسخ الموقع" size="sm" variant="ghost" onPress={() => void onCopy(plate.locationLink!, 'تم نسخ رابط الموقع.')} />
-          </>
-        ) : null}
-      </View>
+      <InfoChips
+        items={[
+          { icon: 'car-outline', text: plate.vehicleType ? `النوع المشاهد: ${plate.vehicleType}` : null, tone: 'info' },
+          { icon: 'clock-outline', text: formatDateTime(plate.checkedAt), tone: 'neutral' },
+        ]}
+      />
+      <ActionBar
+        actions={[
+          { label: 'نسخ اللوحة', icon: 'content-copy', onPress: () => void onCopy(text, 'تم نسخ اللوحة.') },
+          plate.locationLink ? { label: 'الموقع', icon: 'map-marker-outline', tone: 'teal', onPress: () => void Linking.openURL(plate.locationLink!) } : null,
+          plate.locationLink ? { label: 'نسخ الموقع', icon: 'link-variant', tone: 'info', onPress: () => void onCopy(plate.locationLink!, 'تم نسخ رابط الموقع.') } : null,
+        ]}
+      />
     </Card>
   );
 }

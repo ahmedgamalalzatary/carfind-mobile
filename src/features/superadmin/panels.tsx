@@ -2,14 +2,14 @@
 // the account form, the data row limit, and a small runner that shows success or the server's error.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, Choices, LabeledSwitch, LoadingState, SearchBox, TextField, useToast } from '@/components/ui';
-import { PERMISSION_INFO } from '@/features/account/permissions';
+import { AppText, Banner, Button, Card, Choices, DetailsBox, Divider, LabeledSwitch, LoadingState, SearchBox, SectionHeader, SelectRow, TextField, type IconName, useToast } from '@/components/ui';
+import { PermissionCard } from '@/features/account/PermissionCard';
 import { formatDateTime } from '@/lib/format';
-import { useTheme } from '@/theme';
+import { useTheme, type Tone } from '@/theme';
 
 import { setSubscription, type AccountKind } from './api';
 import { refreshAll, useLookup } from './queries';
@@ -40,7 +40,7 @@ export function useRun() {
 
 /** Search-as-you-type over `GET /api/LookUp/{kind}`; a row picks. */
 export function LookupPanel({ kind, onPick, onCancel }: { kind: LookupKind; onPick: (item: Lookup) => void; onCancel: () => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [term, setTerm] = useState('');
   const items = useLookup(kind, term);
   return (
@@ -51,21 +51,11 @@ export function LookupPanel({ kind, onPick, onCancel }: { kind: LookupKind; onPi
       ) : items.isError ? (
         <Banner tone="danger" message={items.error.message} />
       ) : items.data.length ? (
-        <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled">
-          <View style={{ gap: spacing.xs }}>
-            {items.data.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={item.name}
-                onPress={() => onPick(item)}
-                style={{ padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
-              >
-                <AppText>{item.name}</AppText>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
+        <View style={{ gap: spacing.xs }}>
+          {items.data.map((item) => (
+            <SelectRow key={item.id} role="button" label={item.name} icon={kind === 'groups' ? 'account-group-outline' : 'account-outline'} selected={false} onPress={() => onPick(item)} />
+          ))}
+        </View>
       ) : (
         <AppText color="textMuted">لا توجد نتائج.</AppText>
       )}
@@ -116,7 +106,7 @@ export function SubscriptionPanel({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <AppText>{`الحالي: ${subscriptionText(account.subscriptionExpiresAt, now)}`}</AppText>
+      <SectionHeader plain title={`الحالي: ${subscriptionText(account.subscriptionExpiresAt, now)}`} icon="calendar-clock" tone="warning" />
       <Choices
         role="radio"
         options={[
@@ -130,21 +120,23 @@ export function SubscriptionPanel({
       {mode === 'months' ? (
         <>
           <Choices role="radio" options={QUICK_MONTHS.map((n) => [n, `+${n} شهر`] as const)} value={months} onChange={setMonths} />
-          <AppText weight="bold">{`الانتهاء الجديد: ${formatDateTime(subscriptionPreview(account.subscriptionExpiresAt, months, now))}`}</AppText>
-          <AppText variant="caption" color="textMuted">
-            يمتد من تاريخ الانتهاء الحالي إن كان سارياً، وإلا من الآن.
-          </AppText>
+          <DetailsBox>
+            <AppText weight="bold" color="primary">{`الانتهاء الجديد: ${formatDateTime(subscriptionPreview(account.subscriptionExpiresAt, months, now))}`}</AppText>
+            <AppText variant="caption" color="textMuted">
+              يمتد من تاريخ الانتهاء الحالي إن كان سارياً، وإلا من الآن.
+            </AppText>
+          </DetailsBox>
         </>
       ) : mode === 'date' ? (
         <>
-          <TextField label="التاريخ (سنة-شهر-يوم)" value={date} onChangeText={setDate} ltr keyboardType="numbers-and-punctuation" />
-          <TextField label="الوقت (ساعة:دقيقة)" value={time} onChangeText={setTime} ltr keyboardType="numbers-and-punctuation" />
+          <TextField label="التاريخ (سنة-شهر-يوم)" icon="calendar" value={date} onChangeText={setDate} ltr keyboardType="numbers-and-punctuation" />
+          <TextField label="الوقت (ساعة:دقيقة)" icon="clock-outline" value={time} onChangeText={setTime} ltr keyboardType="numbers-and-punctuation" />
         </>
       ) : (
         <AppText color="textMuted">يبقى الحساب يعمل بلا تاريخ انتهاء.</AppText>
       )}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label="حفظ الاشتراك" onPress={save} loading={busy === 'subscription'} fullWidth />
+      <Button label="حفظ الاشتراك" icon="check" onPress={save} loading={busy === 'subscription'} fullWidth />
       <Button label="رجوع" variant="ghost" onPress={onDone} fullWidth />
     </View>
   );
@@ -168,7 +160,7 @@ export function RowLimitPanel({ current, onSave, onDone }: { current: number | n
       <LabeledSwitch label="بلا حد" value={unlimited} onChange={setUnlimited} />
       {!unlimited ? <TextField label="الحد الأقصى للصفوف" value={text} onChangeText={setText} keyboardType="number-pad" ltr /> : null}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label="حفظ الحد" onPress={save} loading={busy === 'limit'} fullWidth />
+      <Button label="حفظ الحد" icon="check" onPress={save} loading={busy === 'limit'} fullWidth />
       <Button label="رجوع" variant="ghost" onPress={onDone} fullWidth />
     </View>
   );
@@ -181,19 +173,18 @@ export function PermissionSwitches({ value, onChange }: { value: Perms; onChange
   return (
     <>
       {(Object.keys(NO_PERMS) as (keyof Perms)[]).map((k) => (
-        <LabeledSwitch key={k} label={PERMISSION_INFO[k].label} value={value[k]} onChange={(v) => onChange({ ...value, [k]: v })} />
+        <PermissionCard key={k} permission={k} on={value[k]} onChange={(v) => onChange({ ...value, [k]: v })} />
       ))}
     </>
   );
 }
 
 /** A labelled card section. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, icon, tone, children }: { title: string; icon: IconName; tone?: Tone; children: ReactNode }) {
   return (
     <Card>
-      <AppText variant="title" weight="bold">
-        {title}
-      </AppText>
+      <SectionHeader title={title} icon={icon} tone={tone} />
+      <Divider />
       {children}
     </Card>
   );

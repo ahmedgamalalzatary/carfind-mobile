@@ -27,10 +27,10 @@ describe('ProfilePreview', () => {
     expect(screen.getByText('أحمد علي')).toBeOnTheScreen();
     expect(screen.getByText('باحث ميداني')).toBeOnTheScreen();
     expect(await screen.findByText('فريق الشمال')).toBeOnTheScreen();
-    expect(screen.getByText('الفرز: مفعّلة')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^الفرز: مفعّلة/)).toBeOnTheScreen();
     expect(screen.getByText(PERMISSION_INFO.canSort.explains)).toBeOnTheScreen();
     expect(screen.getByText('غير محدود (دائم)')).toBeOnTheScreen();
-    expect(screen.getByText('التشييك: غير مفعّلة')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^التشييك: غير مفعّلة/)).toBeOnTheScreen();
   });
 
   it('says so when the user has no group', async () => {

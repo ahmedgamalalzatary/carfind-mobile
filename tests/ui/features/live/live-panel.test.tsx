@@ -77,7 +77,7 @@ describe('LiveCheckPanel', () => {
     });
     expect(screen.getByText('اللوحات (2)')).toBeOnTheScreen();
     expect(screen.getByText('1 مطلوبة')).toBeOnTheScreen();
-    expect(screen.getByText('البنك: الراجحي')).toBeOnTheScreen();
+    expect(screen.getByText('الراجحي')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'إنهاء' }));
     expect(await screen.findByText('انتهت الجلسة. اللوحات محفوظة في سجل التشييك.')).toBeOnTheScreen();

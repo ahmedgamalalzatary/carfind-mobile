@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, ProgressBar, useConfirm, useToast } from '@/components/ui';
+import { ActionBar, AppText, Banner, Card, ProgressBar, SectionHeader, SelectRow, useConfirm, useToast } from '@/components/ui';
 import { pickSpreadsheet, stageForUpload } from '@/features/files/pick';
 import { inspectReferralFile } from '@/features/sorting/api';
 import type { SheetInfo } from '@/features/sorting/rules';
@@ -92,23 +92,26 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
 
   return (
     <Card>
-      <AppText weight="bold">ملف الخريطة</AppText>
-      {file ? (
-        <AppText color="textMuted">{`${file.fileName} • ${formatNumber(file.rowCount)} صف • ${formatDateTime(file.uploadedAt)}`}</AppText>
-      ) : (
-        <AppText color="textMuted">لا يوجد ملف مرفوع.</AppText>
-      )}
+      <SectionHeader
+        title="ملف الخريطة"
+        subtitle={file ? `${file.fileName} • ${formatNumber(file.rowCount)} صف • ${formatDateTime(file.uploadedAt)}` : 'لا يوجد ملف مرفوع.'}
+        icon="file-marker-outline"
+        tone="teal"
+      />
       {sheets && staged ? (
         <View style={{ gap: spacing.xs }}>
           <AppText variant="label" color="textMuted">
             اختر الورقة التي فيها السيارات
           </AppText>
           {sheets.map((s) => (
-            <Button
+            <SelectRow
               key={s.index}
-              label={`${s.name} (${formatNumber(s.rowCount)} صف)`}
-              size="sm"
-              variant="secondary"
+              role="button"
+              icon="table-large"
+              label={s.name}
+              subtitle={`${formatNumber(s.rowCount)} صف`}
+              accessibilityLabel={`${s.name} (${formatNumber(s.rowCount)} صف)`}
+              selected={false}
               disabled={busy !== null}
               onPress={() => void upload(staged, s.index)}
             />
@@ -118,10 +121,12 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
       {busy === 'reading' ? <AppText color="textMuted">جارٍ قراءة الملف…</AppText> : null}
       {busy === 'uploading' ? <ProgressBar label="جارٍ رفع ملف الخريطة…" fraction={progress} onCancel={() => controller.current?.abort()} /> : null}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label={file ? 'استبدال الملف' : 'رفع ملف'} size="sm" onPress={() => void pick()} disabled={busy !== null} />
-        {file ? <Button label="حذف" size="sm" variant="danger" onPress={remove} disabled={busy !== null} /> : null}
-      </View>
+      <ActionBar
+        actions={[
+          { label: file ? 'استبدال الملف' : 'رفع ملف', icon: 'cloud-upload-outline', disabled: busy !== null, onPress: () => void pick() },
+          file && { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: busy !== null, onPress: remove },
+        ]}
+      />
     </Card>
   );
 }

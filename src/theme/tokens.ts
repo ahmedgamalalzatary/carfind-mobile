@@ -18,6 +18,7 @@ const palette = {
 
   // Light: mint-white and frosted emerald.
   white: '#FFFFFF',
+  mint25: '#F8FBF9',
   mint50: '#F4F8F5',
   mint100: '#EBF3EE',
   mint200: '#DDE6DF',
@@ -67,6 +68,8 @@ export type ColorTokens = {
   surface: string;
   /** A surface on a surface: chips, inner boxes, pressed rows. */
   surfaceRaised: string;
+  /** A box inside a card: number strips, action trays, details. */
+  inset: string;
   border: string;
   /** Text inputs and search boxes (darker than cards in the dark theme). */
   input: string;
@@ -94,6 +97,8 @@ export type ColorTokens = {
   infoSoft: string;
   violet: string;
   violetSoft: string;
+  /** Bottom sheets: a shade off the cards that sit on them. */
+  sheet: string;
   backdrop: string;
   /** Shadow under floating parts (tab bar, sheets); a faint green glow in the dark theme. */
   shadow: string;
@@ -104,6 +109,7 @@ export const lightColors: ColorTokens = {
   background: palette.mint50,
   surface: palette.white,
   surfaceRaised: palette.mint100,
+  inset: palette.mint25,
   border: palette.mint200,
   input: palette.white,
   text: palette.slate900,
@@ -125,6 +131,7 @@ export const lightColors: ColorTokens = {
   infoSoft: palette.blueSoftLight,
   violet: palette.purpleDeep,
   violetSoft: palette.purpleSoftLight,
+  sheet: palette.mint50,
   backdrop: 'rgba(15, 23, 42, 0.45)',
   shadow: 'rgba(15, 23, 42, 0.08)',
   glow: 'rgba(0, 122, 58, 0)',
@@ -134,6 +141,7 @@ export const darkColors: ColorTokens = {
   background: palette.obsidian,
   surface: palette.carbon800,
   surfaceRaised: palette.carbon700,
+  inset: palette.carbon900,
   border: palette.carbon600,
   input: palette.carbon900,
   text: palette.slate50,
@@ -155,6 +163,7 @@ export const darkColors: ColorTokens = {
   infoSoft: palette.blueSoftDark,
   violet: palette.purple,
   violetSoft: palette.purpleSoftDark,
+  sheet: palette.carbon900,
   backdrop: 'rgba(0, 0, 0, 0.7)',
   shadow: 'rgba(0, 0, 0, 0.5)',
   glow: 'rgba(0, 230, 118, 0.22)',

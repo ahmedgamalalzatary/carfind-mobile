@@ -8,7 +8,8 @@ import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, EmptyState, useToast } from '@/components/ui';
+import { ActionBar, AppText, Avatar, Badge, Banner, Button, Card, EmptyState, ListHeading, SectionHeader, useToast } from '@/components/ui';
+import { MapButton } from '@/features/maps/MapButton';
 import { fitRegion, googleMapsLink } from '@/features/maps/rules';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -63,16 +64,24 @@ export function MemberLocationsScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-      <AppText color="textMuted">يُطلب موقع كل عضو مرة واحدة الآن فقط، ولا يُتتبع أحد ولا تُحفظ المواقع.</AppText>
-      <Button label={wait > 0 ? `انتظر ${wait} ث` : 'طلب المواقع'} onPress={() => void request()} loading={busy} disabled={wait > 0} fullWidth />
+      <SectionHeader
+        title="لقطة لحظية لأماكن الفريق"
+        subtitle="يُطلب موقع كل عضو مرة واحدة الآن فقط، ولا يُتتبع أحد ولا تُحفظ المواقع."
+        icon="map-marker-account-outline"
+        tone="teal"
+      />
+      <Button label={wait > 0 ? `انتظر ${wait} ث` : 'طلب المواقع'} icon="refresh" onPress={() => void request()} loading={busy} disabled={wait > 0} fullWidth />
       {problem ? <Banner tone="danger" message={problem} /> : null}
       {snapshot ? (
         snapshot.members.length === 0 ? (
           <EmptyState title="لا يوجد أعضاء في مجموعتك" hint="يضيف المشرف العام الأعضاء إلى المجموعة." />
         ) : (
           <>
-            <AppText weight="bold">{`${formatNumber(located.length)} متاح • ${formatNumber(missing.length)} غير متاح`}</AppText>
-            <AppText variant="caption" color="textMuted">{`وقت الطلب: ${formatDateTime(snapshot.at)}`}</AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+              <Badge text={`${formatNumber(located.length)} متاح`} tone="success" icon="map-marker" />
+              <Badge text={`${formatNumber(missing.length)} غير متاح`} tone="danger" icon="map-marker-off" />
+              <Badge text={`وقت الطلب: ${formatDateTime(snapshot.at)}`} icon="clock-outline" />
+            </View>
             {located.length ? (
               <>
                 <View style={{ height: 360, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
@@ -88,36 +97,42 @@ export function MemberLocationsScreen() {
                       />
                     ))}
                   </MapView>
+                  <View style={{ position: 'absolute', top: spacing.md, start: spacing.md }}>
+                    <MapButton icon="fit-to-page-outline" label="عرض الكل" onPress={() => region && map.current?.animateToRegion(region)} />
+                  </View>
                 </View>
-                <Button label="عرض الكل" size="sm" variant="secondary" onPress={() => region && map.current?.animateToRegion(region)} />
+                <ListHeading title={`الأعضاء المتاحون على الخريطة (${formatNumber(located.length)})`} />
                 {located.map((m, i) => (
                   <Card key={i}>
-                    <AppText weight="bold">{m.fullName}</AppText>
-                    <AppText color="textMuted">{coordinatesText(m)}</AppText>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                      <Button label="تركيز" size="sm" variant="secondary" onPress={() => focus(m)} accessibilityLabel={`تركيز على ${m.fullName}`} />
-                      <Button label="نسخ الإحداثيات" size="sm" variant="ghost" onPress={() => void copy(m)} accessibilityLabel={`نسخ إحداثيات ${m.fullName}`} />
-                      <Button
-                        label="خرائط Google"
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => void Linking.openURL(googleMapsLink(m))}
-                        accessibilityLabel={`خرائط Google لـ ${m.fullName}`}
-                      />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                      <Avatar active size={40} />
+                      <View style={{ flex: 1 }}>
+                        <AppText weight="bold">{m.fullName}</AppText>
+                        <AppText variant="caption" color="textMuted">
+                          {coordinatesText(m)}
+                        </AppText>
+                      </View>
                     </View>
+                    <ActionBar
+                      actions={[
+                        { label: 'تركيز', accessibilityLabel: `تركيز على ${m.fullName}`, icon: 'image-filter-center-focus', onPress: () => focus(m) },
+                        { label: 'نسخ الإحداثيات', accessibilityLabel: `نسخ إحداثيات ${m.fullName}`, icon: 'content-copy', tone: 'info', onPress: () => void copy(m) },
+                        { label: 'خرائط Google', accessibilityLabel: `خرائط Google لـ ${m.fullName}`, icon: 'google-maps', tone: 'teal', onPress: () => void Linking.openURL(googleMapsLink(m)) },
+                      ]}
+                    />
                   </Card>
                 ))}
               </>
             ) : null}
             {missing.length ? (
-              <Card>
-                <AppText weight="bold">غير متاحين</AppText>
+              <Card style={{ borderColor: `${colors.danger}55` }}>
+                <SectionHeader title="غير متاحين" subtitle={UNAVAILABLE_REASON} icon="account-off-outline" tone="danger" />
                 {missing.map((m, i) => (
-                  <AppText key={i}>{m.fullName}</AppText>
+                  <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                    <Avatar active={false} size={34} />
+                    <AppText weight="semibold">{m.fullName}</AppText>
+                  </View>
                 ))}
-                <AppText variant="caption" color="textMuted">
-                  {UNAVAILABLE_REASON}
-                </AppText>
               </Card>
             ) : null}
           </>

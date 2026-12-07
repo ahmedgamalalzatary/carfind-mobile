@@ -14,6 +14,8 @@ export type BannerProps = {
   details?: string[];
   action?: { label: string; onPress: () => void };
   onDismiss?: () => void;
+  /** Edge to edge under the header; otherwise a rounded box in the page. */
+  flush?: boolean;
 };
 
 const ICONS: Record<BannerProps['tone'], IconName> = {
@@ -23,9 +25,9 @@ const ICONS: Record<BannerProps['tone'], IconName> = {
   info: 'information-outline',
 };
 
-/** A full-width notice under the header: subscription, no internet, GPS off. */
-export function Banner({ tone, message, details, action, onDismiss }: BannerProps) {
-  const { colors, spacing } = useTheme();
+/** A notice: subscription, no internet, GPS off, what went wrong. */
+export function Banner({ tone, message, details, action, onDismiss, flush = false }: BannerProps) {
+  const { colors, radius, spacing } = useTheme();
   const { strong, soft } = toneColors(colors, tone);
 
   return (
@@ -33,9 +35,11 @@ export function Banner({ tone, message, details, action, onDismiss }: BannerProp
       accessibilityRole="alert"
       style={{
         backgroundColor: soft,
+        borderColor: `${strong}55`,
+        borderWidth: flush ? 0 : 1,
         borderBottomWidth: 1,
-        borderBottomColor: `${strong}40`,
-        paddingHorizontal: spacing.lg,
+        borderRadius: flush ? 0 : radius.md,
+        paddingHorizontal: flush ? spacing.lg : spacing.md,
         paddingVertical: spacing.sm + 2,
         gap: spacing.xs,
       }}

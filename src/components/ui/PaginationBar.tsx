@@ -3,7 +3,7 @@ import { RefreshControl, View, type RefreshControlProps } from 'react-native';
 import { formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { AppText } from './AppText';
+import { Badge } from './Badge';
 import { Button } from './Button';
 
 export type PaginationBarProps = {
@@ -15,27 +15,20 @@ export type PaginationBarProps = {
   disabled?: boolean;
 };
 
-/** Previous / next with "page 2 of 5"; hidden when everything fits on one page. */
+/** "Page 2 of 5" with previous / next; hidden when everything fits on one page. */
 export function PaginationBar({ page, totalPages, totalCount, onChange, disabled = false }: PaginationBarProps) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   if (totalPages <= 1) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-      <Button label="السابقة" size="sm" variant="secondary" icon="chevron-right" disabled={disabled || page <= 1} onPress={() => onChange(page - 1)} />
-      <View style={{ alignItems: 'center' }}>
-        <AppText variant="label" weight="semibold">{`الصفحة ${formatNumber(page)} من ${formatNumber(totalPages)}`}</AppText>
-        {totalCount !== undefined ? (
-          <AppText variant="caption" color="textMuted">{`${formatNumber(totalCount)} عنصر`}</AppText>
-        ) : null}
+    <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+        <Badge text={`الصفحة ${formatNumber(page)} من ${formatNumber(totalPages)}`} tone="primary" icon="layers" />
+        {totalCount !== undefined ? <Badge text={`${formatNumber(totalCount)} عنصر`} /> : null}
       </View>
-      <Button
-        label="التالية"
-        size="sm"
-        variant="secondary"
-        icon="chevron-left"
-        disabled={disabled || page >= totalPages}
-        onPress={() => onChange(page + 1)}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Button label="السابقة" size="sm" variant="secondary" icon="chevron-right" disabled={disabled || page <= 1} onPress={() => onChange(page - 1)} style={{ flex: 1 }} />
+        <Button label="التالية" size="sm" variant="secondary" icon="chevron-left" disabled={disabled || page >= totalPages} onPress={() => onChange(page + 1)} style={{ flex: 1 }} />
+      </View>
     </View>
   );
 }

@@ -1,10 +1,10 @@
 // An admin or user account (contract 13): create, edit, activate/deactivate, reset device,
 // subscription, record/check features; for users also the group, data row limit and delete.
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Banner, Button, Field, LabeledSwitch, Sheet, TextField, useConfirm } from '@/components/ui';
+import { ActionBar, AppText, Badge, Banner, Button, DetailsBox, Divider, Field, LabeledSwitch, ListHeading, PersonHero, Sheet, TextField, useConfirm } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -71,9 +71,10 @@ export function AccountForm({ kind, account, onDone }: { kind: AccountKind; acco
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <TextField label="الاسم" value={form.fullName} onChangeText={set('fullName')} maxLength={150} />
-      <TextField label="البريد الإلكتروني" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" ltr />
+      <TextField label="الاسم" icon="badge-account-horizontal-outline" value={form.fullName} onChangeText={set('fullName')} maxLength={150} />
+      <TextField label="البريد الإلكتروني" icon="email-outline" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" ltr />
       <TextField
+        icon="lock-outline"
         label={creating ? 'كلمة المرور' : 'كلمة مرور جديدة (اختياري)'}
         value={form.password}
         onChangeText={set('password')}
@@ -82,14 +83,14 @@ export function AccountForm({ kind, account, onDone }: { kind: AccountKind; acco
       />
       {creating && kind === 'users' ? (
         <>
-          <Button label={group ? `المجموعة: ${group.name}` : 'اختيار مجموعة'} variant="secondary" onPress={() => setPicking(true)} fullWidth />
+          <Button label={group ? `المجموعة: ${group.name}` : 'اختيار مجموعة'} icon="account-group-outline" variant="secondary" onPress={() => setPicking(true)} fullWidth />
           {group ? <Button label="بدون مجموعة" size="sm" variant="ghost" onPress={() => setGroup(null)} /> : null}
-          <AppText weight="bold">الصلاحيات</AppText>
+          <ListHeading title="الصلاحيات" />
           <PermissionSwitches value={perms} onChange={setPerms} />
         </>
       ) : null}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label={creating ? 'إنشاء' : 'حفظ'} onPress={save} loading={busy === 'save'} fullWidth />
+      <Button label={creating ? 'إنشاء' : 'حفظ'} icon="check" onPress={save} loading={busy === 'save'} fullWidth />
       <Button label="إلغاء" variant="ghost" onPress={onDone} fullWidth />
     </View>
   );
@@ -182,52 +183,53 @@ export function AccountSheet({ kind, account, onClose }: { kind: AccountKind; ac
   else
     body = (
       <View style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+        <PersonHero name={account.fullName} email={account.email} active={active}>
           <Badge text={active ? 'نشط' : 'موقوف'} tone={active ? 'success' : 'danger'} />
-        </View>
-        <Field label="البريد الإلكتروني" value={account.email} />
-        <Field label="أُنشئ" value={formatDate(account.createdAt)} />
-        <Field label="الاشتراك" value={subscriptionText(account.subscriptionExpiresAt, new Date())} />
-        {admin ? <Field label="المجموعة التي يديرها" value={admin.administeredGroupName ?? 'بلا مجموعة'} /> : null}
-        {user ? (
-          <>
-            <Field label="المجموعة" value={groupName ?? 'بدون مجموعة'} />
-            <Field label="حد صفوف البيانات" value={rowLimitText(user.maxDataFileRows)} />
-            <Field
-              label="الصلاحيات"
-              value={(Object.keys(user.permissions) as (keyof UserRow['permissions'])[]).filter((k) => user.permissions[k]).map((k) => PERMISSION_INFO[k].label).join('، ') || 'لا شيء'}
-            />
-          </>
+        </PersonHero>
+        <DetailsBox>
+          <Field label="أُنشئ" value={formatDate(account.createdAt)} />
+          <Field label="الاشتراك" value={subscriptionText(account.subscriptionExpiresAt, new Date())} />
+          {admin ? <Field label="المجموعة التي يديرها" value={admin.administeredGroupName ?? 'بلا مجموعة'} /> : null}
+          {user ? (
+            <>
+              <Field label="المجموعة" value={groupName ?? 'بدون مجموعة'} />
+              <Field label="حد صفوف البيانات" value={rowLimitText(user.maxDataFileRows)} />
+              <Field
+                label="الصلاحيات"
+                value={(Object.keys(user.permissions) as (keyof UserRow['permissions'])[]).filter((k) => user.permissions[k]).map((k) => PERMISSION_INFO[k].label).join('، ') || 'لا شيء'}
+              />
+            </>
+          ) : null}
+        </DetailsBox>
+        <ListHeading title="الميزات" />
+        <DetailsBox>
+          <LabeledSwitch label="التسجيل" value={features.canRecord} onChange={(v) => changeFeature('canRecord', v)} />
+          <Divider />
+          <LabeledSwitch label="التشييك" value={features.canCheck} onChange={(v) => changeFeature('canCheck', v)} />
+        </DetailsBox>
+        <ActionBar
+          actions={[
+            { label: 'تعديل البيانات', icon: 'account-edit-outline', tone: 'info', onPress: () => setView('edit') },
+            { label: 'الاشتراك', icon: 'calendar-clock', tone: 'warning', onPress: () => setView('subscription') },
+            user && { label: groupName ? 'نقل إلى مجموعة' : 'تعيين مجموعة', icon: 'account-group-outline', tone: 'teal', onPress: () => setView('group') },
+            Boolean(user && groupName) && { label: 'إزالة من المجموعة', icon: 'account-remove-outline', tone: 'danger', loading: busy === 'group', onPress: leaveGroup },
+            user && !groupName && { label: 'حد صفوف البيانات', icon: 'database-cog-outline', onPress: () => setView('limit') },
+            { label: 'إعادة تعيين الجهاز', icon: 'cellphone-remove', tone: 'violet', loading: busy === 'reset', onPress: reset },
+          ]}
+        />
+        {user && groupName ? (
+          <AppText variant="caption" color="textMuted">
+            حد صفوف البيانات يُحدد على مستوى المجموعة.
+          </AppText>
         ) : null}
-        <AppText weight="bold">الميزات</AppText>
-        <LabeledSwitch label="التسجيل" value={features.canRecord} onChange={(v) => changeFeature('canRecord', v)} />
-        <LabeledSwitch label="التشييك" value={features.canCheck} onChange={(v) => changeFeature('canCheck', v)} />
-        <Button label="تعديل البيانات" variant="secondary" onPress={() => setView('edit')} fullWidth />
-        <Button label="الاشتراك" variant="secondary" onPress={() => setView('subscription')} fullWidth />
-        {user ? (
-          <>
-            <Button label={groupName ? 'نقل إلى مجموعة' : 'تعيين مجموعة'} variant="secondary" onPress={() => setView('group')} fullWidth />
-            {groupName ? <Button label="إزالة من المجموعة" variant="secondary" onPress={leaveGroup} loading={busy === 'group'} fullWidth /> : null}
-            {groupName ? (
-              <AppText variant="caption" color="textMuted">
-                حد صفوف البيانات يُحدد على مستوى المجموعة.
-              </AppText>
-            ) : (
-              <Button label="حد صفوف البيانات" variant="secondary" onPress={() => setView('limit')} fullWidth />
-            )}
-          </>
-        ) : null}
-        <Button label="إعادة تعيين الجهاز" variant="secondary" onPress={reset} loading={busy === 'reset'} fullWidth />
-        <Button label={active ? 'إيقاف الحساب' : 'تفعيل الحساب'} variant={active ? 'danger' : 'primary'} onPress={toggle} loading={busy === 'toggle'} fullWidth />
-        {user ? <Button label="حذف المستخدم" variant="danger" onPress={remove} loading={busy === 'delete'} fullWidth /> : null}
+        <Button label={active ? 'إيقاف الحساب' : 'تفعيل الحساب'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} variant={active ? 'secondary' : 'primary'} onPress={toggle} loading={busy === 'toggle'} fullWidth />
+        {user ? <Button label="حذف المستخدم" icon="trash-can-outline" variant="danger" onPress={remove} loading={busy === 'delete'} fullWidth /> : null}
       </View>
     );
 
   return (
-    <Sheet visible title={account.fullName} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 600 }} keyboardShouldPersistTaps="handled">
-        {body}
-      </ScrollView>
+    <Sheet visible title={view === 'details' ? (kind === 'admins' ? 'حساب المشرف' : 'حساب المستخدم') : account.fullName} icon="account-cog-outline" onClose={onClose}>
+      {body}
     </Sheet>
   );
 }

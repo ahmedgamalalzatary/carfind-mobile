@@ -1,9 +1,9 @@
 // The work areas of the shells. Areas behind a permission explain themselves when it is off.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { AppText, Card, Icon, SectionHeader } from '@/components/ui';
+import { Choices, SelectRow } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
@@ -26,17 +26,16 @@ function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | 
   return (
     <View style={{ gap: spacing.md, padding: spacing.lg }}>
       {links.map((link) => (
-        <Pressable key={link.href} accessibilityRole="button" accessibilityLabel={link.title} onPress={() => router.push(link.href)}>
-          <Card>
-            <SectionHeader
-              title={link.title}
-              subtitle={link.about}
-              icon={LINK_ICONS[link.href].icon}
-              tone={LINK_ICONS[link.href].tone}
-              trailing={<Icon name="chevron-left" color="textSubtle" />}
-            />
-          </Card>
-        </Pressable>
+        <SelectRow
+          key={link.href}
+          role="button"
+          label={link.title}
+          subtitle={link.about}
+          icon={LINK_ICONS[link.href].icon}
+          tone={LINK_ICONS[link.href].tone}
+          selected={false}
+          onPress={() => router.push(link.href)}
+        />
       ))}
     </View>
   );
@@ -65,36 +64,20 @@ const CHECK_FILES_LINK = {
 
 /** Two tabs (contract 8): start a sort, and the referral history. */
 export function SortingArea() {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [tab, setTab] = useState<'sort' | 'history'>('sort');
-  const tabs = [
-    ['sort', 'الفرز'],
-    ['history', 'سجل الإحالة'],
-  ] as const;
   return (
     <View style={{ flex: 1 }}>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: 0 }}>
-        {tabs.map(([value, label]) => (
-          <Pressable
-            key={value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === value }}
-            onPress={() => setTab(value)}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: tab === value ? colors.primary : colors.border,
-              backgroundColor: tab === value ? colors.primarySoft : colors.surface,
-            }}
-          >
-            <AppText weight="bold" color={tab === value ? 'primary' : 'textMuted'}>
-              {label}
-            </AppText>
-          </Pressable>
-        ))}
+      <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
+        <Choices
+          role="tab"
+          options={[
+            ['sort', 'الفرز', 'layers'],
+            ['history', 'سجل الإحالة', 'history'],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </View>
       {tab === 'sort' ? (
         <ScrollView keyboardShouldPersistTaps="handled">

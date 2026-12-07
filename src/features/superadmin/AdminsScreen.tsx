@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, InfoChips, LoadingState, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { AccountForm, AccountSheet } from './AccountSheets';
@@ -35,11 +35,11 @@ export function AdminsScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<ThemedRefreshControl refreshing={admins.isRefetching} onRefresh={() => void admins.refetch()} />}
     >
-      <Button label="مشرف جديد" onPress={() => setCreating(true)} fullWidth />
+      <Button label="مشرف جديد" icon="account-tie" onPress={() => setCreating(true)} fullWidth />
       <SearchBox placeholder="بحث بالاسم أو البريد" onSearch={setSearch} />
       {body}
       {opened ? <AccountSheet key={opened.id} kind="admins" account={opened} onClose={() => setOpened(null)} /> : null}
-      <Sheet visible={creating} title="مشرف جديد" onClose={() => setCreating(false)}>
+      <Sheet visible={creating} title="مشرف جديد" icon="account-tie" onClose={() => setCreating(false)}>
         <AccountForm kind="admins" onDone={() => setCreating(false)} />
       </Sheet>
     </ScrollView>
@@ -63,14 +63,13 @@ function AdminCard({ admin: a, onPress }: { admin: AdminRow; onPress: () => void
           </View>
           <Badge text={a.isActive ? 'نشط' : 'موقوف'} tone={a.isActive ? 'success' : 'danger'} />
         </View>
+        <Divider />
         <Badge text={a.administeredGroupName ?? 'بلا مجموعة'} tone={a.administeredGroupName ? 'teal' : 'warning'} icon="account-group-outline" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {a.canRecord ? <Badge text="التسجيل" tone="success" icon="check-circle" /> : null}
           {a.canCheck ? <Badge text="التشييك" tone="success" icon="check-circle" /> : null}
         </View>
-        <AppText variant="caption" color="textMuted">
-          {subscriptionText(a.subscriptionExpiresAt, new Date())}
-        </AppText>
+        <InfoChips items={[{ icon: 'calendar-clock', text: subscriptionText(a.subscriptionExpiresAt, new Date()), tone: 'warning' }]} />
       </Card>
     </Pressable>
   );
