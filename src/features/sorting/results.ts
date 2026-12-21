@@ -68,6 +68,30 @@ export function filterUnmatched(rows: UnmatchedRow[], search: string): Unmatched
   return term ? rows.filter((r) => matchesPlate(r.normalizedPlate, term) || r.rawPlate.includes(term)) : rows;
 }
 
+/** One record as text: the place, then the map link on its own line, then who, when and which car. */
+export function rowCopyText(row: ResultRow, results: JobResults): string {
+  const data = (key: HistoricalColumn) => row.dataColumns[key]?.trim() || null;
+  const location = data('Location');
+  const link = location && /^https?:\/\//i.test(location) ? location : null;
+  const line = (parts: (string | null)[]) => parts.filter(Boolean).join(' \\ ');
+  const place = [row.normalizedPlate.trim() || row.rawPlate.trim(), data('Notes'), data('Street'), data('District')];
+  const details = [
+    data('RecordedAt'),
+    data('RecorderName'),
+    data('VehicleType'),
+    ...results.selectedReferralColumns.map((key) => row.referralColumns[key]?.trim() || null),
+  ];
+  if (!link) return line([...place, location, ...details]);
+  return [line(place), link, line(details)].filter(Boolean).join('\n');
+}
+
+/** All results as text, in the format the users asked for in the first app: grouped by data file. */
+export function resultsCopyText(results: JobResults): string {
+  return results.groups
+    .map((g) => `### ${g.dataFileName.trim() || 'ملف بيانات'}\n\n${g.rows.map((r) => rowCopyText(r, results)).join('\n────────────\n')}`)
+    .join('\n\n');
+}
+
 const ALL_DATA_COLUMNS = HISTORICAL_COLUMNS.map((c) => c.value);
 
 /**

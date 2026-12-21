@@ -145,7 +145,7 @@ export function JobsHistory() {
             ) : null}
           </View>
         }
-        ListEmptyComponent={<EmptyState title="لا توجد عمليات فرز بعد" hint="ابدأ فرزاً من تبويب «الفرز»." />}
+        ListEmptyComponent={<EmptyState title="لا توجد عمليات فرز بعد" hint="ابدأ فرزاً من تبويب «الفرز والإحالة»." />}
         renderItem={({ item }) => {
           const status = JOB_STATUS[item.status];
           const isSelected = selected.includes(item.id);

@@ -1,27 +1,24 @@
 // The work areas of the shells. Areas behind a permission explain themselves when it is off.
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Choices, SelectRow } from '@/components/ui';
+import { SelectRow } from '@/components/ui';
 import { PermissionGate } from '@/features/account/PermissionGate';
 import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
 import { LiveCheckPanel } from '@/features/live/LiveCheckPanel';
 import { MapsScreen } from '@/features/maps/MapsScreen';
 import { RecordingPanel } from '@/features/recording/RecordingPanel';
-import { JobsHistory } from '@/features/sorting/JobsHistory';
-import { LatestJobCard } from '@/features/sorting/LatestJobCard';
-import { StartSortPanel } from '@/features/sorting/StartSortPanel';
+import { SortingPage } from '@/features/sorting/SortingPage';
 import { useTheme } from '@/theme';
 
 const LINK_ICONS = {
-  '/data-files': { icon: 'database-outline', tone: 'info' },
   '/check-files': { icon: 'file-check-outline', tone: 'teal' },
   '/check-history': { icon: 'history', tone: 'violet' },
 } as const;
 
 /** Links to the file pages, which work before the area itself is built. */
-function FileLinks({ links }: { links: { href: '/data-files' | '/check-files' | '/check-history'; title: string; about: string }[] }) {
+function FileLinks({ links }: { links: { href: '/check-files' | '/check-history'; title: string; about: string }[] }) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md, padding: spacing.lg }}>
@@ -46,11 +43,6 @@ function Padded({ children }: { children: ReactNode }) {
   return <View style={{ padding: spacing.lg, paddingBottom: 0 }}>{children}</View>;
 }
 
-const DATA_FILES_LINK = {
-  href: '/data-files',
-  title: 'ملفات البيانات',
-  about: 'اللوحات التي رصدها فريقك، والتي يبحث فيها الفرز.',
-} as const;
 const CHECK_HISTORY_LINK = {
   href: '/check-history',
   title: 'سجل التشييك',
@@ -62,39 +54,7 @@ const CHECK_FILES_LINK = {
   about: 'قوائم البنوك للوحات المطلوبة، والمرجع النشط.',
 } as const;
 
-/** Two tabs (contract 8): start a sort, and the referral history. */
-export function SortingArea() {
-  const { spacing } = useTheme();
-  const [tab, setTab] = useState<'sort' | 'history'>('sort');
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
-        <Choices
-          role="tab"
-          options={[
-            ['sort', 'الفرز', 'layers'],
-            ['history', 'سجل الإحالة', 'history'],
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </View>
-      {tab === 'sort' ? (
-        <ScrollView keyboardShouldPersistTaps="handled">
-          <Padded>
-            <LatestJobCard />
-          </Padded>
-          <Padded>
-            <StartSortPanel />
-          </Padded>
-          <FileLinks links={[DATA_FILES_LINK, CHECK_FILES_LINK]} />
-        </ScrollView>
-      ) : (
-        <JobsHistory />
-      )}
-    </View>
-  );
-}
+export const SortingArea = SortingPage;
 
 export const RecordingArea = () => (
   <PermissionGate needs="canRecord">

@@ -87,19 +87,28 @@ export function quotaInfo(header: Pick<DataFilesHeader, 'groupTotalRows' | 'maxR
   };
 }
 
-/** The new order after moving one file up or down, numbered from 1; null at the ends. */
-export function moveFile(
-  files: Pick<DataFile, 'id' | 'sortOrder'>[],
-  id: string,
-  direction: 'up' | 'down',
-): { id: string; sortOrder: number }[] | null {
+/** The new order after moving one file to place `to` (from 0), numbered from 1; null when nothing moves. */
+export function moveFileTo(files: Pick<DataFile, 'id' | 'sortOrder'>[], id: string, to: number): { id: string; sortOrder: number }[] | null {
   const ordered = [...files].sort((a, b) => a.sortOrder - b.sortOrder);
   const from = ordered.findIndex((f) => f.id === id);
-  const to = direction === 'up' ? from - 1 : from + 1;
-  if (from < 0 || to < 0 || to >= ordered.length) return null;
+  if (from < 0 || to < 0 || to >= ordered.length || to === from) return null;
   const [moved] = ordered.splice(from, 1);
   ordered.splice(to, 0, moved!);
   return ordered.map((f, i) => ({ id: f.id, sortOrder: i + 1 }));
+}
+
+/** Where a card dragged by `dy` lands: it passes a neighbour once its middle is crossed. */
+export function dropIndex(heights: number[], gap: number, from: number, dy: number): number {
+  const step = dy > 0 ? 1 : -1;
+  let left = Math.abs(dy);
+  let index = from;
+  while (index + step >= 0 && index + step < heights.length) {
+    const next = heights[index + step]! + gap;
+    if (left <= next / 2) break;
+    left -= next;
+    index += step;
+  }
+  return index;
 }
 
 export type UploadRules = { maxBytes: number; extensions: string[] };

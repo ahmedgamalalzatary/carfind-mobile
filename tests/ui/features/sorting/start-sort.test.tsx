@@ -1,13 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
-import { LatestJobCard } from '@/features/sorting/LatestJobCard';
-import { PASSWORD_NEEDED } from '@/features/sorting/ReferralFileSection';
-import { NO_DATA_FILES, StartSortPanel } from '@/features/sorting/StartSortPanel';
+import { NO_DATA_FILES, SortingPage } from '@/features/sorting/SortingPage';
 import { useIncomingFile, useSortingStore } from '@/features/sorting/store';
+import { PASSWORD_NEEDED } from '@/features/sorting/useSortForm';
 import { pickSpreadsheet } from '@/features/files/pick';
 
-import { fail, jsonResponse, ok, requestOf, routeFetch, transfers, uploadReply } from '../../../utils/api';
+import { fail, ok, requestOf, routeFetch, transfers, uploadReply } from '../../../utils/api';
 import { checkFile, dataFile, dataFilesReply, permissionsReply, signedInAs } from '../../../utils/auth';
 import { renderSignedIn } from '../../../utils/render';
 
@@ -63,7 +62,8 @@ function server(extra: Parameters<typeof routeFetch>[0] = {}, permissions: Recor
   });
 }
 
-const renderPanel = () => renderSignedIn(<StartSortPanel />);
+const renderPanel = () => renderSignedIn(<SortingPage />);
+const ALL_COLUMNS = ['VehicleType', 'Notes', 'Location', 'Street', 'District', 'RecordedAt', 'RecorderName'];
 
 beforeEach(async () => {
   await signedInAs('User');
@@ -71,12 +71,13 @@ beforeEach(async () => {
   useIncomingFile.setState({ uri: null });
 });
 
-describe('StartSortPanel', () => {
+describe('SortingPage', () => {
   it('explains when the account may not sort', async () => {
     server({}, { canSort: false });
     await renderPanel();
     expect(await screen.findByText(/صلاحية الفرز غير مفعلة/)).toBeOnTheScreen();
-    expect(screen.queryByRole('tab', { name: 'لصق لوحات' })).toBeNull();
+    expect(screen.queryByLabelText('اللوحات')).toBeNull();
+    expect(screen.getByRole('button', { name: 'غير مصرح بالفرز' })).toBeDisabled();
   });
 
   it('warns when there is no data file to sort against', async () => {
@@ -89,15 +90,14 @@ describe('StartSortPanel', () => {
     const fetchMock = server({ 'POST /referral-jobs/paste': () => ok('j9') });
     await renderPanel();
     await fireEvent.press(await screen.findByRole('radio', { name: 'فرز كلي' }));
-    await fireEvent.press(screen.getByRole('tab', { name: 'لصق لوحات' }));
     await fireEvent.changeText(screen.getByLabelText('اللوحات'), 'ا ب ج 1234، سصع99\nا ب ج 1234');
-    expect(screen.getByText('تم التعرف على 2 لوحة')).toBeOnTheScreen();
+    expect(screen.getByText('تم رصد 2 لوحة جاهزة للفرز')).toBeOnTheScreen();
     expect(screen.getByText('سصع99')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'بدء الفرز' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'بدء فرز كلي' }));
     await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j9'));
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('/paste'));
-    expect(requestOf(fetchMock, call).body).toEqual({ filterType: 'Full', platesText: 'ا ب ج 1234\nسصع99' });
+    expect(requestOf(fetchMock, call).body).toEqual({ filterType: 'Full', platesText: 'ا ب ج 1234\nسصع99', selectedHistoricalColumns: ALL_COLUMNS });
   });
 
   it('reads a referral file, lets the user pick sheets and columns, then uploads the choices', async () => {
@@ -107,18 +107,20 @@ describe('StartSortPanel', () => {
       .upload.mockResolvedValueOnce(uploadReply(200, { sheets }))
       .mockResolvedValueOnce(uploadReply(200, 'j7'));
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('button', { name: 'اختيار ملف الإحالة' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'اضغط لرفع ملف الإحالة' }));
 
-    expect(await screen.findByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'اللوحة' })).toBeChecked();
+    expect(await screen.findByText('[2] اللوحة')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'تحديد أوراق' }));
+    expect(screen.getByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'اللون' })).toBeChecked();
     expect(transfers().upload).toHaveBeenCalledWith(
       expect.objectContaining({ url: expect.stringContaining('/referral-jobs/upload/inspect'), fileUri: 'file:///cache/uploads/إحالة.xlsx' }),
     );
 
     await fireEvent.press(screen.getByRole('checkbox', { name: 'ملخص (3 صف)' }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'ملاحظات' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'بدء الفرز' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'أعمدة الداتا' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'الملاحظات' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'بدء فرز الإحالة (فرز جديد)' }));
 
     await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j7'));
     const upload = transfers().upload.mock.calls[1]![0] as { url: string; fieldName: string; fields: Record<string, string> };
@@ -149,11 +151,11 @@ describe('StartSortPanel', () => {
       })
       .mockResolvedValueOnce(uploadReply(200, { sheets }));
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('button', { name: 'اختيار ملف الإحالة' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'اضغط لرفع ملف الإحالة' }));
     expect(await screen.findByText(PASSWORD_NEEDED)).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('كلمة مرور الملف'), '1234');
-    await fireEvent.press(screen.getByRole('button', { name: 'قراءة الملف' }));
-    expect(await screen.findByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('كلمة مرور ملف الإحالة'), '1234');
+    await fireEvent.press(screen.getByRole('button', { name: 'تأكيد كلمة مرور ملف الإحالة' }));
+    expect(await screen.findByText('[2] اللوحة')).toBeOnTheScreen();
     expect((transfers().upload.mock.calls[1]![0] as { url: string }).url).toContain('password=1234');
   });
 
@@ -163,22 +165,22 @@ describe('StartSortPanel', () => {
     useIncomingFile.setState({ uri: 'content://downloads/document/7' });
     await renderPanel();
     await fireEvent.press(await screen.findByRole('button', { name: 'استخدام الملف' }));
-    expect(await screen.findByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeOnTheScreen();
+    expect(await screen.findByText('[2] اللوحة')).toBeOnTheScreen();
     expect(transfers().upload).toHaveBeenCalledWith(expect.objectContaining({ fileUri: 'file:///cache/uploads/ملف إحالة.csv' }));
     expect(useIncomingFile.getState().uri).toBeNull();
   });
 
-  it('keeps the file source after taking an incoming file, even when another source was chosen', async () => {
+  it('comes back from the history for a file opened from another app, and keeps it', async () => {
     server();
     let ready: (value: { status: number; body: string }) => void = () => undefined;
     transfers().upload.mockImplementationOnce(() => new Promise((resolve) => (ready = resolve)));
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('tab', { name: 'لصق لوحات' }));
+    await fireEvent.press(await screen.findByRole('tab', { name: 'سجل وتاريخ الإحالات' }));
     await act(() => useIncomingFile.setState({ uri: 'content://downloads/document/7' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'استخدام الملف' }));
     await act(async () => ready(uploadReply(200, { sheets })));
-    expect(await screen.findByRole('checkbox', { name: 'الإحالة (120 صف)' })).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'ملف إحالة' })).toBeSelected();
+    expect(await screen.findByText('[2] اللوحة')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'الفرز والإحالة' })).toBeSelected();
   });
 
   it('does not take an incoming file while another file is being read', async () => {
@@ -187,7 +189,7 @@ describe('StartSortPanel', () => {
     let ready: (value: { status: number; body: string }) => void = () => undefined;
     transfers().upload.mockImplementationOnce(() => new Promise((resolve) => (ready = resolve)));
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('button', { name: 'اختيار ملف الإحالة' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'اضغط لرفع ملف الإحالة' }));
     await act(() => useIncomingFile.setState({ uri: 'content://downloads/document/7' }));
     expect(screen.getByText('فُتح ملف إحالة من تطبيق آخر.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'استخدام الملف' })).toBeNull();
@@ -195,12 +197,11 @@ describe('StartSortPanel', () => {
     expect(await screen.findByRole('button', { name: 'استخدام الملف' })).toBeOnTheScreen();
   });
 
-  it('sorts the active check file, and is locked without one', async () => {
+  it('sorts the active check file', async () => {
     const fetchMock = server({ 'POST /referral-jobs/from-check-file': () => ok('j3') });
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('tab', { name: 'ملف التشييك' }));
-    expect(await screen.findByText('المجمع ديسمبر.xlsx')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'فرز ملف التشييك النشط' }));
+    expect(await screen.findByText('فرز على ملف التشييك (المجمع ديسمبر.xlsx)')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'فرز على ملف التشييك' }));
     await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j3'));
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/referral-jobs/from-check-file'))).toBe(true);
   });
@@ -208,29 +209,41 @@ describe('StartSortPanel', () => {
   it('shows the server refusal', async () => {
     server({ 'POST /referral-jobs/paste': () => fail(403, 'ليس لديك صلاحية الفرز على أي ملف بيانات.') });
     await renderPanel();
-    await fireEvent.press(await screen.findByRole('tab', { name: 'لصق لوحات' }));
-    await fireEvent.changeText(screen.getByLabelText('اللوحات'), 'ابج1234');
-    await fireEvent.press(screen.getByRole('button', { name: 'بدء الفرز' }));
+    await fireEvent.changeText(await screen.findByLabelText('اللوحات'), 'ابج1234');
+    await fireEvent.press(screen.getByRole('button', { name: 'بدء فرز جديد' }));
     expect(await screen.findByText('ليس لديك صلاحية الفرز على أي ملف بيانات.')).toBeOnTheScreen();
   });
 });
 
-describe('LatestJobCard', () => {
+describe('the check-file sort', () => {
+  it('says so without an active file, and starts nothing', async () => {
+    const fetchMock = server({ 'GET /check-files': () => ok([]) });
+    await renderPanel();
+    expect(await screen.findByText('فرز على ملف التشييك (لا يوجد ملف مرفوع)')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'فرز على ملف التشييك' }));
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/from-check-file'))).toBe(false);
+  });
+});
+
+describe('the latest job', () => {
   it('announces the end of the job started here, copies the matched plates, and hides', async () => {
     jest.useFakeTimers();
     let status = 'Processing';
-    routeFetch({
+    server({
       'GET /referral-jobs': () =>
         ok({ items: [job({ status, matchedPlatesCount: status === 'Completed' ? 2 : 0, unmatchedPlatesCount: 118 })], totalCount: 1, page: 1, pageSize: 1 }),
       'GET /referral-jobs/j1/results': () =>
         ok({
           selectedHistoricalColumns: [],
           selectedReferralColumns: [],
-          groups: [{ dataFileId: 'f', dataFileName: 'x', sortOrder: 1, rows: [{ normalizedPlate: 'ابج1234' }, { normalizedPlate: 'سصع99' }] }],
+          groups: [{ dataFileId: 'f', dataFileName: 'x', sortOrder: 1, rows: [
+            { normalizedPlate: 'ابج1234', rawPlate: 'ابج1234', dataColumns: {}, referralColumns: {} },
+            { normalizedPlate: 'سصع99', rawPlate: 'سصع99', dataColumns: {}, referralColumns: {} },
+          ] }],
         }),
     });
     useSortingStore.getState().watch('j1');
-    await renderSignedIn(<LatestJobCard />);
+    await renderPanel();
     expect(await screen.findByText('جارٍ فرز 120 لوحة…')).toBeOnTheScreen();
 
     status = 'Completed';
@@ -240,15 +253,15 @@ describe('LatestJobCard', () => {
     jest.useRealTimers();
 
     await fireEvent.press(screen.getByRole('button', { name: 'نسخ النتائج' }));
-    await waitFor(() => expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ا ب ج 1234\nس ص ع 99'));
+    await waitFor(() => expect(Clipboard.setStringAsync).toHaveBeenCalledWith('### x\n\nابج1234\n────────────\nسصع99'));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'إخفاء' }));
-    expect(screen.queryByLabelText('آخر عملية فرز')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'مسح واجهة الفرز' }));
+    expect(screen.queryByLabelText('أحدث نتائج فرز')).toBeNull();
   });
 
   it('shows nothing before the first job', async () => {
-    routeFetch({ 'GET /referral-jobs': () => jsonResponse(200, { success: true, data: { items: [], totalCount: 0, page: 1, pageSize: 1 } }) });
-    await renderSignedIn(<LatestJobCard />);
-    await waitFor(() => expect(screen.queryByLabelText('آخر عملية فرز')).toBeNull());
+    server();
+    await renderPanel();
+    await waitFor(() => expect(screen.queryByLabelText('أحدث نتائج فرز')).toBeNull());
   });
 });

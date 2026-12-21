@@ -1,7 +1,7 @@
 // Getting a file from the server onto the phone (contract 4): download it, then save it to a place
 // the user picks or share it.
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
 import { Button, SectionHeader, Sheet, useToast, WaitingDialog } from '@/components/ui';
@@ -13,8 +13,14 @@ import { downloadTarget, fileNameOf } from './pick';
 /** Downloads to the given local file and returns its URI. */
 export type Download = (target: string, signal: AbortSignal) => Promise<string>;
 
-/** `fileName` is the name the user sees when saving or sharing. */
-type ExportApi = (title: string, fileName: string, download: Download, mimeType?: string) => void;
+/**
+ * `fileName` is the name the user sees when saving or sharing. `then: 'share'` opens the phone's share
+ * menu straight away; otherwise the user picks between saving and sharing.
+ */
+type ExportApi = (title: string, fileName: string, download: Download, mimeType?: string, then?: 'share') => void;
+
+/** iOS shows one thing at a time: the "please wait" popup has to be gone before the share menu opens. */
+const CLOSE_POPUP_MS = Platform.OS === 'ios' ? 450 : 0;
 
 const ExportContext = createContext<ExportApi | null>(null);
 
@@ -30,11 +36,20 @@ export function ExportProvider({ children }: { children: ReactNode }) {
   const controller = useRef<AbortController | null>(null);
 
   const start = useCallback<ExportApi>(
-    (title, fileName, download, mimeType = MIME.xlsx) => {
+    (title, fileName, download, mimeType = MIME.xlsx, then) => {
       controller.current = new AbortController();
       setState({ step: 'downloading', title });
       download(downloadTarget(fileName), controller.current.signal).then(
-        (uri) => setState({ step: 'ready', title, uri, mimeType }),
+        (uri) => {
+          if (then !== 'share') return setState({ step: 'ready', title, uri, mimeType });
+          setState({ step: 'idle' });
+          setTimeout(() => {
+            shareFile(uri, mimeType, title).catch(() => {
+              toast.show('تعذّرت مشاركة الملف. جرّب الحفظ على الهاتف.', 'error');
+              setState({ step: 'ready', title, uri, mimeType });
+            });
+          }, CLOSE_POPUP_MS);
+        },
         (error: unknown) => {
           setState({ step: 'idle' });
           const apiError = toApiError(error);

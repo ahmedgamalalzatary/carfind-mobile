@@ -32,7 +32,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 beforeEach(() => mockSecureItems.clear());
 
-jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true), getStringAsync: jest.fn(async () => '') }));
 jest.mock('expo-application', () => ({
   getAndroidId: jest.fn(() => 'a1b2c3d4e5f60718'),
   getIosIdForVendorAsync: jest.fn(async () => null),

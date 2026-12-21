@@ -33,8 +33,5 @@ export const jobStatus = (client: ApiClient, id: string, signal?: AbortSignal) =
 export const listJobs = (client: ApiClient, page: number, pageSize: number, signal?: AbortSignal) =>
   client.get<JobsPage>('/referral-jobs', { query: { page, pageSize }, signal });
 
-export const jobResults = (client: ApiClient, id: string, signal?: AbortSignal) =>
-  client.get<{ groups: { rows: { normalizedPlate: string }[] }[] }>(`/referral-jobs/${id}/results`, { signal });
-
 export const exportJob = (client: ApiClient, id: string, target: string, signal?: AbortSignal) =>
   client.download(`/referral-jobs/${id}/export`, { destination: target, signal });

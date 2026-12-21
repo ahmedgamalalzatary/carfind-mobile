@@ -4,10 +4,11 @@ import {
   CHECK_FILE_RULES,
   dataFileAccess,
   DATA_FILE_RULES,
+  dropIndex,
   filterCheckFiles,
   importOutcome,
   isImporting,
-  moveFile,
+  moveFileTo,
   quotaInfo,
   withName,
   type CheckFile,
@@ -89,21 +90,40 @@ describe('isImporting', () => {
   });
 });
 
-describe('moveFile', () => {
+describe('moveFileTo', () => {
   const list = [file({ id: 'a', sortOrder: 1 }), file({ id: 'b', sortOrder: 2 }), file({ id: 'c', sortOrder: 3 })];
 
-  it('swaps with the neighbour and numbers the order from 1', () => {
-    expect(moveFile(list, 'c', 'up')).toEqual([
+  it('puts the file at its new place and numbers the order from 1', () => {
+    expect(moveFileTo(list, 'c', 1)).toEqual([
       { id: 'a', sortOrder: 1 },
       { id: 'c', sortOrder: 2 },
       { id: 'b', sortOrder: 3 },
     ]);
-    expect(moveFile(list, 'a', 'down')?.map((i) => i.id)).toEqual(['b', 'a', 'c']);
+    expect(moveFileTo(list, 'a', 2)?.map((i) => i.id)).toEqual(['b', 'c', 'a']);
   });
 
-  it('does nothing at the ends', () => {
-    expect(moveFile(list, 'a', 'up')).toBeNull();
-    expect(moveFile(list, 'c', 'down')).toBeNull();
+  it('does nothing past the ends, in the same place, or for an unknown file', () => {
+    expect(moveFileTo(list, 'a', -1)).toBeNull();
+    expect(moveFileTo(list, 'c', 3)).toBeNull();
+    expect(moveFileTo(list, 'b', 1)).toBeNull();
+    expect(moveFileTo(list, 'x', 1)).toBeNull();
+  });
+});
+
+describe('dropIndex', () => {
+  const heights = [100, 200, 100];
+
+  it('moves past a neighbour once half of it is crossed', () => {
+    expect(dropIndex(heights, 10, 0, 90)).toBe(0);
+    expect(dropIndex(heights, 10, 0, 120)).toBe(1);
+    expect(dropIndex(heights, 10, 0, 300)).toBe(2);
+    expect(dropIndex(heights, 10, 2, -120)).toBe(1);
+    expect(dropIndex(heights, 10, 2, -300)).toBe(0);
+  });
+
+  it('stays within the list', () => {
+    expect(dropIndex(heights, 10, 1, 9999)).toBe(2);
+    expect(dropIndex(heights, 10, 1, -9999)).toBe(0);
   });
 });
 

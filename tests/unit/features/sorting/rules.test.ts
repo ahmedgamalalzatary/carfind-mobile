@@ -1,4 +1,5 @@
 import {
+  columnsToSend,
   HISTORICAL_COLUMNS,
   incomingFileName,
   jobDoneMessage,
@@ -68,6 +69,11 @@ describe('uploadJobFields', () => {
 
 it('lists the historical columns the server knows', () => {
   expect(HISTORICAL_COLUMNS.map((c) => c.value)).toEqual(['VehicleType', 'Notes', 'Location', 'Street', 'District', 'RecordedAt', 'RecorderName']);
+});
+
+it('sends the chosen columns in the server\'s order, and never none: the server reads none as all', () => {
+  expect(columnsToSend(['District', 'VehicleType'])).toEqual(['VehicleType', 'District']);
+  expect(columnsToSend([])).toEqual(['VehicleType']);
 });
 
 it('says how many matched', () => {

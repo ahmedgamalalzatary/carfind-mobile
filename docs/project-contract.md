@@ -260,6 +260,11 @@ Two tabs: **Sorting** and **Referral history**.
   `POST .../paste`.
 - Source C — **sort the active check file**: `POST .../from-check-file`.
 - Preconditions with clear messages: `canSort`, at least one data file, an active check file (for C).
+- The sort types and sources are one page (2026-12-22, as in the first app): the filter type stays on top, then data
+  files, data card (upload, password, data columns), check file, referral file, paste; a bar at the foot starts the sort
+  (the file first, else the pasted plates) and copies, clears, downloads or shares the latest result.
+- The data columns apply to the file and to pasted plates. The server reads an empty list as "all", so with none
+  chosen the app asks for the car type alone.
 - Then poll the job until done: "اكتملت معالجة مهمة الفرز بنجاح! تم العثور على X لوحة مطابقة من أصل Y".
 - Latest job card on the sorting tab with quick actions (copy results, download/share report, clear).
 

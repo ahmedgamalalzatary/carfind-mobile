@@ -8,6 +8,7 @@ import {
   locationUrl,
   recordEditFrom,
   resultColumns,
+  resultsCopyText,
   totalPages,
   type JobResults,
   type ResultRow,
@@ -48,6 +49,45 @@ describe('results', () => {
     expect(filterResultRows(flat, 'س ص ع').map((r) => r.matchResultId)).toEqual([2]);
     expect(filterResultRows(flat, 'أبيض')).toHaveLength(2);
     expect(filterResultRows(flat, 'الورود').map((r) => r.matchResultId)).toEqual([2]);
+  });
+
+  it('copies the results as the users asked: by data file, one record after another', () => {
+    const full = row({
+      dataColumns: {
+        VehicleType: 'كامري',
+        District: 'الملز',
+        Street: 'الستين',
+        Notes: 'أمام المسجد',
+        Location: 'https://maps.google.com/?q=1,2',
+        RecordedAt: '2026/12/01',
+        RecorderName: 'خالد',
+      },
+    });
+    const noLink = row({ normalizedPlate: 'سصع99', dataColumns: { District: 'الورود', Location: '24.7,46.6' }, referralColumns: {} });
+    expect(
+      resultsCopyText(
+        results({
+          groups: [
+            { dataFileId: 'f1', dataFileName: 'الملز.xlsx', sortOrder: 1, rows: [full, noLink] },
+            { dataFileId: 'f2', dataFileName: '', sortOrder: 2, rows: [noLink] },
+          ],
+        }),
+      ),
+    ).toBe(
+      [
+        '### الملز.xlsx',
+        '',
+        'ابج1234 \\ أمام المسجد \\ الستين \\ الملز',
+        'https://maps.google.com/?q=1,2',
+        '2026/12/01 \\ خالد \\ كامري \\ أبيض',
+        '────────────',
+        'سصع99 \\ الورود \\ 24.7,46.6',
+        '',
+        '### ملف بيانات',
+        '',
+        'سصع99 \\ الورود \\ 24.7,46.6',
+      ].join('\n'),
+    );
   });
 
   it('colours duplicates with the report palette', () => {

@@ -1,29 +1,27 @@
-// The latest sort on the sorting tab (contract 8.3): its state while it runs, the totals when done,
-// and quick actions: copy the matched plates, the Excel report, hide the card. A job started from
-// this phone is announced once when it ends.
-import * as Clipboard from 'expo-clipboard';
+// "أحدث نتائج فرز" on the sorting page (contract 8.3): the newest sort, its state while it runs and its
+// totals when done. Copy, download, share and clear are on the bar at the foot of the page. A job started
+// from this phone is announced once when it ends, even with the card cleared away.
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { api } from '@/api';
-import { toApiError } from '@/api/errors';
-import { ActionBar, AppText, Badge, Button, Card, MetricStrip, SectionHeader, useToast } from '@/components/ui';
-import { useExport } from '@/features/files/ExportSheet';
-import { exportFileName, MIME } from '@/lib/files';
+import { AppText, Badge, Button, Card, Divider, Icon, MetricStrip, Spinner, useToast } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
-import { exportJob, jobResults } from './api';
 import { openResults } from './JobsHistory';
 import { useLatestJob } from './queries';
-import { FILTER_TYPES, JOB_STATUS, jobDoneMessage, SOURCE_LABELS } from './rules';
+import { FILTER_TYPES, jobDoneMessage, SOURCE_LABELS, type JobStatus } from './rules';
 import { useSortingStore } from './store';
+
+const LOOKS: Record<JobStatus, { text: string; tone: 'success' | 'warning' | 'danger'; icon: 'check-circle' | 'timer-sand' | 'alert-circle-outline' }> = {
+  Completed: { text: 'تم الفرز بنجاح', tone: 'success', icon: 'check-circle' },
+  Processing: { text: 'جارٍ الفرز والتحليل', tone: 'warning', icon: 'timer-sand' },
+  Failed: { text: 'فشل الفرز', tone: 'danger', icon: 'alert-circle-outline' },
+};
 
 export function LatestJobCard() {
   const { colors, spacing } = useTheme();
   const toast = useToast();
-  const startExport = useExport();
   const latest = useLatestJob();
   const watching = useSortingStore((s) => s.watchingJobId);
   const hidden = useSortingStore((s) => s.hiddenJobId);
@@ -37,33 +35,24 @@ export function LatestJobCard() {
   }, [job, watching, toast]);
 
   if (!job || job.id === hidden) return null;
-  const status = JOB_STATUS[job.status];
-
-  const copyResults = async () => {
-    try {
-      const results = await jobResults(api(), job.id);
-      const plates = [...new Set(results.groups.flatMap((g) => g.rows.map((r) => formatPlate(r.normalizedPlate))))];
-      if (!plates.length) return toast.show('لا توجد لوحات مطابقة للنسخ.', 'info');
-      await Clipboard.setStringAsync(plates.join('\n'));
-      toast.show(`تم نسخ ${formatNumber(plates.length)} لوحة.`, 'success');
-    } catch (error) {
-      toast.show(toApiError(error).message, 'error');
-    }
-  };
+  const look = LOOKS[job.status];
 
   return (
-    <Card accessibilityLabel="آخر عملية فرز">
-      <SectionHeader
-        title="آخر عملية فرز"
-        subtitle={`${SOURCE_LABELS[job.sourceType]} • ${FILTER_TYPES.find((f) => f.value === job.filterType)?.label ?? ''} • ${formatDateTime(job.createdAt)}`}
-        icon="layers-outline"
-        tone="violet"
-        trailing={<Badge text={status.label} tone={status.tone} />}
-      />
+    <Card accessibilityLabel="أحدث نتائج فرز" style={{ borderColor: `${colors[look.tone]}73`, borderWidth: 1.5 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
+        <Icon name="check-decagram" size={20} color="primary" />
+        <AppText weight="bold" accessibilityRole="header" style={{ flexGrow: 1 }}>
+          أحدث نتائج فرز
+        </AppText>
+        <Badge text={FILTER_TYPES.find((f) => f.value === job.filterType)?.label ?? ''} />
+        <Badge text={look.text} tone={look.tone} icon={look.icon} />
+      </View>
+      <Divider />
+      <AppText variant="caption" color="textMuted">{`${SOURCE_LABELS[job.sourceType]} • ${formatDateTime(job.createdAt)}`}</AppText>
       {job.status === 'Processing' ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <ActivityIndicator color={colors.primary} />
-          <AppText weight="semibold">{`جارٍ فرز ${formatNumber(job.totalReferralPlates)} لوحة…`}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Spinner size={32} />
+          <AppText variant="label" weight="semibold" style={{ flex: 1 }}>{`جارٍ فرز ${formatNumber(job.totalReferralPlates)} لوحة…`}</AppText>
         </View>
       ) : (
         <MetricStrip
@@ -75,18 +64,7 @@ export function LatestJobCard() {
           ]}
         />
       )}
-      {job.status === 'Completed' ? <Button label="عرض النتائج" icon="table-eye" onPress={() => openResults(job)} fullWidth /> : null}
-      <ActionBar
-        actions={[
-          job.status === 'Completed' && { label: 'نسخ النتائج', icon: 'content-copy', onPress: () => void copyResults() },
-          job.status === 'Completed' && {
-            label: 'تقرير Excel',
-            icon: 'microsoft-excel',
-            onPress: () => startExport('تقرير الفرز', exportFileName('تقرير الفرز', 'xlsx'), (target, signal) => exportJob(api(), job.id, target, signal), MIME.xlsx),
-          },
-          job.status !== 'Processing' && { label: 'إخفاء', icon: 'eye-off-outline', tone: 'neutral', onPress: () => useSortingStore.getState().hide(job.id) },
-        ]}
-      />
+      {job.status === 'Completed' ? <Button label="عرض النتائج" icon="table-eye" variant="secondary" onPress={() => openResults(job)} fullWidth /> : null}
     </Card>
   );
 }

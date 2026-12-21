@@ -18,7 +18,6 @@ const PAGE_TITLES: Record<string, string> = {
   'change-password': 'تغيير كلمة المرور',
   guidelines: 'الإرشادات',
   settings: 'الإعدادات',
-  'data-files': 'ملفات البيانات',
   'check-files': 'ملفات التشييك',
   'check-history': 'سجل التشييك',
   recordings: 'التسجيلات السابقة',

@@ -7,7 +7,7 @@ import { AppText } from './AppText';
 import type { IconName } from './Icon';
 
 /** quiet: grey text only, the first app's "cancel" in popups. warning: amber, the confirm of a warning popup. */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warning' | 'quiet';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline' | 'warning' | 'quiet';
 
 export type ButtonProps = {
   label: string;
@@ -51,6 +51,7 @@ export function Button({
     secondary: { background: colors.surface, pressed: colors.primarySoft, border: colors.primary, text: 'primary' },
     ghost: { background: 'transparent', pressed: colors.primarySoft, border: 'transparent', text: 'primary' },
     danger: { background: colors.danger, pressed: colors.danger, border: colors.danger, text: 'textOnPrimary' },
+    dangerOutline: { background: 'transparent', pressed: colors.dangerSoft, border: `${colors.danger}66`, text: 'danger' },
     warning: { background: colors.warning, pressed: colors.warning, border: colors.warning, text: 'textOnPrimary' },
     quiet: { background: 'transparent', pressed: colors.surfaceRaised, border: 'transparent', text: 'textMuted' },
   };

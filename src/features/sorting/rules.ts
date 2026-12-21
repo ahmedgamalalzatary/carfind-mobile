@@ -9,7 +9,7 @@ export type JobStatus = 'Processing' | 'Completed' | 'Failed';
 export type HistoricalColumn = 'VehicleType' | 'Notes' | 'Location' | 'Street' | 'District' | 'RecordedAt' | 'RecorderName';
 
 export const FILTER_TYPES: { value: FilterType; label: string; about: string }[] = [
-  { value: 'New', label: 'فرز جديد (موصى به)', about: 'يستبعد اللوحات التي فُرزت من قبل.' },
+  { value: 'New', label: 'فرز جديد', about: 'يستبعد اللوحات التي فُرزت من قبل.' },
   { value: 'Full', label: 'فرز كلي', about: 'يفرز كل اللوحات من جديد.' },
 ];
 
@@ -36,6 +36,12 @@ export const HISTORICAL_COLUMNS: { value: HistoricalColumn; label: string }[] = 
   { value: 'RecordedAt', label: 'الوقت' },
   { value: 'RecorderName', label: 'المسجل' },
 ];
+
+/** The columns to ask for. The server reads an empty list as "all", so none chosen sends the car type alone. */
+export function columnsToSend(chosen: HistoricalColumn[]): HistoricalColumn[] {
+  const ordered = HISTORICAL_COLUMNS.map((c) => c.value).filter((c) => chosen.includes(c));
+  return ordered.length ? ordered : ['VehicleType'];
+}
 
 /** ReferralJobSummaryDto / ReferralJobStatusDto */
 export type ReferralJob = {

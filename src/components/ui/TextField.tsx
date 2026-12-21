@@ -10,6 +10,8 @@ import type { IconName } from './Icon';
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   ref?: Ref<TextInputInstance>;
   label: string;
+  /** The label is read out but not drawn; the placeholder says what to type. */
+  hideLabel?: boolean;
   hint?: string;
   /** Replaces the hint and marks the field invalid. */
   error?: string | null;
@@ -21,7 +23,7 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> &
   icon?: IconName;
 };
 
-export function TextField({ label, hint, error, secure = false, ltr = false, editable = true, icon, ...input }: TextFieldProps) {
+export function TextField({ label, hideLabel = false, hint, error, secure = false, ltr = false, editable = true, icon, ...input }: TextFieldProps) {
   const { colors, radius, spacing, type, fontFamily, touchTarget } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -31,9 +33,11 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
 
   return (
     <View style={{ gap: spacing.xs }}>
-      <AppText variant="label" weight="semibold" color="textMuted">
-        {label}
-      </AppText>
+      {hideLabel ? null : (
+        <AppText variant="label" weight="semibold" color="textMuted">
+          {label}
+        </AppText>
+      )}
       <View
         style={[
           styles.box,
