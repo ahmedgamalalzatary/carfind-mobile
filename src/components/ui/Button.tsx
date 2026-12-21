@@ -6,8 +6,8 @@ import { useTheme, type ColorTokens } from '@/theme';
 import { AppText } from './AppText';
 import type { IconName } from './Icon';
 
-/** quiet: grey text only, the first app's "cancel" in popups. warning: amber, the confirm of a warning popup. */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline' | 'warning' | 'quiet';
+/** quiet: grey text only, the first app's "cancel" in popups. warning: amber, the confirm of a warning popup. teal: saving an edit. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline' | 'warning' | 'teal' | 'quiet';
 
 export type ButtonProps = {
   label: string;
@@ -53,10 +53,11 @@ export function Button({
     danger: { background: colors.danger, pressed: colors.danger, border: colors.danger, text: 'textOnPrimary' },
     dangerOutline: { background: 'transparent', pressed: colors.dangerSoft, border: `${colors.danger}66`, text: 'danger' },
     warning: { background: colors.warning, pressed: colors.warning, border: colors.warning, text: 'textOnPrimary' },
+    teal: { background: colors.teal, pressed: colors.teal, border: colors.teal, text: 'textOnPrimary' },
     quiet: { background: 'transparent', pressed: colors.surfaceRaised, border: 'transparent', text: 'textMuted' },
   };
   const look = looks[variant];
-  const solid = variant === 'danger' || variant === 'warning';
+  const solid = variant === 'danger' || variant === 'warning' || variant === 'teal';
   const raised = (variant === 'primary' || solid) && !inactive && !small;
 
   return (

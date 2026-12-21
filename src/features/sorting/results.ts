@@ -35,22 +35,25 @@ export type ResultColumn = { key: string; label: string; kind: 'data' | 'referra
 
 const dataLabel = (key: string) => HISTORICAL_COLUMNS.find((c) => c.value === key)?.label ?? key;
 
-/** The job's columns after the plate: its referral columns, then its data columns. */
+/** The job's columns after the plate: its data columns, then the referral file's own. */
 export function resultColumns(results: JobResults): ResultColumn[] {
   return [
-    ...results.selectedReferralColumns.map((key) => ({ key, label: key, kind: 'referral' as const })),
     ...results.selectedHistoricalColumns.map((key) => ({ key, label: dataLabel(key), kind: 'data' as const })),
+    ...results.selectedReferralColumns.map((key) => ({ key, label: key, kind: 'referral' as const })),
   ];
 }
 
 export const cellValue = (row: ResultRow, column: ResultColumn) =>
   (column.kind === 'data' ? row.dataColumns[column.key] : row.referralColumns[column.key]) ?? null;
 
-export type FlatRow = ResultRow & { dataFileName: string };
+/** A row with the data file it came from: what the row menu works on. */
+export type PickedRow = ResultRow & { dataFileName: string };
 
-export function flattenResults(results: JobResults): FlatRow[] {
-  return results.groups.flatMap((g) => g.rows.map((r) => ({ ...r, dataFileName: g.dataFileName })));
-}
+/** How many plates were found. The job's own count stays the same after a row is removed; this one follows. */
+export const matchedPlates = (results: JobResults) => new Set(results.groups.flatMap((g) => g.rows.map((r) => r.normalizedPlate))).size;
+
+/** Whether a data file's table starts open: all of a short list, the first three of a long one. */
+export const opensAtStart = (index: number, count: number) => count <= 4 || index < 3;
 
 /** Search by plate or any shown value. */
 export function filterResultRows<T extends ResultRow>(rows: T[], search: string): T[] {
@@ -62,6 +65,10 @@ export function filterResultRows<T extends ResultRow>(rows: T[], search: string)
       [...Object.values(r.dataColumns), ...Object.values(r.referralColumns)].some((v) => v?.toLowerCase().includes(term)),
   );
 }
+
+/** The data files with rows to show, each with the rows that fit the search. */
+export const searchGroups = (groups: ResultGroup[], search: string): ResultGroup[] =>
+  groups.map((g) => ({ ...g, rows: filterResultRows(g.rows, search) })).filter((g) => g.rows.length > 0);
 
 export function filterUnmatched(rows: UnmatchedRow[], search: string): UnmatchedRow[] {
   const term = search.trim();
@@ -128,11 +135,12 @@ export function locationUrl(value: string | null | undefined): string | null {
 
 export const totalPages = (totalCount: number, pageSize: number) => Math.max(1, Math.ceil(totalCount / pageSize));
 
-/** The stats strip: jobs on the page still running, and the plates they uploaded. */
-export function jobStats(jobs: ReferralJob[]): { processing: number; plates: number } {
+/** The stats strip: jobs on the page still running, the plates uploaded and the ones found. */
+export function jobStats(jobs: ReferralJob[]): { processing: number; plates: number; matched: number } {
   return {
     processing: jobs.filter((j) => j.status === 'Processing').length,
     plates: jobs.reduce((sum, j) => sum + j.totalReferralPlates, 0),
+    matched: jobs.reduce((sum, j) => sum + j.matchedPlatesCount, 0),
   };
 }
 

@@ -22,7 +22,6 @@ const PAGE_TITLES: Record<string, string> = {
   'check-history': 'سجل التشييك',
   recordings: 'التسجيلات السابقة',
   'recording-plates': 'لوحات التسجيل',
-  'sorting-results': 'نتيجة الفرز',
 };
 
 export default function SignedInLayout() {

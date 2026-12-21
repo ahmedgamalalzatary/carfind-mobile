@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
-import { toneColors, useTheme, type Tone } from '@/theme';
+import { toneColors, toneInk, useTheme, type Tone } from '@/theme';
 
 import { AppText } from './AppText';
 import { Card, type CardProps } from './Card';
@@ -200,6 +200,7 @@ export function Chip({
   onPress,
   role = 'checkbox',
   icon,
+  tone = 'primary',
   accessibilityLabel,
 }: {
   label: string;
@@ -207,9 +208,12 @@ export function Chip({
   onPress: () => void;
   role?: 'tab' | 'radio' | 'checkbox' | 'button';
   icon?: IconName;
+  /** The colour of a chosen chip. */
+  tone?: Tone;
   accessibilityLabel?: string;
 }) {
   const { colors, radius, spacing } = useTheme();
+  const { strong, soft } = toneColors(colors, tone);
   const mark: IconName | undefined = selected ? 'check' : icon;
   return (
     <Pressable
@@ -229,13 +233,13 @@ export function Chip({
         paddingHorizontal: spacing.md,
         borderRadius: radius.sm,
         borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
+        borderColor: selected ? strong : colors.border,
+        backgroundColor: selected ? soft : colors.surface,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      {mark ? <MaterialCommunityIcons name={mark} size={16} color={selected ? colors.primary : colors.textMuted} /> : null}
-      <AppText variant="label" weight={selected ? 'bold' : 'semibold'} color={selected ? 'primary' : 'textMuted'}>
+      {mark ? <MaterialCommunityIcons name={mark} size={16} color={selected ? strong : colors.textMuted} /> : null}
+      <AppText variant="label" weight={selected ? 'bold' : 'semibold'} style={{ color: selected ? toneInk(colors, tone) : colors.textMuted }}>
         {label}
       </AppText>
     </Pressable>

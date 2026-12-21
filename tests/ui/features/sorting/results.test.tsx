@@ -1,16 +1,13 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { JobsHistory } from '@/features/sorting/JobsHistory';
-import { SortingResultsScreen } from '@/features/sorting/SortingResultsScreen';
 
 import { ok, requestOf, routeFetch, transfers } from '../../../utils/api';
-import { signedInAs } from '../../../utils/auth';
+import { checkFile, signedInAs } from '../../../utils/auth';
 import { renderSignedIn } from '../../../utils/render';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: jest.fn(() => ({ id: 'j1' })) }));
 jest.mock('@/features/files/pick', () => ({
   downloadTarget: jest.fn((name: string) => `file:///cache/downloads/1/${name}`),
   fileNameOf: (uri: string) => decodeURIComponent(uri.split('/').at(-1) ?? ''),
@@ -65,21 +62,20 @@ beforeEach(async () => {
 });
 
 describe('JobsHistory', () => {
-  it('lists the jobs with the stats strip, opens results, and deletes all after confirming', async () => {
+  it('lists the jobs with the stats strip, and deletes all after confirming', async () => {
     const fetchMock = routeFetch({
       'GET /referral-jobs': () => ok({ items: [job(), job({ id: 'j2', status: 'Processing', sourceType: 'DirectPaste', totalReferralPlates: 30 })], totalCount: 2, page: 1, pageSize: 20 }),
       'DELETE /referral-jobs': () => ok(2),
     });
     await renderSignedIn(<JobsHistory />);
-    expect(await screen.findByText('150')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('اللوحات: 150')).toBeOnTheScreen();
+    expect(screen.getByLabelText('المطابقات: 6')).toBeOnTheScreen();
     expect(screen.getAllByLabelText('مستبعدة: 5')[0]).toBeOnTheScreen();
-    const buttons = screen.getAllByRole('button', { name: 'النتائج' });
-    expect(buttons[1]).toBeDisabled();
-    await fireEvent.press(buttons[0]!);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/sorting-results', params: { id: 'j1' } });
+    // Only the finished job has reports.
+    expect(screen.getAllByRole('button', { name: 'تنزيل النتائج' })).toHaveLength(1);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'حذف الكل' }));
-    await fireEvent.press((await screen.findAllByRole('button', { name: 'حذف الكل' })).at(-1)!);
+    await fireEvent.press(screen.getByRole('button', { name: 'مسح السجل' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'تأكيد الحذف' }));
     expect(await screen.findByText('تم حذف 2 عملية.')).toBeOnTheScreen();
     expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/referral-jobs') && init.method === 'DELETE')).toBe(true);
   });
@@ -90,11 +86,11 @@ describe('JobsHistory', () => {
       'POST /referral-jobs/export-combined': () => new Response(new Uint8Array([1, 2]), { status: 200 }),
     });
     await renderSignedIn(<JobsHistory />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'تحديد عمليات' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'تحديد متعدد' }));
     const boxes = screen.getAllByRole('checkbox');
     await fireEvent.press(boxes[0]!);
     await fireEvent.press(boxes[1]!);
-    await fireEvent.press(screen.getByRole('button', { name: 'Excel مجمّع (2)' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تنزيل الإكسل المجمّع' }));
     expect(await screen.findByRole('button', { name: 'حفظ على الهاتف' })).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('export-combined'));
     expect(requestOf(fetchMock, call).body).toEqual({ referralJobIds: ['j1', 'j2'] });
@@ -108,40 +104,49 @@ describe('JobsHistory', () => {
       'GET /referral-jobs/j1/share/whatsapp': () => ok({ shareUrl: 'https://wa.me/?text=x', messagePreview: 'x' }),
     });
     await renderSignedIn(<JobsHistory />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'واتساب' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'مشاركة النتائج' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إرسال الأعداد على واتساب' }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://wa.me/?text=x'));
   });
 });
 
-describe('SortingResultsScreen', () => {
-  it('shows the matched rows per data file, hides columns, switches to the list, and copies', async () => {
-    routeFetch({ 'GET /referral-jobs/j1/results': () => results() });
-    await renderSignedIn(<SortingResultsScreen />);
-    expect(await screen.findByText('3 نتيجة مطابقة')).toBeOnTheScreen();
-    expect(screen.getByText('ملف: الملز.xlsx')).toBeOnTheScreen();
-    expect(screen.getByText('ملف: العليا.xlsx')).toBeOnTheScreen();
+/** The history with one finished job, its card opened. */
+async function openCard(routes: Parameters<typeof routeFetch>[0]) {
+  const fetchMock = routeFetch({ 'GET /referral-jobs': () => ok({ items: [job()], totalCount: 1, page: 1, pageSize: 20 }), ...routes });
+  await renderSignedIn(<JobsHistory />);
+  await fireEvent.press(await screen.findByRole('button', { name: /^نتائج عملية/ }));
+  return fetchMock;
+}
+
+describe('the results of a sort', () => {
+  it('shows the matched rows per data file, hides columns, folds a file, and copies a row', async () => {
+    await openCard({ 'GET /referral-jobs/j1/results': () => results() });
+    expect(await screen.findByText('3 سجل في 2 ملف')).toBeOnTheScreen();
+    expect(screen.getByLabelText('لوحات مفرزة: 2')).toBeOnTheScreen();
+    expect(screen.getByText('الملز.xlsx')).toBeOnTheScreen();
+    expect(screen.getByText('العليا.xlsx')).toBeOnTheScreen();
     expect(screen.getAllByText('أبيض').length).toBe(3);
 
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'عمود اللون' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'الأعمدة' }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'عمود اللون' }));
     expect(screen.queryByText('أبيض')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'نسخ كل اللوحات' }));
-    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ا ب ج 1234\nس ص ع 99');
+    await fireEvent.press(screen.getByRole('button', { name: 'نسخ س ص ع 99' }));
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('سصع99 \\ التحلية \\ السليمانية \\ 24.71, 46.67 \\ 2026-11-01 10:00:00 \\ خالد \\ كامري \\ أبيض');
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'قائمة' }));
-    expect(screen.getAllByText('أبيض').length).toBe(3);
+    await fireEvent.press(screen.getByRole('button', { name: /^ملف الملز/ }));
+    expect(screen.queryByRole('button', { name: 'نسخ س ص ع 99' })).toBeNull();
   });
 
   it('edits the historical record, sending every field', async () => {
-    const fetchMock = routeFetch({
+    const fetchMock = await openCard({
       'GET /referral-jobs/j1/results': () => results(),
       'PATCH /HistoricalPlates/102': () => ok({ historicalPlateId: 102, normalizedPlate: 'سصع99', syncedMatchResultsCount: 2 }),
     });
-    await renderSignedIn(<SortingResultsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'صف س ص ع 99' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'تعديل السجل' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'تعديل س ص ع 99' }));
     await fireEvent.changeText(screen.getByLabelText('ملاحظات'), 'أمام البنك');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ التعديلات' }));
     expect(await screen.findByText('تم حفظ السجل وتحديث 2 نتيجة فرز.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([, init]) => init.method === 'PATCH');
     expect(requestOf(fetchMock, call).body).toEqual({
@@ -157,21 +162,19 @@ describe('SortingResultsScreen', () => {
   });
 
   it('does not offer the edit when the job hides some data columns', async () => {
-    routeFetch({ 'GET /referral-jobs/j1/results': () => results(['VehicleType', 'District']) });
-    await renderSignedIn(<SortingResultsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'صف س ص ع 99' }));
+    await openCard({ 'GET /referral-jobs/j1/results': () => results(['VehicleType', 'District']) });
+    await fireEvent.press(await screen.findByRole('button', { name: 'خيارات س ص ع 99' }));
     expect(await screen.findByText('تعديل السجل متاح حين يعرض الفرز كل أعمدة البيانات.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'تعديل السجل' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^تعديل/ })).toBeNull();
   });
 
   it('deletes a record from its data file after confirming', async () => {
-    const fetchMock = routeFetch({
+    const fetchMock = await openCard({
       'GET /referral-jobs/j1/results': () => results(),
       'DELETE /referral-jobs/j1/results/2': () => ok({ deletedFromDataFile: true }),
     });
-    await renderSignedIn(<SortingResultsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'صف س ص ع 99' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'حذف من ملف البيانات نهائياً' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'خيارات س ص ع 99' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'مسح من الداتا نهائياً' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'حذف نهائي' }));
     expect(await screen.findByText('حُذف السجل من ملف البيانات.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url, init]) => url.includes('/results/2') && init.method === 'DELETE');
@@ -179,22 +182,22 @@ describe('SortingResultsScreen', () => {
   });
 
   it('appends all plates to the check file under a suggested bank', async () => {
-    const fetchMock = routeFetch({
+    const fetchMock = await openCard({
       'GET /referral-jobs/j1/results': () => results(),
+      'GET /check-files': () => ok([checkFile()]),
       'GET /check-files/banks': () => ok([{ name: 'الراجحي', plateCount: 900 }]),
       'POST /referral-jobs/j1/append-All-to-check-file': () => ok({ appendedCount: 110, skippedAlreadyInCheckFileCount: 10 }),
     });
-    await renderSignedIn(<SortingResultsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'إضافة الكل لملف التشييك' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إلحاق بملف التشييك' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'الراجحي' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'إضافة' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تأكيد الإلحاق' }));
     expect(await screen.findByText('أُضيفت 110 لوحة إلى ملف التشييك، وتُركت 10 موجودة فيه مسبقاً.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('append-All'));
     expect(requestOf(fetchMock, call).body).toEqual({ bankName: 'الراجحي' });
   });
 
   it('shows the unmatched plates, searchable', async () => {
-    routeFetch({
+    await openCard({
       'GET /referral-jobs/j1/results': () => results(),
       'GET /referral-jobs/j1/unmatched': () =>
         ok({
@@ -207,11 +210,11 @@ describe('SortingResultsScreen', () => {
           pageSize: 50,
         }),
     });
-    await renderSignedIn(<SortingResultsScreen />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'غير المطابقة' }));
-    expect(await screen.findByText('2 لوحة غير مطابقة')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'غير المطابقة (112)' }));
+    expect(await screen.findByText('د ر س 7')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText('بحث باللوحة'), 'هوي');
-    await waitFor(() => expect(screen.queryByLabelText('لوحة د ر س 7')).toBeNull());
-    expect(within(screen.getByLabelText('لوحة ه و ي 88')).getByRole('button', { name: 'نسخ' })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText('د ر س 7')).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'نسخ ه و ي 88' }));
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ه و ي 88');
   });
 });

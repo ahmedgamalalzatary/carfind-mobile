@@ -3,12 +3,14 @@ import {
   cellValue,
   duplicateColor,
   filterResultRows,
-  flattenResults,
   jobStats,
   locationUrl,
+  matchedPlates,
+  opensAtStart,
   recordEditFrom,
   resultColumns,
   resultsCopyText,
+  searchGroups,
   totalPages,
   type JobResults,
   type ResultRow,
@@ -36,19 +38,35 @@ const results = (overrides: Partial<JobResults> = {}): JobResults => ({
 });
 
 describe('results', () => {
-  it('orders the columns: referral first, then data, with Arabic labels', () => {
+  it('orders the columns: data first, then referral, with Arabic labels', () => {
     const columns = resultColumns(results());
-    expect(columns.map((c) => c.label)).toEqual(['اللون', 'نوع السيارة', 'الحي']);
-    expect(cellValue(row(), columns[0]!)).toBe('أبيض');
-    expect(cellValue(row(), columns[1]!)).toBe('كامري');
+    expect(columns.map((c) => c.label)).toEqual(['نوع السيارة', 'الحي', 'اللون']);
+    expect(cellValue(row(), columns[0]!)).toBe('كامري');
+    expect(cellValue(row(), columns[2]!)).toBe('أبيض');
   });
 
-  it('flattens the groups keeping the data file name, and searches plates and values', () => {
-    const flat = flattenResults(results());
-    expect(flat.map((r) => r.dataFileName)).toEqual(['الملز.xlsx', 'العليا.xlsx']);
-    expect(filterResultRows(flat, 'س ص ع').map((r) => r.matchResultId)).toEqual([2]);
-    expect(filterResultRows(flat, 'أبيض')).toHaveLength(2);
-    expect(filterResultRows(flat, 'الورود').map((r) => r.matchResultId)).toEqual([2]);
+  it('searches plates and values', () => {
+    const rows = results().groups.flatMap((g) => g.rows);
+    expect(filterResultRows(rows, 'س ص ع').map((r) => r.matchResultId)).toEqual([2]);
+    expect(filterResultRows(rows, 'أبيض')).toHaveLength(2);
+    expect(filterResultRows(rows, 'الورود').map((r) => r.matchResultId)).toEqual([2]);
+  });
+
+  it('keeps only the data files that have rows to show', () => {
+    const { groups } = results();
+    expect(searchGroups(groups, '').map((g) => g.dataFileName)).toEqual(['الملز.xlsx', 'العليا.xlsx']);
+    expect(searchGroups(groups, 'الورود').map((g) => g.dataFileName)).toEqual(['العليا.xlsx']);
+    expect(searchGroups([{ ...groups[0]!, rows: [] }, groups[1]!], '').map((g) => g.dataFileId)).toEqual(['f2']);
+  });
+
+  it('counts a plate found in two data files once', () => {
+    expect(matchedPlates(results())).toBe(2);
+    expect(matchedPlates(results({ groups: [{ dataFileId: 'f1', dataFileName: 'x', sortOrder: 1, rows: [row(), row({ matchResultId: 3 })] }] }))).toBe(1);
+  });
+
+  it('opens up to four data files at the start, only the first three of a longer list', () => {
+    expect([0, 1, 2, 3].map((i) => opensAtStart(i, 4))).toEqual([true, true, true, true]);
+    expect([0, 1, 2, 3, 4].map((i) => opensAtStart(i, 5))).toEqual([true, true, true, false, false]);
   });
 
   it('copies the results as the users asked: by data file, one record after another', () => {
@@ -114,7 +132,7 @@ describe('results', () => {
   it('counts pages and the stats strip', () => {
     expect(totalPages(41, 20)).toBe(3);
     expect(totalPages(0, 20)).toBe(1);
-    const job = { id: 'a', filterType: 'New', sourceType: 'DirectPaste', skippedPlatesCount: 0, matchedPlatesCount: 0, unmatchedPlatesCount: 0, createdAt: '' } as const;
-    expect(jobStats([{ ...job, status: 'Processing', totalReferralPlates: 5 }, { ...job, status: 'Completed', totalReferralPlates: 7 }])).toEqual({ processing: 1, plates: 12 });
+    const job = { id: 'a', filterType: 'New', sourceType: 'DirectPaste', skippedPlatesCount: 0, matchedPlatesCount: 2, unmatchedPlatesCount: 0, createdAt: '' } as const;
+    expect(jobStats([{ ...job, status: 'Processing', totalReferralPlates: 5 }, { ...job, status: 'Completed', totalReferralPlates: 7 }])).toEqual({ processing: 1, plates: 12, matched: 4 });
   });
 });

@@ -1,15 +1,15 @@
 // "أحدث نتائج فرز" on the sorting page (contract 8.3): the newest sort, its state while it runs and its
-// totals when done. Copy, download, share and clear are on the bar at the foot of the page. A job started
-// from this phone is announced once when it ends, even with the card cleared away.
+// results when done. Copy, download and share are on the bar at the foot of the page. A job started from
+// this phone is announced once when it ends, even with the card cleared away.
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Badge, Button, Card, Divider, Icon, MetricStrip, Spinner, useToast } from '@/components/ui';
+import { AppText, Badge, Button, Card, Divider, Icon, Spinner, useToast } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { openResults } from './JobsHistory';
 import { useLatestJob } from './queries';
+import { ResultsPanel } from './ResultsPanel';
 import { FILTER_TYPES, jobDoneMessage, SOURCE_LABELS, type JobStatus } from './rules';
 import { useSortingStore } from './store';
 
@@ -48,23 +48,17 @@ export function LatestJobCard() {
         <Badge text={look.text} tone={look.tone} icon={look.icon} />
       </View>
       <Divider />
-      <AppText variant="caption" color="textMuted">{`${SOURCE_LABELS[job.sourceType]} • ${formatDateTime(job.createdAt)}`}</AppText>
+      <AppText variant="caption" color="textMuted">{`${SOURCE_LABELS[job.sourceType]} • ${formatNumber(job.totalReferralPlates)} لوحة • ${formatDateTime(job.createdAt)}`}</AppText>
       {job.status === 'Processing' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Spinner size={32} />
           <AppText variant="label" weight="semibold" style={{ flex: 1 }}>{`جارٍ فرز ${formatNumber(job.totalReferralPlates)} لوحة…`}</AppText>
         </View>
       ) : (
-        <MetricStrip
-          items={[
-            { label: 'لوحة', value: job.totalReferralPlates },
-            { label: 'مطابقة', value: job.matchedPlatesCount, tone: 'success' },
-            { label: 'غير مطابقة', value: job.unmatchedPlatesCount, tone: 'neutral' },
-            ...(job.skippedPlatesCount ? [{ label: 'مستبعدة', value: job.skippedPlatesCount, tone: 'warning' as const }] : []),
-          ]}
-        />
+        <ResultsPanel key={job.id} job={job}>
+          <Button label="إخفاء من هذه الصفحة" icon="eye-off-outline" variant="dangerOutline" onPress={() => useSortingStore.getState().hide(job.id)} fullWidth />
+        </ResultsPanel>
       )}
-      {job.status === 'Completed' ? <Button label="عرض النتائج" icon="table-eye" variant="secondary" onPress={() => openResults(job)} fullWidth /> : null}
     </Card>
   );
 }

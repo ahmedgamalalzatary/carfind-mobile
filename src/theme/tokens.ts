@@ -58,6 +58,10 @@ const palette = {
   purpleDeep: '#8B2BE2',
   purpleSoftDark: '#2E1F45',
   purpleSoftLight: '#F3E8FF',
+  pink: '#F472B6',
+  pinkDeep: '#BE185D',
+  pinkSoftDark: '#2E1A2C',
+  pinkSoftLight: '#FDF2F8',
   red: '#FF5252',
   redDeep: '#C21F1F',
   redSoftDark: '#3D1820',
@@ -101,6 +105,8 @@ export type ColorTokens = {
   infoSoft: string;
   violet: string;
   violetSoft: string;
+  pink: string;
+  pinkSoft: string;
   /** Bottom sheets: the card colour, as in the first app. */
   sheet: string;
   backdrop: string;
@@ -136,6 +142,8 @@ export const lightColors: ColorTokens = {
   infoSoft: palette.blueSoftLight,
   violet: palette.purpleDeep,
   violetSoft: palette.purpleSoftLight,
+  pink: palette.pinkDeep,
+  pinkSoft: palette.pinkSoftLight,
   sheet: palette.white,
   backdrop: 'rgba(15, 23, 42, 0.45)',
   shadow: 'rgba(15, 23, 42, 0.08)',
@@ -169,6 +177,8 @@ export const darkColors: ColorTokens = {
   infoSoft: palette.blueSoftDark,
   violet: palette.purple,
   violetSoft: palette.purpleSoftDark,
+  pink: palette.pink,
+  pinkSoft: palette.pinkSoftDark,
   sheet: palette.carbon800,
   backdrop: 'rgba(0, 0, 0, 0.7)',
   shadow: 'rgba(0, 0, 0, 0.5)',
@@ -176,7 +186,7 @@ export const darkColors: ColorTokens = {
 };
 
 /** The colours that come as a pair (strong + soft fill): badges, chips, icon tiles, banners. */
-export type Tone = 'primary' | 'danger' | 'success' | 'warning' | 'teal' | 'info' | 'violet' | 'neutral';
+export type Tone = 'primary' | 'danger' | 'success' | 'warning' | 'teal' | 'info' | 'violet' | 'pink' | 'neutral';
 
 /** A tone's colour for small text: the same as strong, except the light theme's deeper green. */
 export const toneInk = (colors: ColorTokens, tone: Tone) => (tone === 'primary' ? colors.primaryText : toneColors(colors, tone).strong);
@@ -197,6 +207,8 @@ export function toneColors(colors: ColorTokens, tone: Tone): { strong: string; s
       return { strong: colors.info, soft: colors.infoSoft };
     case 'violet':
       return { strong: colors.violet, soft: colors.violetSoft };
+    case 'pink':
+      return { strong: colors.pink, soft: colors.pinkSoft };
     case 'neutral':
       return { strong: colors.textMuted, soft: colors.surfaceRaised };
   }

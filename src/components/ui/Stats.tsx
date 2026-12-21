@@ -9,8 +9,23 @@ import type { IconName } from './Icon';
 
 /**
  * A count with its label and icon, as the first app's KPI tiles. Read as one item: "label: value".
+ * `slim` tiles share one row on the plain card colour; `glow` lights the edge of one worth a look.
  */
-export function StatTile({ label, value, icon, tone = 'neutral' }: { label: string; value: number; icon?: IconName; tone?: Tone }) {
+export function StatTile({
+  label,
+  value,
+  icon,
+  tone = 'neutral',
+  slim = false,
+  glow = false,
+}: {
+  label: string;
+  value: number;
+  icon?: IconName;
+  tone?: Tone;
+  slim?: boolean;
+  glow?: boolean;
+}) {
   const { colors, radius, spacing } = useTheme();
   const { strong, soft } = toneColors(colors, tone);
   return (
@@ -19,22 +34,29 @@ export function StatTile({ label, value, icon, tone = 'neutral' }: { label: stri
       accessibilityLabel={`${label}: ${formatNumber(value)}`}
       style={{
         flexGrow: 1,
-        flexBasis: 96,
+        flexBasis: slim ? 0 : 96,
         alignItems: 'center',
         gap: spacing.xxs,
-        paddingVertical: spacing.md,
-        paddingHorizontal: spacing.sm,
+        paddingVertical: slim ? spacing.sm : spacing.md,
+        paddingHorizontal: slim ? spacing.xs : spacing.sm,
         borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: tone === 'neutral' ? colors.border : `${strong}40`,
-        backgroundColor: tone === 'neutral' ? colors.surface : soft,
+        borderWidth: glow ? 1.5 : 1,
+        borderColor: glow ? `${strong}99` : slim || tone === 'neutral' ? colors.border : `${strong}40`,
+        backgroundColor: slim || tone === 'neutral' ? colors.surface : soft,
+        boxShadow: glow ? `0px 2px 8px 0px ${strong}26` : undefined,
       }}
     >
       {icon ? <MaterialCommunityIcons name={icon} size={20} color={strong} /> : null}
-      <AppText variant="title" weight="heavy" style={{ color: tone === 'neutral' ? colors.text : strong }}>
+      <AppText
+        variant="title"
+        weight="heavy"
+        numberOfLines={slim ? 1 : undefined}
+        adjustsFontSizeToFit={slim}
+        style={{ color: tone === 'neutral' ? colors.text : strong }}
+      >
         {formatNumber(value)}
       </AppText>
-      <AppText variant="caption" weight="semibold" color="textMuted" align="center" numberOfLines={1}>
+      <AppText variant="caption" weight="semibold" color="textMuted" align="center" numberOfLines={1} adjustsFontSizeToFit={slim} minimumFontScale={0.8}>
         {label}
       </AppText>
     </View>

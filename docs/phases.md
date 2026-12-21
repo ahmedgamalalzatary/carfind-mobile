@@ -147,7 +147,7 @@ Contract: 8.3.
   share-intent module). The latest-job card hides on "إخفاء" (the job itself stays for phase 9's history).
 
 ## Phase 9: Sorting: results and history
-Contract: 8.4.
+Contract: 8.4. (Since 2026-12-22 results open inside the job's card; the separate results page and the list view are gone.)
 - Job list (paged) with stats; results as an interactive spreadsheet (zoom, hide/show columns, duplicate colouring) and
   as a list; unmatched tab; search, copy, open location.
 - Edit historical record, remove from result / delete from data file, append all to the check file under a bank name,

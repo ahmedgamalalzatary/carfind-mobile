@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { api } from '@/api';
-import { toApiError } from '@/api/errors';
 import { AvoidKeyboard, Banner, Choices, LoadingState, ThemedRefreshControl, useToast } from '@/components/ui';
 import { hasPermission, PERMISSION_INFO } from '@/features/account/permissions';
 import { useMyPermissions } from '@/features/auth/queries';
@@ -25,10 +24,10 @@ import { LatestJobCard } from './LatestJobCard';
 import { PasteCard } from './PasteCard';
 import { refreshJobs, useLatestJob } from './queries';
 import { ReferralFileCard } from './ReferralFileCard';
-import { getResults, resultsCopyText } from './results';
 import { FILTER_TYPES } from './rules';
 import { CheckFileSort, FilterTypeCard, SortBar } from './SortCards';
 import { useIncomingFile, useSortingStore } from './store';
+import { useCopyResults } from './useCopyResults';
 import { useSortForm } from './useSortForm';
 
 export const NO_DATA_FILES = 'لا توجد ملفات بيانات للفرز عليها. ارفع ملف بيانات من «الداتا» أولاً.';
@@ -81,7 +80,7 @@ function SortTab() {
   const hidden = useSortingStore((s) => s.hiddenJobId);
   const incoming = useIncomingFile((s) => s.uri);
   const form = useSortForm();
-  const [copying, setCopying] = useState(false);
+  const { copy: copyResults } = useCopyResults();
   const scroll = useRef<ScrollViewInstance>(null);
   const fileCardY = useRef(0);
 
@@ -113,26 +112,10 @@ function SortTab() {
   };
 
   const copy = async () => {
-    if (copying) return;
-    if (!job) {
-      if (!form.plates.length) return toast.show('لا توجد نتائج حالية لنسخها.', 'info');
-      await Clipboard.setStringAsync(form.plates.join('\n'));
-      return toast.show(`تم نسخ اللوحات الملصقة (${formatNumber(form.plates.length)}).`, 'success');
-    }
-    if (job.status === 'Processing') return toast.show('الفرز لا يزال قيد المعالجة. انتظر حتى يكتمل لنسخ النتائج.', 'warning');
-    if (!job.matchedPlatesCount) return toast.show('أحدث عملية فرز لا تحتوي على لوحات مطابقة لنسخها.', 'warning');
-    setCopying(true);
-    try {
-      const results = await getResults(api(), job.id);
-      const rows = results.groups.reduce((sum, g) => sum + g.rows.length, 0);
-      if (!rows) return toast.show('أحدث عملية فرز لا تحتوي على لوحات مطابقة لنسخها.', 'warning');
-      await Clipboard.setStringAsync(resultsCopyText(results));
-      toast.show(`تم نسخ جميع نتائج الفرز (${formatNumber(rows)} مطابقة).`, 'success');
-    } catch (error) {
-      toast.show(toApiError(error).message, 'error');
-    } finally {
-      setCopying(false);
-    }
+    if (job) return copyResults(job);
+    if (!form.plates.length) return toast.show('لا توجد نتائج حالية لنسخها.', 'info');
+    await Clipboard.setStringAsync(form.plates.join('\n'));
+    toast.show(`تم نسخ اللوحات الملصقة (${formatNumber(form.plates.length)}).`, 'success');
   };
 
   const report = (then?: 'share') => {

@@ -271,10 +271,15 @@ Two tabs: **Sorting** and **Referral history**.
 **8.4 Referral job results**
 - Job list (paged): status (processing / completed / failed), filter type, source (file / paste / check file;
   an old job sorted from a certificate batch keeps its plain label), created time, totals: plates, matched,
-  unmatched, skipped. Stats strip: total jobs, processing, uploaded plates.
-- Results (`GET .../{id}/results`): an interactive spreadsheet view (zoomable, columns can be hidden/shown) or a list
-  view; duplicates coloured; columns = plate + chosen referral columns + chosen historical columns (vehicle type, district,
-  street, GPS, time, notes, recorder). Search. Copy all / copy one plate / open location.
+  unmatched, skipped. Stats strip: total jobs, processing, uploaded plates, matched (all but the first count the page
+  shown; the server gives no totals).
+- A job opens in place, in its history card and in the latest-result card, with no page of its own (2026-12-22, as in
+  the first app).
+- Results (`GET .../{id}/results`): one interactive spreadsheet per data file (zoomable, columns can be hidden/shown);
+  duplicates coloured; columns = plate + chosen historical columns (vehicle type, district, street, GPS, time, notes,
+  recorder) + chosen referral columns. Search. Copy all / one record / one plate, open location.
+- "مستبعدة" is `skippedPlatesCount` (the server's WhatsApp text calls it "فرز من الإحالة"). The job's own matched count
+  does not change when a row is removed, so an open result counts its rows.
 - Unmatched tab (`GET .../{id}/unmatched`, paged), search, copy.
 - Per matched row: edit the historical record (plate, vehicle, location link or coordinates, date, recorder, note;
   `PATCH /api/HistoricalPlates/{id}`, syncs other results), remove from this result only, or delete from the data file

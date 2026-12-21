@@ -8,14 +8,17 @@ import { AppText } from './AppText';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-/** One icon in a theme colour. Decorative: the text next to it carries the meaning. */
-export function Icon({ name, size = 20, color = 'text' }: { name: IconName; size?: number; color?: keyof ColorTokens }) {
+/**
+ * One icon in a theme colour. Decorative: the text next to it carries the meaning. `palette` is for an icon
+ * on a fill that is light in both themes.
+ */
+export function Icon({ name, size = 20, color = 'text', palette }: { name: IconName; size?: number; color?: keyof ColorTokens; palette?: ColorTokens }) {
   const { colors } = useTheme();
   return (
     <MaterialCommunityIcons
       name={name}
       size={size}
-      color={colors[color]}
+      color={(palette ?? colors)[color]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
