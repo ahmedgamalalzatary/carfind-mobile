@@ -1,5 +1,5 @@
 import { RECORDER_MESSAGES, RecordingController, type RecordingSetup } from '@/features/recording/recorder';
-import { ONE_MINUTE_LEFT } from '@/features/recording/rules';
+import { HALF_MINUTE_LEFT, ONE_MINUTE_LEFT } from '@/features/recording/rules';
 import { useRecorderStore } from '@/features/recording/store';
 
 import { recorderDeps } from '../../../utils/recording';
@@ -100,9 +100,16 @@ describe('RecordingController', () => {
     expect(useRecorderStore.getState().notice).toMatchObject({ text: ONE_MINUTE_LEFT });
     await run(29_000);
     expect(d.alerts.countdownPulse).not.toHaveBeenCalled();
+    await run(1_000);
+    expect(d.alerts.countdownPulse.mock.calls).toEqual([['start']]);
+    expect(useRecorderStore.getState().notice).toMatchObject({ text: HALF_MINUTE_LEFT });
+    // Every other second, then each second, then harder in the last five.
+    await run(14_000);
+    expect(d.alerts.countdownPulse.mock.calls.slice(1)).toEqual(Array(7).fill(['slow']));
     await run(10_000);
-    expect(d.alerts.countdownPulse.mock.calls.length).toBeGreaterThanOrEqual(9);
-    await run(22_000);
+    expect(d.alerts.countdownPulse.mock.calls.slice(8)).toEqual(Array(10).fill(['steady']));
+    await run(7_000);
+    expect(d.alerts.countdownPulse.mock.calls.slice(18)).toEqual([...Array(5).fill(['urgent']), ['end']]);
     expect(d.alerts.gentle).toHaveBeenCalledTimes(1);
     expect(d.recorder.stop).toHaveBeenCalled();
     expect(d.save).toHaveBeenCalledWith(
@@ -155,6 +162,18 @@ describe('RecordingController', () => {
     expect(d.keepAwake.deactivate).toHaveBeenCalled();
     expect(d.save).toHaveBeenCalledWith(expect.objectContaining({ durationMs: 5000, info: setup.info }));
     expect(useRecorderStore.getState()).toMatchObject({ status: 'idle', savedId: 'p1', elapsedMs: 0 });
+  });
+
+  it('discards: releases everything, deletes the file and saves nothing', async () => {
+    const { controller, d } = await started();
+    await run(3000);
+    controller.pause();
+    await controller.discard();
+    expect(d.drop).toHaveBeenCalledWith('file:///cache/rec-1.m4a');
+    expect(d.save).not.toHaveBeenCalled();
+    expect(d.stopWatch).toHaveBeenCalled();
+    expect(d.background.stop).toHaveBeenCalled();
+    expect(useRecorderStore.getState()).toMatchObject({ status: 'idle', elapsedMs: 0, savedId: null, notice: null });
   });
 
   it('a start the screen left (at the permission prompt) goes no further', async () => {

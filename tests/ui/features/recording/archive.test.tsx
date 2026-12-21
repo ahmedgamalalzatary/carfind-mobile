@@ -129,7 +129,7 @@ describe('Recording archive', () => {
     });
     await openArchive();
     await fireEvent.press(screen.getByRole('button', { name: 'إضافة لوحة' }));
-    await fireEvent.changeText(await screen.findByLabelText('رقم اللوحة'), 'س ص ع 99');
+    await fireEvent.changeText(await screen.findByLabelText('حروف اللوحة'), 'س ص ع 99');
     await fireEvent.press(screen.getByRole('button', { name: 'إضافة' }));
     expect(await screen.findByText('اكتب اسم المسجل.')).toBeOnTheScreen();
 
@@ -137,7 +137,7 @@ describe('Recording archive', () => {
     await fireEvent.changeText(screen.getByLabelText('الحي *'), 'الورود');
     await fireEvent.changeText(screen.getByLabelText('الشارع *'), 'العليا');
     await fireEvent.press(screen.getByRole('button', { name: 'إضافة' }));
-    expect(await screen.findByText('نتيجة التشييك')).toBeOnTheScreen();
+    expect(await screen.findByText('تم رصد لوحة مطابقة!')).toBeOnTheScreen();
     expect(screen.getByText('الراجحي')).toBeOnTheScreen();
     expect(alerts.wanted).toHaveBeenCalled();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('manual-check'));

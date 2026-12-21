@@ -1,6 +1,11 @@
 // What the recording screen shows while a recording runs. Lives only while the app runs: a
-// finished recording is kept in the pending list (pending.ts).
+// finished recording is kept in the pending list (pending.ts). The details typed for the recording stay
+// on the phone, so they are there the next day.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { RecordingInfo, TrackingMode } from './rules';
 
 export type RecorderStatus = 'idle' | 'starting' | 'recording' | 'paused' | 'stopping';
 
@@ -35,3 +40,29 @@ export const useRecorderStore = create<RecorderState>()((set) => ({
   set: (patch) => set(patch),
   reset: () => set(initial),
 }));
+
+type RecordingForm = {
+  info: RecordingInfo;
+  mode: TrackingMode;
+  setInfo: (patch: Partial<RecordingInfo>) => void;
+  setMode: (mode: TrackingMode) => void;
+};
+
+export const EMPTY_INFO: RecordingInfo = { recorderName: '', district: '', street: '', excelSheetName: '' };
+
+export const useRecordingForm = create<RecordingForm>()(
+  persist(
+    (set) => ({
+      info: EMPTY_INFO,
+      mode: 'Auto',
+      setInfo: (patch) => set((s) => ({ info: { ...s.info, ...patch } })),
+      setMode: (mode) => set({ mode }),
+    }),
+    {
+      name: 'recording-form',
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ info, mode }) => ({ info, mode }),
+    },
+  ),
+);

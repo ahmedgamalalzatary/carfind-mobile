@@ -1,11 +1,14 @@
 // What happens to an upload after the user moved on (contract 6): a toast when the transcription is
 // done or failed, and a popup with the wanted plates. Mounted once for the whole signed-in area.
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, PlateTag, Sheet, useToast } from '@/components/ui';
+import { AppText, Badge, Button, Card, Divider, IconTile, InfoChips, PlateTag, Popup, useToast } from '@/components/ui';
+import { MapLinkButton } from '@/features/checks/CheckResultSheet';
 import { alerts } from '@/lib/alerts';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -16,12 +19,12 @@ import { uploadDoneMessage, type RecordedPlate } from './rules';
 export const MATCHED_TITLE = 'تم رصد لوحات مطابقة!';
 
 export function UploadResults({ uploads = recordingUploads }: { uploads?: RecordingUploads }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   // Several uploads can end with wanted plates before the user reads the first ("تفريغ الكل"): each
   // waits its turn.
-  const [queue, setQueue] = useState<{ name: string; plates: RecordedPlate[] }[]>([]);
+  const [queue, setQueue] = useState<{ id: string; name: string; plates: RecordedPlate[] }[]>([]);
   const matched = queue[0] ?? null;
 
   useEffect(
@@ -35,7 +38,7 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
         if (event.kind === 'done') {
           toast.show(uploadDoneMessage(event.plates), 'success');
           if (event.matched.length) {
-            setQueue((q) => [...q, { name: event.displayName, plates: event.matched }]);
+            setQueue((q) => [...q, { id: event.serverId, name: event.displayName, plates: event.matched }]);
             void alerts.wanted();
           }
         } else if (event.kind === 'failed') {
@@ -47,29 +50,70 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
     [uploads, toast, queryClient],
   );
 
+  if (!matched) return null;
   const close = () => {
     alerts.stop();
     setQueue((q) => q.slice(1));
   };
 
   return (
-    <Sheet visible={matched !== null} title={MATCHED_TITLE} icon="alert-octagon" iconTone="danger" onClose={close}>
-      {matched ? (
-        <View style={{ gap: spacing.sm }}>
-          <AppText color="textMuted">{`في تسجيل «${matched.name}»`}</AppText>
-          {matched.plates.map((p) => (
-            <Card key={p.id} tone="danger" accessibilityLabel={`لوحة مطلوبة ${formatPlate(p.normalizedPlate)}`}>
-              <PlateTag plate={formatPlate(p.normalizedPlate)} tone="danger" />
-              {p.bankName ? <AppText weight="bold">{`البنك: ${p.bankName}`}</AppText> : null}
-              {p.vehicleTypeInCheckFile ? <AppText color="textMuted">{`النوع في ملف التشييك: ${p.vehicleTypeInCheckFile}`}</AppText> : null}
-              {[p.district, p.street].filter(Boolean).length ? (
-                <AppText color="textMuted">{[p.district, p.street].filter(Boolean).join(' - ')}</AppText>
-              ) : null}
-            </Card>
-          ))}
-          <Button label="تم" icon="check" onPress={close} fullWidth />
+    <Popup
+      key={matched.id}
+      onClose={close}
+      edge={colors.primary}
+      header={
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <IconTile name="radar" size={46} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="title" weight="bold" accessibilityRole="header">
+                {MATCHED_TITLE}
+              </AppText>
+              <AppText variant="label" color="textMuted">
+                {`${formatNumber(matched.plates.length)} لوحة مطلوبة في تسجيل «${matched.name}»`}
+              </AppText>
+            </View>
+          </View>
+          <Divider />
+        </>
+      }
+      footer={
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button
+            label="كل اللوحات"
+            variant="secondary"
+            style={{ flex: 1, paddingHorizontal: spacing.sm }}
+            onPress={() => {
+              close();
+              router.push({ pathname: '/recording-plates', params: { id: matched.id, name: matched.name } });
+            }}
+          />
+          <Button label="إغلاق" style={{ flex: 1 }} onPress={close} />
         </View>
-      ) : null}
-    </Sheet>
+      }
+    >
+      {matched.plates.map((p) => (
+        <Card
+          key={p.id}
+          accessibilityLabel={`لوحة مطلوبة ${formatPlate(p.normalizedPlate)}`}
+          style={{ padding: spacing.md, gap: spacing.sm, borderColor: `${colors.primary}66`, backgroundColor: colors.primarySoft, boxShadow: undefined }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <PlateTag plate={formatPlate(p.normalizedPlate)} tone="success" />
+            <Badge text="مطلوبة" tone="primary" />
+          </View>
+          <InfoChips
+            items={[
+              { icon: 'bank', text: p.bankName },
+              { icon: 'clipboard-check-outline', text: p.vehicleTypeInCheckFile && `النوع في الملف: ${p.vehicleTypeInCheckFile}` },
+              { icon: 'car', text: p.vehicleType, tone: 'teal' },
+              { icon: 'map-marker', text: [p.district, p.street].filter(Boolean).join(' - '), tone: 'neutral' },
+              { icon: 'clock-outline', text: formatDateTime(p.recordedAt), tone: 'neutral' },
+            ]}
+          />
+          <MapLinkButton link={p.locationLink} label="عرض موقع الرصد على الخريطة" />
+        </Card>
+      ))}
+    </Popup>
   );
 }

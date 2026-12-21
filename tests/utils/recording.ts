@@ -42,6 +42,7 @@ export function recorderDeps(overrides: Partial<RecorderDeps> = {}) {
     keepAwake: { activate: jest.fn(), deactivate: jest.fn() },
     alerts: { gentle: jest.fn(), countdownPulse: jest.fn() },
     permission: jest.fn(async () => true),
+    drop: jest.fn(),
     save: jest.fn((_draft: RecordingDraft): string | Promise<string> => 'p1'),
   };
   // Overrides replace pieces; the result keeps the fakes' jest types for the tests.

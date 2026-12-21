@@ -100,6 +100,8 @@ Contract: 5 (before starting, running, each plate).
   the audio, but may pause GPS updates; the last position is still used).
 
 ## Phase 6: Recording sessions
+(Since 2026-12-22 the page follows the first app: one round button, plates typed in before or during a recording, and
+the details stay on the phone between visits.)
 Contract: 6 (recording, upload, sessions list, details, plates).
 - Session info form, GPS tracking (auto every N s / manual pin), points with audio offsets.
 - AAC recording, 5-minute cap with 4:00 warning and countdown, pause/resume, auto-pause on incoming call, foreground

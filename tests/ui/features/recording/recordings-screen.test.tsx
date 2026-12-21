@@ -229,7 +229,7 @@ describe('UploadResults', () => {
     expect(screen.getByText(MATCHED_TITLE)).toBeOnTheScreen();
     expect(screen.getByLabelText('لوحة مطلوبة س ص ع 99')).toBeOnTheScreen();
     expect(alerts.wanted).toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'إغلاق' }));
     expect(alerts.stop).toHaveBeenCalled();
   });
 
@@ -242,11 +242,11 @@ describe('UploadResults', () => {
       emit({ kind: 'done', serverId: 's1', displayName: 'التحلية', plates: 3, matched: [plate(2, true)] });
       emit({ kind: 'done', serverId: 's2', displayName: 'العليا', plates: 4, matched: [{ ...plate(5, true), normalizedPlate: 'درس7' }] });
     });
-    expect(screen.getByText('في تسجيل «التحلية»')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
-    expect(screen.getByText('في تسجيل «العليا»')).toBeOnTheScreen();
+    expect(screen.getByText('1 لوحة مطلوبة في تسجيل «التحلية»')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'إغلاق' }));
+    expect(screen.getByText('1 لوحة مطلوبة في تسجيل «العليا»')).toBeOnTheScreen();
     expect(screen.getByLabelText('لوحة مطلوبة د ر س 7')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'تم' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'إغلاق' }));
     expect(screen.queryByText(MATCHED_TITLE)).toBeNull();
   });
 

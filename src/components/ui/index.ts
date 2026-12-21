@@ -9,6 +9,8 @@ export { EmptyState, ErrorState, LoadingState, Spinner } from './States';
 export { WaitingDialog } from './Waiting';
 export { DataTable, type CellLook, type DataTableProps, type TableColumn } from './Table';
 export { ActionMenu, type MenuItem } from './ActionMenu';
+export { Popup } from './Popup';
+export { VoiceWave } from './VoiceWave';
 export { TextField, type TextFieldProps } from './TextField';
 export { SelectField, type SelectFieldProps } from './SelectField';
 export { AvoidKeyboard } from './AvoidKeyboard';

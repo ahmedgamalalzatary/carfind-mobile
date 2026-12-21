@@ -15,7 +15,7 @@ type GetFix = () => Promise<Fix | null>;
 const LocationContext = createContext<GetFix | null>(null);
 
 const ACTIONS: Record<Exclude<LocationFailure, 'cancelled'>, { title: string; label: string }> = {
-  servicesOff: { title: 'خدمة الموقع متوقفة', label: 'تشغيل' },
+  servicesOff: { title: 'تفعيل الموقع (GPS) مطلوب', label: 'تشغيل' },
   denied: { title: 'إذن الموقع مطلوب', label: 'السماح' },
   blocked: { title: 'إذن الموقع مرفوض', label: 'فتح الإعدادات' },
   noFix: { title: 'لا يوجد موقع دقيق', label: 'إعادة المحاولة' },
@@ -105,6 +105,8 @@ export function LocationGuardProvider({ children }: { children: ReactNode }) {
         visible={problem !== null}
         title={problem ? ACTIONS[problem].title : ''}
         message={problem ? LOCATION_MESSAGES[problem] : ''}
+        mark="map-marker-off"
+        confirmIcon={problem === 'noFix' ? 'refresh' : problem === 'denied' ? 'check' : 'cog-outline'}
         confirmLabel={problem ? ACTIONS[problem].label : ''}
         cancelLabel="إغلاق"
         onConfirm={() => reply('act')}

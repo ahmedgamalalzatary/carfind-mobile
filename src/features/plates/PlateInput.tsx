@@ -1,109 +1,185 @@
-// Plate input (contract 16): free text ("أ ب ج 1234", "1234 أ ب ج", spoken words) or boxes (letters +
-// digits). Always shows how the plate was understood before it is sent.
-import { useState } from 'react';
-import { View } from 'react-native';
+// Plate input (contract 16): the first app's boxes, three letters and four digits. Two text inputs lie over
+// the two groups, so each brings its own keyboard: letters, then numbers once they are full; erasing past
+// the first digit goes back. A whole plate pasted or spoken into either group fills both.
+import { useRef, useState, type Ref } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { Choices, TextField } from '@/components/ui';
-import { formatPlate, MAX_DIGITS, MAX_LETTERS, parsePlate, plateError, type ParsedPlate } from '@/lib/plate';
+import { AppText, Icon } from '@/components/ui';
+import { tick } from '@/lib/haptics';
+import { fillBoxes, MAX_DIGITS, MAX_LETTERS, plateError, type ParsedPlate, type PlateBoxes } from '@/lib/plate';
 import { useTheme } from '@/theme';
-
-import { PlateCells } from './PlateCells';
 
 export type PlateValue = { plate: ParsedPlate; error: string | null };
 
-type Mode = 'text' | 'boxes';
+type Group = 'letters' | 'digits';
 
-export function PlateInput({ onChange, label = 'رقم اللوحة', showErrors = false }: {
+const EMPTY: PlateBoxes = { letters: '', digits: '' };
+
+export function PlateInput({ onChange, onComplete, onSubmit, showErrors = false, autoFocus = false, disabled = false }: {
   onChange: (value: PlateValue) => void;
-  label?: string;
-  /** Show the problem under the field (after a submit attempt). */
+  /** All seven boxes just became full. */
+  onComplete?: (value: PlateValue) => void;
+  /** "Done" on the number keyboard. */
+  onSubmit?: () => void;
+  /** Show the problem under the boxes (after a submit attempt). */
   showErrors?: boolean;
+  autoFocus?: boolean;
+  disabled?: boolean;
 }) {
-  const { spacing } = useTheme();
-  const [mode, setMode] = useState<Mode>('text');
-  const [text, setText] = useState('');
-  const [letters, setLetters] = useState('');
-  const [digits, setDigits] = useState('');
-  const [plate, setPlate] = useState<ParsedPlate>(() => parsePlate(''));
+  const { colors, radius, spacing } = useTheme();
+  const [boxes, setBoxes] = useState(EMPTY);
+  const letters = useRef<TextInputInstance>(null);
+  const digits = useRef<TextInputInstance>(null);
 
-  const emit = (next: ParsedPlate) => {
-    setPlate(next);
-    onChange({ plate: next, error: plateError(next) });
+  const isFull = (b: PlateBoxes) => b.letters.length === MAX_LETTERS && b.digits.length === MAX_DIGITS;
+
+  const update = (next: PlateBoxes) => {
+    setBoxes(next);
+    const plate = { ...next, unknown: '' };
+    const value = { plate, error: plateError(plate) };
+    onChange(value);
+    return value;
   };
 
-  const onText = (value: string) => {
-    setText(value);
-    emit(parsePlate(value));
+  const type = (group: Group, text: string) => {
+    const next = fillBoxes(boxes, group, text);
+    if (next.letters === boxes.letters && next.digits === boxes.digits) return;
+    tick.selection();
+    const value = update(next);
+    if (isFull(next) && !isFull(boxes)) {
+      digits.current?.blur();
+      letters.current?.blur();
+      onComplete?.(value);
+    } else if (group === 'letters' && next.letters.length === MAX_LETTERS && next.letters !== boxes.letters) {
+      digits.current?.focus();
+    }
   };
 
-  const onBoxes = (nextLetters: string, nextDigits: string) => {
-    const l = parsePlate(nextLetters).letters.slice(0, MAX_LETTERS);
-    const d = parsePlate(nextDigits).digits.slice(0, MAX_DIGITS);
-    setLetters(l);
-    setDigits(d);
-    emit({ letters: l, digits: d, unknown: '' });
-  };
-
-  const switchTo = (next: Mode) => {
-    if (next === mode) return;
-    setMode(next);
-    if (next === 'boxes') onBoxes(plate.letters, plate.digits);
-    else onText(formatPlate(plate));
-  };
-
-  const error = plateError(plate);
-  const preview = formatPlate(plate);
+  const error = plateError({ ...boxes, unknown: '' });
+  const wrong = showErrors && Boolean(error);
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Choices
-        role="tab"
-        options={[
-          ['text', 'كتابة حرة', 'keyboard-outline'],
-          ['boxes', 'مربعات', 'view-grid-outline'],
-        ]}
-        value={mode}
-        onChange={switchTo}
-      />
-
-      {mode === 'text' ? (
-        <TextField
-          label={label}
-          value={text}
-          onChangeText={onText}
-          placeholder="أ ب ج 1234"
-          hint="اكتب الحروف والأرقام، أو انطقها بالكلمات: ألف باء جيم واحد اثنين"
-          error={showErrors ? error : null}
-          autoCorrect={false}
+    <View style={{ gap: spacing.xs, opacity: disabled ? 0.45 : 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 24 }}>
+        <AppText variant="caption" weight="bold" color="textMuted" align="center" style={{ flex: MAX_LETTERS }}>
+          {`الحروف (${MAX_LETTERS})`}
+        </AppText>
+        <AppText variant="caption" weight="bold" color="textMuted" align="center" style={{ flex: MAX_DIGITS }}>
+          {`الأرقام (${MAX_DIGITS})`}
+        </AppText>
+        {boxes.letters || boxes.digits ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="مسح اللوحة"
+            hitSlop={12}
+            onPress={() => {
+              update(EMPTY);
+              letters.current?.focus();
+            }}
+            style={{ position: 'absolute', end: 0 }}
+          >
+            <Icon name="close-circle" color="textSubtle" />
+          </Pressable>
+        ) : null}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          padding: spacing.sm,
+          borderRadius: radius.md,
+          borderWidth: 1.2,
+          borderColor: wrong ? colors.danger : colors.border,
+          backgroundColor: colors.surfaceRaised,
+        }}
+      >
+        <BoxGroup
+          ref={letters}
+          size={MAX_LETTERS}
+          value={boxes.letters}
+          accessibilityLabel="حروف اللوحة"
+          autoFocus={autoFocus}
+          editable={!disabled}
+          submitBehavior="submit"
+          onSubmitEditing={() => digits.current?.focus()}
+          onChangeText={(value) => type('letters', value)}
         />
-      ) : (
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 3 }}>
-            <TextField
-              label="حروف اللوحة"
-              value={Array.from(letters).join(' ')}
-              onChangeText={(v) => onBoxes(v, digits)}
-              placeholder="أ ب ج"
-              error={showErrors && error && !plate.letters ? error : null}
-              autoCorrect={false}
-            />
-          </View>
-          <View style={{ flex: 4 }}>
-            <TextField
-              label="أرقام اللوحة"
-              value={digits}
-              onChangeText={(v) => onBoxes(letters, v)}
-              placeholder="1234"
-              keyboardType="number-pad"
-              maxLength={MAX_DIGITS}
-              ltr
-              error={showErrors && error && plate.letters ? error : null}
-            />
-          </View>
-        </View>
-      )}
+        <View style={{ width: 2, height: 36, borderRadius: 1, backgroundColor: colors.textSubtle }} />
+        <BoxGroup
+          ref={digits}
+          size={MAX_DIGITS}
+          value={boxes.digits}
+          leftToRight
+          accessibilityLabel="أرقام اللوحة"
+          editable={!disabled}
+          keyboardType="number-pad"
+          returnKeyType="done"
+          onSubmitEditing={onSubmit}
+          onChangeText={(value) => type('digits', value)}
+          onKeyPress={({ nativeEvent }) => {
+            if (nativeEvent.key !== 'Backspace' || boxes.digits || !boxes.letters) return;
+            update({ ...boxes, letters: boxes.letters.slice(0, -1) });
+            letters.current?.focus();
+          }}
+        />
+      </View>
+      {wrong ? (
+        <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
+          {error}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
 
-      <PlateCells plate={plate} valid={!error} accessibilityLabel={preview ? `اللوحة: ${preview}` : undefined} />
+/** One group of boxes under its text input: the input is typed into and never seen, the boxes show its text. */
+function BoxGroup({
+  ref,
+  size,
+  value,
+  leftToRight = false,
+  ...input
+}: TextInputProps & { ref: Ref<TextInputInstance>; size: number; value: string; /** Digits, against the Arabic row. */ leftToRight?: boolean }) {
+  const { colors, radius, spacing } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const chars = Array.from(value);
+  return (
+    <View style={{ flex: size, flexDirection: leftToRight ? 'row-reverse' : 'row', gap: spacing.xs }}>
+      {Array.from({ length: size }, (_, i) => {
+        const active = focused && i === Math.min(chars.length, size - 1);
+        return (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: 50,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.sm,
+              borderWidth: active ? 2 : 1.2,
+              borderColor: active ? colors.primary : colors.border,
+              backgroundColor: colors.input,
+            }}
+          >
+            <AppText variant="title" weight="heavy" color={chars[i] ? 'text' : 'textSubtle'}>
+              {chars[i] ?? '·'}
+            </AppText>
+          </View>
+        );
+      })}
+      <TextInput
+        {...input}
+        ref={ref}
+        value={value}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        autoCorrect={false}
+        autoComplete="off"
+        caretHidden
+        selection={{ start: value.length, end: value.length }}
+        style={[StyleSheet.absoluteFill, { color: 'transparent', backgroundColor: 'transparent' }]}
+      />
     </View>
   );
 }

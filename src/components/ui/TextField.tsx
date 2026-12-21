@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState, type Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -21,9 +21,11 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> &
   ltr?: boolean;
   /** An icon at the start of the box (envelope for email, lock for password). */
   icon?: IconName;
+  /** At the end of the box: a clear button. */
+  trailing?: ReactNode;
 };
 
-export function TextField({ label, hideLabel = false, hint, error, secure = false, ltr = false, editable = true, icon, ...input }: TextFieldProps) {
+export function TextField({ label, hideLabel = false, hint, error, secure = false, ltr = false, editable = true, icon, trailing, ...input }: TextFieldProps) {
   const { colors, radius, spacing, type, fontFamily, touchTarget } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -91,6 +93,7 @@ export function TextField({ label, hideLabel = false, hint, error, secure = fals
             <MaterialCommunityIcons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
           </Pressable>
         ) : null}
+        {trailing}
       </View>
       {error ? (
         <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">

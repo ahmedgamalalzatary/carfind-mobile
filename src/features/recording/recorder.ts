@@ -1,7 +1,7 @@
 // One field recording (contract 6): the microphone, the GPS track with each point's place in the
 // audio, the 5-minute limit with its warnings, pause / resume, and an automatic pause during a call.
 // The native pieces are passed in, so tests drive it with fakes.
-import { ONE_MINUTE_LEFT, timerCue, type GpsPoint, type RecordingInfo, type TrackingMode } from './rules';
+import { countdownBuzz, HALF_MINUTE_LEFT, MAX_RECORDING_MS, ONE_MINUTE_LEFT, timerCue, type GpsPoint, type RecordingInfo, type TrackingMode } from './rules';
 import { useRecorderStore } from './store';
 
 export type Fix = { latitude: number; longitude: number; accuracy: number | null; timestamp: number };
@@ -15,6 +15,8 @@ export type Recorder = {
   stop(): Promise<string | null>;
   /** Recorded time so far (pauses not counted). */
   elapsedMs(): number;
+  /** How loud the microphone hears now, 0 to 1. */
+  level?(): number;
 };
 
 export type RecorderDeps = {
@@ -26,10 +28,12 @@ export type RecorderDeps = {
   calls: { inCall(): boolean };
   background: { start(): void; stop(): void };
   keepAwake: { activate(): void; deactivate(): void };
-  alerts: { gentle(): void; countdownPulse(): void };
+  alerts: { gentle(): void; countdownPulse(kind: 'start' | 'slow' | 'steady' | 'urgent' | 'end'): void };
   permission(): Promise<boolean>;
   /** Keeps the finished recording on the phone; returns its id in the pending list. */
   save(draft: RecordingDraft): string | Promise<string>;
+  /** Deletes the file of a recording the user threw away. */
+  drop(uri: string): void;
 };
 
 export type RecordingSetup = { info: RecordingInfo; trackingMode: TrackingMode; trackingIntervalSeconds: number };
@@ -56,6 +60,7 @@ export class RecordingController {
   private stopWatch: (() => void) | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private warned = false;
+  private countingDown = false;
   private lastAutoAt = 0;
   private stopping = false;
   /** Bumped by every start and by dispose: a start the screen left behind goes no further. */
@@ -79,6 +84,7 @@ export class RecordingController {
       this.setup = setup;
       this.points = [];
       this.warned = false;
+      this.countingDown = false;
       this.lastAutoAt = 0;
       this.stopping = false;
       if (setup.trackingMode === 'Auto') {
@@ -177,6 +183,18 @@ export class RecordingController {
     return id;
   }
 
+  /** "حذف" on a paused recording: stop, delete the file, keep nothing. */
+  async discard(): Promise<void> {
+    const { status } = this.store;
+    if (this.stopping || (status !== 'recording' && status !== 'paused')) return;
+    this.stopping = true;
+    this.store.set({ status: 'stopping' });
+    const uri = await this.deps.recorder.stop().catch(() => null);
+    this.release();
+    if (uri) this.deps.drop(uri);
+    this.store.set({ status: 'idle', elapsedMs: 0, points: 0, accuracy: null, pausedByCall: false, notice: null, savedId: null });
+  }
+
   /** The screen went away: stop without losing the recording. */
   dispose(): void {
     if (this.store.status === 'starting') {
@@ -225,6 +243,7 @@ export class RecordingController {
     this.store.set({ elapsedMs: elapsed });
     const cue = timerCue(elapsed);
     if (cue === 'over') {
+      this.deps.alerts.countdownPulse('end');
       await this.stop({ tone: 'info', text: RECORDER_MESSAGES.maxReached });
       return;
     }
@@ -233,7 +252,15 @@ export class RecordingController {
       this.deps.alerts.gentle();
       this.store.set({ notice: { tone: 'warning', text: ONE_MINUTE_LEFT } });
     }
-    if (cue === 'countdown') this.deps.alerts.countdownPulse();
+    if (cue !== 'countdown') return;
+    if (!this.countingDown) {
+      this.countingDown = true;
+      this.deps.alerts.countdownPulse('start');
+      this.store.set({ notice: { tone: 'warning', text: HALF_MINUTE_LEFT } });
+      return;
+    }
+    const buzz = countdownBuzz(Math.ceil((MAX_RECORDING_MS - elapsed) / 1000));
+    if (buzz) this.deps.alerts.countdownPulse(buzz);
   }
 
   private release(): void {

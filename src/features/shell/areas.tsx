@@ -58,11 +58,7 @@ export const SortingArea = SortingPage;
 
 export const RecordingArea = () => (
   <PermissionGate needs="canRecord">
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
-      <Padded>
-        <RecordingPanel />
-      </Padded>
-    </ScrollView>
+    <RecordingPanel />
   </PermissionGate>
 );
 

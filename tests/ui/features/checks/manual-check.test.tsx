@@ -49,7 +49,7 @@ beforeEach(async () => {
 });
 
 async function check(plate: string) {
-  await fireEvent.changeText(screen.getByLabelText('رقم اللوحة'), plate);
+  await fireEvent.changeText(screen.getByLabelText('حروف اللوحة'), plate);
   await fireEvent.press(screen.getByRole('button', { name: 'تشييك' }));
 }
 

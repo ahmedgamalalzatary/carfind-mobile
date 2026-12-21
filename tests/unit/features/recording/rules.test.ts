@@ -4,6 +4,8 @@ import {
   filterRecordedPlates,
   filterRecordings,
   isWeakFix,
+  countdownBuzz,
+  missingInfo,
   RECORDING_STATUS,
   recordingInfoProblem,
   timerCue,
@@ -106,6 +108,21 @@ describe('timerCue', () => {
     expect(timerCue(270_000)).toBe('countdown');
     expect(timerCue(299_000)).toBe('countdown');
     expect(timerCue(300_000)).toBe('over');
+  });
+});
+
+describe('countdownBuzz', () => {
+  it('is every other second, then every second, then harder in the last five', () => {
+    expect([29, 28, 17, 16].map(countdownBuzz)).toEqual([null, 'slow', null, 'slow']);
+    expect([15, 14, 6].map(countdownBuzz)).toEqual(['steady', 'steady', 'steady']);
+    expect([5, 1].map(countdownBuzz)).toEqual(['urgent', 'urgent']);
+  });
+});
+
+describe('missingInfo', () => {
+  it('names what is still empty', () => {
+    expect(missingInfo({ recorderName: ' ', district: 'الملز', street: '', excelSheetName: '' })).toEqual(['اسم المسجل', 'الشارع']);
+    expect(missingInfo({ recorderName: 'خالد', district: 'الملز', street: 'الستين', excelSheetName: '' })).toEqual([]);
   });
 });
 

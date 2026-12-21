@@ -7,9 +7,10 @@ import { Vibration } from 'react-native';
 /** Android patterns: wait, buzz, wait, buzz… (ms). iOS buzzes with its own fixed length. */
 export const VIBRATION = {
   strong: [0, 700, 200, 700, 200, 700],
-  light: 60,
+  light: 75,
   gentle: [0, 120, 120, 120],
-  countdown: 90,
+  /** The end of a recording: at 30 s left, every other second, each second, the last five, and time's up. */
+  countdown: { start: [0, 220, 100, 220, 100, 300], slow: 180, steady: 220, urgent: [0, 280, 80, 180], end: [0, 500, 150, 500] },
 } as const;
 
 /** The wanted alert stops by itself after this, if nobody stops it first. */
@@ -68,9 +69,10 @@ export const alerts = {
   gentle() {
     Vibration.vibrate([...VIBRATION.gentle]);
   },
-  /** One pulse per second in the last seconds of a recording. */
-  countdownPulse() {
-    Vibration.vibrate(VIBRATION.countdown);
+  /** The last seconds of a recording, stronger as they run out. */
+  countdownPulse(kind: keyof typeof VIBRATION.countdown) {
+    const buzz = VIBRATION.countdown[kind];
+    Vibration.vibrate(typeof buzz === 'number' ? buzz : [...buzz]);
   },
   stop() {
     generation += 1;

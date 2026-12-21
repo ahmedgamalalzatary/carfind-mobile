@@ -6,7 +6,7 @@ import { api } from '@/api';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { RecordingUploads, savePending, usePendingRecordings } from '@/features/recording/pending';
 import { RecordingPanel } from '@/features/recording/RecordingPanel';
-import { useRecorderStore } from '@/features/recording/store';
+import { EMPTY_INFO, useRecorderStore, useRecordingForm } from '@/features/recording/store';
 import { alerts } from '@/lib/alerts';
 import { getFreshFix } from '@/lib/location';
 
@@ -85,6 +85,7 @@ beforeEach(async () => {
   jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
   jest.mocked(getFreshFix).mockResolvedValue({ latitude: 24.7, longitude: 46.7, accuracy: 5, timestamp: 1 });
   useRecorderStore.getState().reset();
+  useRecordingForm.setState({ info: EMPTY_INFO, mode: 'Auto' });
   usePendingRecordings.setState({ items: [] });
 });
 
@@ -101,46 +102,48 @@ describe('RecordingPanel', () => {
     await view;
     await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
     await fireEvent.press(screen.getByRole('button', { name: START }));
-    expect(screen.getByText('اكتب اسم المسجل.')).toBeOnTheScreen();
+    expect(screen.getByText('أكمل أولاً: اسم المسجل، الحي، الشارع.')).toBeOnTheScreen();
+    expect(screen.getByText('اسم المسجل إلزامي')).toBeOnTheScreen();
     expect(deps.recorder.record).not.toHaveBeenCalled();
   });
 
-  it('records, stops, keeps the file, and uploads it on "تفريغ"', async () => {
+  it('records, pauses, resumes, and on "تفريغ" keeps the file and uploads it', async () => {
     const { deps, uploads, view } = renderPanel();
     await view;
     await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
     await fillInfo();
-    await fireEvent.press(screen.getByRole('radio', { name: 'كل 5 ث' }));
     await fireEvent.press(screen.getByRole('button', { name: START }));
 
-    expect(await screen.findByText('يسجّل الآن — التحلية')).toBeOnTheScreen();
-    expect(screen.getByLabelText('مدة التسجيل')).toHaveTextContent('00:00 / 05:00');
-    expect(deps.tracker.watch).toHaveBeenCalledWith(5000, expect.any(Function));
+    expect(await screen.findByLabelText('مدة التسجيل')).toHaveTextContent('00:00 / 05:00');
+    expect(deps.tracker.watch).toHaveBeenCalledWith(2000, expect.any(Function));
     await act(() => deps.gps({ accuracy: 60 }));
-    expect(screen.getByText('نقاط الموقع: 1')).toBeOnTheScreen();
-    expect(screen.getByText('إشارة الموقع ضعيفة (دقة أسوأ من 25 م).')).toBeOnTheScreen();
+    expect(screen.getByLabelText('نقاط الموقع: 1')).toBeOnTheScreen();
+    expect(screen.getByText(/إشارة الموقع ضعيفة/)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'إيقاف مؤقت' }));
-    expect(screen.getByText('التسجيل متوقف مؤقتاً')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'استئناف' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'إيقاف وحفظ' }));
-
-    expect(await screen.findByText(/تسجيل «التحلية» محفوظ على الهاتف/)).toBeOnTheScreen();
-    expect(usePendingRecordings.getState().items).toHaveLength(1);
+    expect(deps.recorder.record).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'إيقاف مؤقت' }));
     await fireEvent.press(screen.getByRole('button', { name: 'تفريغ' }));
-    expect(uploads.enqueue).toHaveBeenCalledWith('p1');
+
+    await waitFor(() => expect(uploads.enqueue).toHaveBeenCalledWith('p1'));
+    expect(usePendingRecordings.getState().items).toHaveLength(1);
+    expect(screen.getByRole('button', { name: START })).toBeOnTheScreen();
   });
 
-  it('"حذف" removes the saved recording from the phone', async () => {
-    const { view } = renderPanel();
+  it('"حذف" throws the paused recording away after asking', async () => {
+    const { deps, view } = renderPanel();
     await view;
     await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
     await fillInfo();
     await fireEvent.press(screen.getByRole('button', { name: START }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'إيقاف وحفظ' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'حذف' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إيقاف مؤقت' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حذف' }));
+    expect(deps.drop).not.toHaveBeenCalled();
+    await fireEvent.press(await screen.findByRole('button', { name: 'تأكيد الحذف' }));
+    await waitFor(() => expect(deps.drop).toHaveBeenCalled());
     expect(usePendingRecordings.getState().items).toEqual([]);
-    expect(screen.queryByText(/محفوظ على الهاتف/)).toBeNull();
+    expect(await screen.findByRole('button', { name: START })).toBeOnTheScreen();
   });
 
   it('shows recordings waiting on the phone, with "تفريغ الكل"', async () => {
@@ -191,10 +194,10 @@ describe('RecordingPanel', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
     await fillInfo();
     await fireEvent.press(screen.getByRole('button', { name: START }));
-    await screen.findByText('إضافة لوحة يدوياً');
+    await fireEvent.press(await screen.findByRole('button', { name: 'إدراج لوحات' }));
 
-    await fireEvent.changeText(screen.getByLabelText('رقم اللوحة'), 'س ص ع 99');
-    await fireEvent.press(screen.getByRole('button', { name: 'تشييك اللوحة' }));
+    await fireEvent.changeText(screen.getByLabelText('حروف اللوحة'), 'س ص ع 99');
+    await fireEvent.press(screen.getByRole('button', { name: 'فحص اللوحة' }));
 
     expect(await screen.findByText('مطلوبة')).toBeOnTheScreen();
     expect(deps.recorder.pause).toHaveBeenCalled();

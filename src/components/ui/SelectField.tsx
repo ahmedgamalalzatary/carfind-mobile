@@ -5,7 +5,7 @@ import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { SelectRow } from './Layout';
 import { Sheet } from './Sheet';
 
@@ -14,7 +14,7 @@ export type SelectFieldProps<T extends string | number> = {
   label: string;
   /** For screen readers, when several fields share a label. */
   accessibilityLabel?: string;
-  options: { value: T; label: string; hint?: string }[];
+  options: { value: T; label: string; hint?: string; icon?: IconName }[];
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -66,7 +66,7 @@ export function SelectField<T extends string | number>({ label, accessibilityLab
               key={o.value}
               label={o.label}
               subtitle={o.hint}
-              icon="table-column"
+              icon={o.icon ?? 'table-column'}
               selected={o.value === value}
               onPress={() => {
                 tick.selection();

@@ -87,7 +87,8 @@ export const WEAK_ACCURACY_M = 25;
 export const MAX_AUDIO_BYTES = 50_000_000;
 export const AUDIO_EXTENSIONS = ['m4a', 'aac', 'mp3', 'wav', 'ogg'] as const;
 
-export const ONE_MINUTE_LEFT = 'تبقى دقيقة واحدة';
+export const ONE_MINUTE_LEFT = 'تبقى دقيقة واحدة على نهاية التسجيل';
+export const HALF_MINUTE_LEFT = 'تبقى 30 ثانية فقط على نهاية التسجيل';
 
 const LIMITS: [keyof RecordingInfo, number, string][] = [
   ['recorderName', 200, 'اسم المسجل'],
@@ -105,6 +106,15 @@ export function recordingInfoProblem(info: RecordingInfo): string | null {
   }
   return null;
 }
+
+const REQUIRED: [keyof RecordingInfo, string][] = [
+  ['recorderName', 'اسم المسجل'],
+  ['district', 'الحي'],
+  ['street', 'الشارع'],
+];
+
+/** What must be filled in before recording or checking a plate, and is still empty. */
+export const missingInfo = (info: RecordingInfo) => REQUIRED.filter(([key]) => !info[key].trim()).map(([, label]) => label);
 
 export type StatusGroup = 'completed' | 'pending' | 'failed';
 type Tone = 'default' | 'success' | 'warning' | 'danger';
@@ -154,6 +164,13 @@ export function timerCue(elapsedMs: number): TimerCue {
   if (elapsedMs >= COUNTDOWN_MS) return 'countdown';
   if (elapsedMs >= LAST_MINUTE_MS) return 'lastMinute';
   return 'normal';
+}
+
+/** How the phone buzzes with this many seconds left (under 30): every other second, each second, then harder. */
+export function countdownBuzz(secondsLeft: number): 'slow' | 'steady' | 'urgent' | null {
+  if (secondsLeft <= 5) return 'urgent';
+  if (secondsLeft <= 15) return 'steady';
+  return secondsLeft % 2 === 0 ? 'slow' : null;
 }
 
 const extensionOf = (name: string) => name.split('.').at(-1)?.toLowerCase() ?? '';

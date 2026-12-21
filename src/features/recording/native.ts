@@ -10,6 +10,7 @@ import {
 import * as Location from 'expo-location';
 
 import { setRecordingActive } from '@/lib/alerts';
+import { levelOf } from '@/lib/voiceMeter';
 
 import { isInCall } from '../../../modules/carfind-foreground';
 import type { Fix, Recorder, RecorderDeps } from './recorder';
@@ -20,6 +21,8 @@ export const RECORDING_OPTIONS: RecordingOptions = {
   sampleRate: 44_100,
   numberOfChannels: 1,
   bitRate: 96_000,
+  // The wave on the recording card moves with the voice.
+  isMeteringEnabled: true,
   android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
   ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.HIGH },
   web: { mimeType: 'audio/webm', bitsPerSecond: 96_000 },
@@ -52,6 +55,7 @@ export function audioRecorder(get: () => AudioRecorder): Recorder {
       return recorder.uri;
     },
     elapsedMs: () => get().currentTime * 1000,
+    level: () => levelOf(get().getStatus().metering),
   };
 }
 

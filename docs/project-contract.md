@@ -151,7 +151,7 @@ Purpose: the user drives and speaks plates; each plate comes back within seconds
 - Hint while listening: "انطق اللوحة كاملة بصوت واضح (قل «تعديل» للتصحيح)" — saying «تعديل» corrects the previous plate (handled by the server/AI).
 
 **Each plate** (card view and table view, switchable):
-- Plate, status badge (مطلوبة red / سليمة green), observed vehicle type, vehicle type in the check file, bank name,
+- Plate, status badge (مطلوبة green / سليمة grey on every screen, as in the first app; owner, 2026-12-22; the live check and archive pages follow in their own UI phases), observed vehicle type, vehicle type in the check file, bank name,
   district/street, recorder, time, GPS link, "مُعدّلة" if edited.
 - **Wanted plate**: play `assets/audio/wanted-alert.m4a` ("إنتباه، سيارة مطلوبة") loudly even in silent mode, strong
   continuous vibration, highlight the plate. Clean manual entry: one light vibration.
@@ -186,7 +186,7 @@ Purpose: record a stretch of spoken plates, upload it, the server's AI extracts 
 optional Excel sheet name (default "ManualCheck"). GPS on.
 
 **GPS tracking mode**: Auto (point every N seconds, default 2) or Manual (a "pin" button during recording drops a point).
-Show the number of captured points and a weak-signal warning (accuracy worse than ~25 m).
+The two-second interval is not a choice on the page (the first app's client had it hidden). Show the number of captured points and a weak-signal warning (accuracy worse than ~25 m).
 Points go to `POST /api/recording-sessions/{id}/gps-points` with their position in the audio (`audio_offset_ms`).
 
 **Recording**
@@ -195,7 +195,8 @@ Points go to `POST /api/recording-sessions/{id}/gps-points` with their position 
 - **Max 5 minutes**: gentle vibration + message at 4:00 ("تبقى دقيقة واحدة"), countdown pulses in the last 30 s,
   auto-stop at 5:00, then wait for the user: "تفريغ" (upload) or "حذف" (discard).
 - **Incoming call → auto-pause**; resume only after the call; if resume fails, keep what was recorded.
-- Pause / resume buttons; timer; foreground service notification "CARFIND: تسجيل ميداني نشط".
+- One round button records, pauses and resumes. Paused: "تفريغ" (kept on the phone first, then uploaded), "حذف"
+  (asks first) or keep it for later. A wave moves with the voice; timer; foreground service notification "CARFIND: تسجيل ميداني نشط".
 - After stopping, the recording is **kept on the phone** until uploaded. Upload ("تفريغ") runs in the background so the
   user can start a new recording right away.
 - **Pending recordings** (saved but not uploaded, e.g. no network): banner "توجد ملفات معلّقة اضغط لتفريغ الكل (N)".
@@ -204,7 +205,7 @@ Points go to `POST /api/recording-sessions/{id}/gps-points` with their position 
 - If any plate in the result is wanted: popup "تم رصد لوحات مطابقة!" listing them (alert sound + vibration).
 - Also allowed: finish a session by picking an existing audio file (m4a/mp3/wav).
 
-**Manual plate insertion during a session**: plate input + optional vehicle type, uses current GPS and the session info;
+**Manual plate insertion** (before or during a recording; the seventh box checks by itself): plate input + optional vehicle type, uses current GPS and the session info;
 `POST /api/recording-sessions/manual-check`. A wanted result pauses the recording and alerts.
 
 **Sessions list**: search; filter all / completed / pending / failed (with counts); each card: name, street, status
@@ -390,7 +391,8 @@ account/group disabled. Success messages are short toasts.
 
 ## 16. Shared pieces
 
-- **Plate input**: two modes — free text ("أ ب ج 1234" or "1234 أ ب ج") and boxes (3 letters + 4 digits). Arabic-Indic
+- **Plate input**: boxes (3 letters + 4 digits, the keyboard changes by itself); a whole plate pasted or spoken into
+  them ("أ ب ج 1234" or "1234 أ ب ج") fills all. Arabic-Indic
   digits converted to 0–9. Normalise: unify أ/إ/آ→ا, ة→ه, ى→ي; spoken words for letters/digits (e.g. "ألف باء جيم
   واحد اثنين ثلاثة أربعة" → "ا ب ج 1234"); letters before digits; compact form for the API.
 - **Excel export**: every export can be saved to a chosen place or shared; sensible Arabic file names with the date.

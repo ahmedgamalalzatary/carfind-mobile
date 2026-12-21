@@ -21,6 +21,8 @@ export type DialogProps = {
   destructive?: boolean;
   /** Destructive: the icon in the red circle (a bin by default). Otherwise: the icon beside the title. */
   icon?: IconName;
+  /** Something is off and has to be put right first: this icon in a red ring over a centred text, a normal confirm. */
+  mark?: IconName;
   /** Red confirm without the delete look (sign out). */
   danger?: boolean;
   /** Amber edge, icon and confirm: something to know and act on, nothing lost. */
@@ -46,6 +48,7 @@ export function Dialog({
   cancelLabel = 'إلغاء',
   destructive = false,
   icon,
+  mark,
   danger = false,
   tone,
   confirmIcon,
@@ -59,7 +62,8 @@ export function Dialog({
 
   useEffect(() => {
     if (visible && destructive) tick.medium();
-  }, [visible, destructive]);
+    else if (visible && mark) tick.heavy();
+  }, [visible, destructive, mark]);
 
   const cancel = () => {
     tick.selection();
@@ -90,7 +94,7 @@ export function Dialog({
             },
           ]}
         >
-          {destructive ? (
+          {destructive || mark ? (
             <>
               <View
                 style={{
@@ -103,7 +107,7 @@ export function Dialog({
                   boxShadow: `0px 0px 16px 2px ${colors.danger}2E`,
                 }}
               >
-                <MaterialCommunityIcons name={icon ?? 'delete-forever'} size={32} color={colors.danger} />
+                <MaterialCommunityIcons name={mark ?? icon ?? 'delete-forever'} size={32} color={colors.danger} />
               </View>
               <AppText variant="title" weight="bold" align="center" accessibilityRole="header">
                 {title}
@@ -138,7 +142,7 @@ export function Dialog({
             </View>
           ) : null}
           {message ? (
-            <AppText variant="label" color="textMuted" align={destructive ? 'center' : undefined}>
+            <AppText variant="label" color="textMuted" align={destructive || mark ? 'center' : undefined}>
               {message}
             </AppText>
           ) : null}

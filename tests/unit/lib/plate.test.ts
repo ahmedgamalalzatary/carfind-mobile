@@ -1,4 +1,4 @@
-import { formatPlate, parsePlate, plateError, toApiPlate } from '@/lib/plate';
+import { fillBoxes, formatPlate, parsePlate, plateError, toApiPlate } from '@/lib/plate';
 
 describe('parsePlate', () => {
   it.each([
@@ -67,5 +67,24 @@ describe('formatPlate and toApiPlate', () => {
 
   it('sends the compact form', () => {
     expect(toApiPlate(parsePlate('أ ب ج ١٢٣٤'))).toBe('ابج1234');
+  });
+});
+
+describe('fillBoxes', () => {
+  const empty = { letters: '', digits: '' };
+
+  it('keeps each group to its own characters and size', () => {
+    expect(fillBoxes(empty, 'letters', 'ابجد')).toEqual({ letters: 'ابج', digits: '' });
+    expect(fillBoxes({ letters: 'ابج', digits: '' }, 'digits', '٩٨٧٦٥')).toEqual({ letters: 'ابج', digits: '9876' });
+  });
+
+  it('takes a whole plate pasted or spoken into either group', () => {
+    expect(fillBoxes(empty, 'letters', 'أ ب ج 1234')).toEqual({ letters: 'ابج', digits: '1234' });
+    expect(fillBoxes(empty, 'letters', 'سين صاد خمسة سبعة')).toEqual({ letters: 'سص', digits: '57' });
+    expect(fillBoxes(empty, 'digits', '1234 ا ب ج')).toEqual({ letters: 'ابج', digits: '1234' });
+  });
+
+  it('erasing one group leaves the other', () => {
+    expect(fillBoxes({ letters: 'اب', digits: '12' }, 'letters', '')).toEqual({ letters: '', digits: '12' });
   });
 });

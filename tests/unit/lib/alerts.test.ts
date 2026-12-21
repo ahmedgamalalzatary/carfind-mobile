@@ -46,8 +46,10 @@ describe('alerts', () => {
     expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.light);
     alerts.gentle();
     expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.gentle);
-    alerts.countdownPulse();
-    expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.countdown);
+    alerts.countdownPulse('steady');
+    expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.countdown.steady);
+    alerts.countdownPulse('end');
+    expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.countdown.end);
   });
 
   it('never throws when the sound cannot play', async () => {

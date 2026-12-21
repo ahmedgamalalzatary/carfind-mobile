@@ -111,6 +111,20 @@ export function formatPlate(plate: ParsedPlate | string | null | undefined): str
   return [Array.from(parsed.letters).join(' '), parsed.digits].filter(Boolean).join(' ');
 }
 
+export type PlateBoxes = Pick<ParsedPlate, 'letters' | 'digits'>;
+
+/**
+ * What was typed into one group of the plate boxes. A whole plate pasted or spoken into either group fills
+ * both; otherwise the other group stays as it was.
+ */
+export function fillBoxes(boxes: PlateBoxes, group: 'letters' | 'digits', text: string): PlateBoxes {
+  const typed = parsePlate(text);
+  return {
+    letters: group === 'letters' || typed.letters ? typed.letters.slice(0, MAX_LETTERS) : boxes.letters,
+    digits: group === 'digits' || typed.digits ? typed.digits.slice(0, MAX_DIGITS) : boxes.digits,
+  };
+}
+
 /** The compact form the API expects: "ابج1234". */
 export function toApiPlate(plate: ParsedPlate): string {
   return plate.letters + plate.digits;
