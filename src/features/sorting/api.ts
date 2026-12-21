@@ -1,17 +1,9 @@
-// The backend's sorting endpoints (ReferralJobsController, CertificatesController's batches and sort).
+// The backend's sorting endpoints (ReferralJobsController).
 import type { ApiClient, TransferProgress } from '@/api/client';
 
-import type { CertificateBatch, FilterType, HistoricalColumn, ReferralJob, SheetInfo } from './rules';
+import type { FilterType, HistoricalColumn, ReferralJob, SheetInfo } from './rules';
 
 export type JobsPage = { items: ReferralJob[]; totalCount: number; page: number; pageSize: number };
-export type CertificateSortResult = {
-  referralJobId: string;
-  batchNo: number;
-  platesSent: number;
-  duplicatePlates: number;
-  skippedWithoutPlate: number;
-  skippedFailed: number;
-};
 
 type Transfer = { onProgress?: (p: TransferProgress) => void; signal?: AbortSignal };
 
@@ -46,13 +38,3 @@ export const jobResults = (client: ApiClient, id: string, signal?: AbortSignal) 
 
 export const exportJob = (client: ApiClient, id: string, target: string, signal?: AbortSignal) =>
   client.download(`/referral-jobs/${id}/export`, { destination: target, signal });
-
-export const latestBatch = (client: ApiClient, signal?: AbortSignal) =>
-  client.get<CertificateBatch | null>('/certificates/batches/latest', { signal });
-
-export const listBatches = (client: ApiClient, pageNumber: number, pageSize: number, signal?: AbortSignal) =>
-  client.get<{ items: CertificateBatch[]; totalCount: number }>('/certificates/batches', { query: { pageNumber, pageSize }, signal });
-
-/** Sorts a certificate batch (the latest when no number). */
-export const sortBatch = (client: ApiClient, batchNo: number | null, filterType: FilterType) =>
-  client.post<CertificateSortResult>('/certificates/sort', { batchNo, filterType });

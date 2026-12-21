@@ -7,14 +7,12 @@ import { Platform } from 'react-native';
 export const MIME = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   csv: 'text/csv',
-  pdf: 'application/pdf',
   m4a: 'audio/mp4',
 } as const;
 
 const UTI: Record<string, string> = {
   [MIME.xlsx]: 'org.openxmlformats.spreadsheetml.sheet',
   [MIME.csv]: 'public.comma-separated-values-text',
-  [MIME.pdf]: 'com.adobe.pdf',
   [MIME.m4a]: 'com.apple.m4a-audio',
 };
 

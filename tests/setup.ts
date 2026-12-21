@@ -77,21 +77,6 @@ jest.mock('react-native-maps', () => {
   return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google', mockMapMethods };
 });
 
-// PDF viewer: reports three pages once mounted, and each page it is asked to show.
-jest.mock('react-native-pdf', () => {
-  const React = jest.requireActual<typeof import('react')>('react');
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  function MockPdf(props: { source: { uri: string }; page?: number; onLoadComplete?: (n: number, path: string) => void; onPageChanged?: (p: number, n: number) => void }) {
-    const { source, page, onLoadComplete, onPageChanged } = props;
-    React.useEffect(() => onLoadComplete?.(3, source.uri), [onLoadComplete, source.uri]);
-    React.useEffect(() => {
-      if (page) onPageChanged?.(page, 3);
-    }, [page, onPageChanged]);
-    return React.createElement(View, { testID: 'pdf' });
-  }
-  return { __esModule: true, default: MockPdf };
-});
-
 // Firebase: no app configured (like a build without the config files), so push is unavailable.
 jest.mock('@react-native-firebase/app', () => ({ getApps: jest.fn(() => []) }));
 jest.mock('@react-native-firebase/messaging', () => ({

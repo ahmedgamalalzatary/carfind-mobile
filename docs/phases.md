@@ -134,8 +134,8 @@ Contract: 6 (archive).
 Contract: 8.3.
 - Filter type New / Full; referral file (pick, or opened from another app) → inspect → sheets, plate column per sheet,
   referral columns, historical columns, password → upload; paste plates with live count + preview; sort the active check
-  file; sort a certificate batch (latest or picked); preconditions with clear messages; job status polling; latest-job
-  card.
+  file; sort a certificate batch (latest or picked; removed 2026-12-21); preconditions with clear messages; job
+  status polling; latest-job card.
 - "Open with" from other apps (Android intent / iOS document types) routes the file here.
 - Built 2026-12-05, screen-tested; "Open with" not yet tried on a phone. Following the backend: pasted plates are
   sent one per line (the server splits on lines only); the referral sheets, plate columns and columns to show go as
@@ -173,8 +173,9 @@ Contract: 9.
   cars at the same spot (about a metre). "My pins" are the latest results whose recorder is the signed-in user's name.
   The map file's sheet list reuses the referral inspect route (the maps API has none).
 
-## Phase 11: Lease certificates
-Contract: 10.
+## Phase 11: Lease certificates (removed 2026-12-21)
+Contract: 10. The owner cut certificates from the mobile app; everything below was deleted, with react-native-pdf
+and react-native-blob-util. Kept here as history.
 - Certificates list (search, filters, include indexed, paged), card, detail, PDF viewer (pages, download, share).
 - Batches list, latest batch banner, sort a batch.
 - Admin / super admin Drive tab: status, sync now, sync details, live Drive check, rebuild index, retry one / failed
@@ -251,7 +252,7 @@ Contract: 0, 18.
 
 - 4 needs the active check file (3); 5 builds on 4's plate model and alerts (2).
 - 6 and 7 need data files (3) for "append / convert".
-- 8 needs data files, check files (3) and, for the certificate source, the batch list (built minimal in 8, full in 11).
+- 8 needs data files and check files (3).
 - 10 reads sort results (9). 12 and 13 can move earlier if the owner wants admins working sooner.
 
 ## Before the phases that need them, ask the owner

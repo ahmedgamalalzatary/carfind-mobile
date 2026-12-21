@@ -30,7 +30,7 @@ const SOURCE_ICONS: Record<ReferralJob['sourceType'], IconName> = {
   FileUpload: 'file-excel-outline',
   DirectPaste: 'content-paste',
   CheckFile: 'file-check-outline',
-  Certificates: 'certificate-outline',
+  Certificates: 'file-document-outline',
 };
 
 export const openResults = (job: ReferralJob) => router.push({ pathname: '/sorting-results', params: { id: job.id } });

@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { LatestJobCard } from '@/features/sorting/LatestJobCard';
 import { PASSWORD_NEEDED } from '@/features/sorting/ReferralFileSection';
-import { BATCH_WARNING, NO_DATA_FILES, StartSortPanel } from '@/features/sorting/StartSortPanel';
+import { NO_DATA_FILES, StartSortPanel } from '@/features/sorting/StartSortPanel';
 import { useIncomingFile, useSortingStore } from '@/features/sorting/store';
 import { pickSpreadsheet } from '@/features/files/pick';
 
@@ -203,34 +203,6 @@ describe('StartSortPanel', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'فرز ملف التشييك النشط' }));
     await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j3'));
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/referral-jobs/from-check-file'))).toBe(true);
-  });
-
-  it('sorts the latest certificate batch once it is ready, with the warning', async () => {
-    const batch = { batchNo: 12, createdAt: '2026-12-05T06:00:00', total: 40, extracted: 38, needsReview: 1, failed: 1, pending: 0, isReady: true };
-    const fetchMock = server({
-      'GET /certificates/batches/latest': () => ok(batch),
-      'POST /certificates/sort': () =>
-        ok({ referralJobId: 'j5', batchNo: 12, platesSent: 37, duplicatePlates: 1, skippedWithoutPlate: 1, skippedFailed: 1 }),
-    });
-    await renderPanel();
-    await fireEvent.press(await screen.findByRole('tab', { name: 'دفعة شهادات' }));
-    expect(screen.getByText(BATCH_WARNING)).toBeOnTheScreen();
-    expect(await screen.findByLabelText('مستخرجة: 38')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'فرز الدفعة' }));
-    expect(await screen.findByText('أُرسلت 37 لوحة من الدفعة 12 (1 مكررة)، وتُركت 2 شهادة بلا لوحة صالحة.')).toBeOnTheScreen();
-    const call = fetchMock.mock.calls.findIndex(([url]) => url.endsWith('/certificates/sort'));
-    expect(requestOf(fetchMock, call).body).toEqual({ batchNo: 12, filterType: 'New' });
-  });
-
-  it('keeps a batch still processing locked', async () => {
-    server({
-      'GET /certificates/batches/latest': () =>
-        ok({ batchNo: 13, createdAt: '2026-12-05T06:00:00', total: 40, extracted: 20, needsReview: 0, failed: 0, pending: 20, isReady: false }),
-    });
-    await renderPanel();
-    await fireEvent.press(await screen.findByRole('tab', { name: 'دفعة شهادات' }));
-    expect(await screen.findByText('الدفعة ما زالت قيد المعالجة؛ انتظر حتى تكتمل.')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'فرز الدفعة' })).toBeDisabled();
   });
 
   it('shows the server refusal', async () => {

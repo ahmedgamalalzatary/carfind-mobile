@@ -14,7 +14,6 @@ export type IconName =
   | 'account-multiple'
   | 'sitemap'
   | 'lock-reset'
-  | 'certificate'
   | 'book-open-variant'
   | 'cog'
   | 'logout'
@@ -67,14 +66,12 @@ const COMMON_BOTTOM: DrawerItem[] = [
   { key: 'settings', label: 'الإعدادات', about: 'المظهر والتنبيهات والموقع', section: 'التطبيق', icon: 'cog', href: '/settings' },
   { key: 'logout', label: 'تسجيل الخروج', icon: 'logout', action: 'logout' },
 ];
-const CERTIFICATES: DrawerItem = { key: 'certificates', label: 'شهادات التأجير', about: 'الشهادات والدفعات', section: 'العمل', icon: 'certificate', href: '/certificates' };
 
 /** The side menu of each role (contract 4). */
 export function drawerItemsFor(role: Role): DrawerItem[] {
   if (role === 'Admin') {
     return [
       ...COMMON_TOP,
-      CERTIFICATES,
       { key: 'team', label: 'أعضاء الفريق', about: 'الصلاحيات وملفات الفرز', section: 'إدارة الفريق', icon: 'account-group', href: '/admin/team' },
       { key: 'member-locations', label: 'مواقع الأعضاء', about: 'لقطة لحظية على الخريطة', section: 'إدارة الفريق', icon: 'map-marker-multiple', href: '/member-locations' },
       { key: 'matched-plates', label: 'اللوحات المطابقة للمجموعة', about: 'ما وجده الفريق من مطلوبة', section: 'إدارة الفريق', icon: 'alert-decagram', href: '/matched-plates' },
@@ -86,9 +83,8 @@ export function drawerItemsFor(role: Role): DrawerItem[] {
     return [
       ...COMMON_TOP,
       { key: 'account', label: 'النظام والحساب', about: 'أرقام النظام وحسابك', section: 'العمل', icon: 'card-account-details', href: '/account' },
-      { ...CERTIFICATES, label: 'الشهادات ومزامنة Drive' },
       ...COMMON_BOTTOM,
     ];
   }
-  return [...COMMON_TOP, CERTIFICATES, ...COMMON_BOTTOM];
+  return [...COMMON_TOP, ...COMMON_BOTTOM];
 }

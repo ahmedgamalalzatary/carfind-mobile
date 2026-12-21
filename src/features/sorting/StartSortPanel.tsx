@@ -1,35 +1,33 @@
-// Start a sort (contract 8.3): the filter type, then one of four sources: a referral file, pasted
-// plates, the active check file, or a certificate batch. Preconditions are said plainly first.
+// Start a sort (contract 8.3): the filter type, then one of three sources: a referral file, pasted
+// plates, or the active check file. Preconditions are said plainly first.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, Card, CheckMark, Chip, Divider, Icon, LoadingState, MetricStrip, SectionHeader, TextField, type IconName, useToast } from '@/components/ui';
+import { AppText, Badge, Banner, Button, Card, CheckMark, Chip, Divider, Icon, LoadingState, SectionHeader, TextField, type IconName, useToast } from '@/components/ui';
 import { hasPermission, PERMISSION_INFO } from '@/features/account/permissions';
 import { useMyPermissions } from '@/features/auth/queries';
 import { useCheckFiles, useDataFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { pasteReferralJob, sortActiveCheckFile, sortBatch } from './api';
-import { refreshJobs, useBatches, useLatestBatch } from './queries';
+import { pasteReferralJob, sortActiveCheckFile } from './api';
+import { refreshJobs } from './queries';
 import { ReferralFileSection } from './ReferralFileSection';
-import { batchSortNote, FILTER_TYPES, parsePastedPlates, type FilterType } from './rules';
+import { FILTER_TYPES, parsePastedPlates, type FilterType } from './rules';
 import { useIncomingFile, useSortingStore } from './store';
 
-type Source = 'file' | 'paste' | 'checkFile' | 'batch';
+type Source = 'file' | 'paste' | 'checkFile';
 
 const SOURCES: { value: Source; label: string; icon: IconName }[] = [
   { value: 'file', label: 'ملف إحالة', icon: 'file-excel-outline' },
   { value: 'paste', label: 'لصق لوحات', icon: 'content-paste' },
   { value: 'checkFile', label: 'ملف التشييك', icon: 'file-check-outline' },
-  { value: 'batch', label: 'دفعة شهادات', icon: 'certificate-outline' },
 ];
 
-export const BATCH_WARNING = 'تحذير !! يرجى التأكد من الشهادة قبل السحب';
 export const NO_DATA_FILES = 'لا توجد ملفات بيانات للفرز عليها. ارفع ملف بيانات من «ملفات البيانات» أولاً.';
 
 /** One of the two ways to sort, as a big card: its icon, name and what it does. */
@@ -79,10 +77,10 @@ export function StartSortPanel() {
   // A file opened from another app shows the file source.
   const source = incoming ? 'file' : chosen;
 
-  const started = (jobId: string, note?: string) => {
+  const started = (jobId: string) => {
     useSortingStore.getState().watch(jobId);
     void refreshJobs(queryClient);
-    toast.show(note ?? 'بدأ الفرز. تظهر النتيجة في «آخر عملية فرز» عند اكتماله.', 'info');
+    toast.show('بدأ الفرز. تظهر النتيجة في «آخر عملية فرز» عند اكتماله.', 'info');
   };
 
   if (permissions.isPending) return <LoadingState />;
@@ -117,7 +115,6 @@ export function StartSortPanel() {
             {source === 'file' ? <ReferralFileSection filterType={filterType} onStarted={started} onTakeIncoming={() => setSource('file')} /> : null}
             {source === 'paste' ? <PasteSection filterType={filterType} onStarted={started} /> : null}
             {source === 'checkFile' ? <CheckFileSection onStarted={started} /> : null}
-            {source === 'batch' ? <BatchSection filterType={filterType} onStarted={started} /> : null}
           </Card>
         </>
       )}
@@ -125,18 +122,16 @@ export function StartSortPanel() {
   );
 }
 
-type Started = (jobId: string, note?: string) => void;
+type Started = (jobId: string) => void;
 
 function useStart(onStarted: Started) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const run = async (start: () => Promise<string | { jobId: string; note: string }>) => {
+  const run = async (start: () => Promise<string>) => {
     setBusy(true);
     setProblem(null);
     try {
-      const result = await start();
-      if (typeof result === 'string') onStarted(result);
-      else onStarted(result.jobId, result.note);
+      onStarted(await start());
       return true;
     } catch (error) {
       setProblem(toApiError(error).message);
@@ -209,76 +204,6 @@ function CheckFileSection({ onStarted }: { onStarted: Started }) {
       </AppText>
       {problem ? <Banner tone="danger" message={problem} /> : null}
       <Button label="فرز ملف التشييك النشط" icon="filter-check-outline" onPress={() => void run(() => sortActiveCheckFile(api()))} loading={busy} disabled={!active} fullWidth />
-    </View>
-  );
-}
-
-function BatchSection({ filterType, onStarted }: { filterType: FilterType; onStarted: Started }) {
-  const { spacing } = useTheme();
-  const latest = useLatestBatch(true);
-  const [picking, setPicking] = useState(false);
-  const batches = useBatches(picking);
-  const [batchNo, setBatchNo] = useState<number | null>(null);
-  const { busy, problem, run } = useStart(onStarted);
-
-  const shown = batchNo === null ? latest.data : batches.data?.find((b) => b.batchNo === batchNo);
-
-  const submit = () =>
-    run(async () => {
-      // The batch shown (and checked ready), even if a newer one arrived since.
-      const result = await sortBatch(api(), shown!.batchNo, filterType);
-      return { jobId: result.referralJobId, note: batchSortNote(result) };
-    });
-
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Banner tone="warning" message={BATCH_WARNING} />
-      {latest.isPending ? (
-        <LoadingState />
-      ) : latest.isError ? (
-        <Banner tone="danger" message={latest.error.message} />
-      ) : !latest.data ? (
-        <AppText color="textMuted">لا توجد دفعات شهادات بعد.</AppText>
-      ) : (
-        <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-            <Chip role="radio" label={`أحدث دفعة (${latest.data.batchNo})`} selected={batchNo === null} onPress={() => setBatchNo(null)} />
-            <Chip role="radio" label="اختيار دفعة" selected={picking && batchNo !== null} onPress={() => setPicking(true)} />
-          </View>
-          {picking ? (
-            batches.isPending ? (
-              <LoadingState />
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                {(batches.data ?? []).map((b) => (
-                  <Chip key={b.batchNo} role="radio" label={`دفعة ${b.batchNo}`} selected={batchNo === b.batchNo} onPress={() => setBatchNo(b.batchNo)} />
-                ))}
-              </View>
-            )
-          ) : null}
-          {shown ? (
-            <Card accessibilityLabel={`الدفعة ${shown.batchNo}`}>
-              <SectionHeader
-                title={`الدفعة ${shown.batchNo}`}
-                subtitle={formatDateTime(shown.createdAt)}
-                icon="certificate-outline"
-                tone="violet"
-                trailing={<Badge text={shown.isReady ? 'جاهزة' : 'قيد المعالجة'} tone={shown.isReady ? 'success' : 'warning'} />}
-              />
-              <MetricStrip
-                items={[
-                  { label: 'شهادة', value: shown.total },
-                  { label: 'مستخرجة', value: shown.extracted, tone: 'success' },
-                  { label: 'متبقية', value: shown.pending, tone: 'warning' },
-                ]}
-              />
-              {!shown.isReady ? <AppText color="warning">الدفعة ما زالت قيد المعالجة؛ انتظر حتى تكتمل.</AppText> : null}
-            </Card>
-          ) : null}
-          {problem ? <Banner tone="danger" message={problem} /> : null}
-          <Button label="فرز الدفعة" icon="lightning-bolt" onPress={() => void submit()} loading={busy} disabled={!shown || !shown.isReady} fullWidth />
-        </>
-      )}
     </View>
   );
 }

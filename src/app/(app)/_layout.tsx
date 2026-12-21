@@ -16,7 +16,6 @@ import { useTheme } from '@/theme';
 const PAGE_TITLES: Record<string, string> = {
   profile: 'الملف الشخصي',
   'change-password': 'تغيير كلمة المرور',
-  certificates: 'شهادات التأجير',
   guidelines: 'الإرشادات',
   settings: 'الإعدادات',
   'data-files': 'ملفات البيانات',
@@ -25,7 +24,6 @@ const PAGE_TITLES: Record<string, string> = {
   recordings: 'التسجيلات السابقة',
   'recording-plates': 'لوحات التسجيل',
   'sorting-results': 'نتيجة الفرز',
-  'certificate-viewer': 'عرض الشهادة',
 };
 
 export default function SignedInLayout() {

@@ -108,7 +108,7 @@ export function SettingsScreen() {
           <View style={{ flex: 1 }}>
             <LabeledSwitch
               label="الإشعارات"
-              hint={pushAvailable ? 'تذكيرات الاشتراك، تنبيهات الشهادات، ورسائل إدارة النظام.' : undefined}
+              hint={pushAvailable ? 'تذكيرات الاشتراك ورسائل إدارة النظام.' : undefined}
               value={pushAvailable && pushEnabled}
               onChange={(v) => void togglePush(v)}
               disabled={!pushAvailable || pushBusy}

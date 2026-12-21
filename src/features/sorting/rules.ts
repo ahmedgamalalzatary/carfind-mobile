@@ -2,9 +2,8 @@
 // choices and the form the server binds (ReferralJobsController, ReferralJobService).
 import { formatNumber } from '@/lib/format';
 
-import type { CertificateSortResult } from './api';
-
 export type FilterType = 'New' | 'Full';
+/** 'Certificates': a sort started from a certificate batch elsewhere; the app only lists it. */
 export type SourceType = 'FileUpload' | 'DirectPaste' | 'Certificates' | 'CheckFile';
 export type JobStatus = 'Processing' | 'Completed' | 'Failed';
 export type HistoricalColumn = 'VehicleType' | 'Notes' | 'Location' | 'Street' | 'District' | 'RecordedAt' | 'RecorderName';
@@ -64,18 +63,6 @@ export type SheetInfo = {
     modelColumnHeader: string | null;
   };
   headerRowIndex: number;
-};
-
-/** CertificateBatchDto */
-export type CertificateBatch = {
-  batchNo: number;
-  createdAt: string;
-  total: number;
-  extracted: number;
-  needsReview: number;
-  failed: number;
-  pending: number;
-  isReady: boolean;
 };
 
 const plateKey = (value: string) => value.replace(/\s+/g, '');
@@ -149,16 +136,6 @@ export function uploadJobFields(input: SheetChoices & {
   input.referralColumns.forEach((c, i) => (fields[`SelectedReferralColumns[${i}]`] = c));
   input.historicalColumns.forEach((c, i) => (fields[`SelectedHistoricalColumns[${i}]`] = c));
   return fields;
-}
-
-/** What a certificate batch sort sent (CertificateSortResultDto). */
-export function batchSortNote(result: CertificateSortResult): string {
-  const skipped = result.skippedWithoutPlate + result.skippedFailed;
-  return (
-    `أُرسلت ${formatNumber(result.platesSent)} لوحة من الدفعة ${result.batchNo}` +
-    (result.duplicatePlates ? ` (${formatNumber(result.duplicatePlates)} مكررة)` : '') +
-    (skipped ? `، وتُركت ${formatNumber(skipped)} شهادة بلا لوحة صالحة.` : '.')
-  );
 }
 
 export const jobDoneMessage = (matched: number, total: number) =>

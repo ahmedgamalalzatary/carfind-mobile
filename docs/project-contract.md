@@ -41,7 +41,6 @@ on an API detail, the backend wins; when they disagree on a feature, ask the own
 | إحالة (Referral) | A list of plates from a financing body that we want to locate |
 | فرز (Sorting) | Matching a referral list against the data files to find where those cars were seen |
 | فرز جديد (New) / فرز كلي (Full) | New = skip plates already sorted before (recommended); Full = check against everything |
-| شهادة تأجير (Certificate) | Lease certificate PDF synced from Google Drive, plate extracted by OCR, grouped in batches (دفعات) |
 | أرشيف التسجيلات | Editable table of all plates transcribed from recordings |
 
 Saudi plate: up to 3 Arabic letters + up to 4 digits, shown as `أ ب ج 1234` (letters spaced), sent to the API
@@ -57,7 +56,7 @@ compact (`ابج1234`).
 | --- | --- |
 | `canManageCheckFiles` | Upload / delete / export check files, list banks, replace a bank's plates |
 | `canUploadDataFiles` | Upload data files; delete, download, append only files **they uploaded** |
-| `canSort` | Run sorting (referral upload/paste, sort the check file, sort a certificate batch) |
+| `canSort` | Run sorting (referral upload/paste, sort the check file) |
 | `canRecord` (default on) | Recording sessions tab |
 | `canCheck` (default on) | Live check tab and manual checks |
 | sortable data files | Which data files the user may sort against (empty = all of the group's files) |
@@ -108,9 +107,9 @@ or "تم تعطيل المجموعة التابع لها حسابك…" and retu
 **Admin dashboard**: the same five work areas plus a team area (section 11). **Super-admin dashboard**: section 13
 (super admin can also use record/check).
 
-**Side drawer** (all roles): profile, change password, lease certificates (section 10), guidelines, settings, logout.
+**Side drawer** (all roles): profile, change password, guidelines, settings, logout.
 Admin adds: team members, member locations map, group matched plates, admin & group overview.
-Super admin adds: account, certificates with Drive sync.
+Super admin adds: account.
 
 **Global**:
 - No-internet screen/banner with tips (Wi-Fi/data on, airplane mode off, coverage) and a retry button; a toast when the
@@ -257,16 +256,14 @@ Two tabs: **Sorting** and **Referral history**.
 - Source B — **paste plates**: one per line or comma separated, live count of detected plates + preview chips →
   `POST .../paste`.
 - Source C — **sort the active check file**: `POST .../from-check-file`.
-- Source D — **sort a certificate batch**: latest batch or pick one; warning "تحذير !! يرجى التأكد من الشهادة قبل السحب";
-  shows if the batch is still processing (`POST /api/certificates/sort`).
 - Preconditions with clear messages: `canSort`, at least one data file, an active check file (for C).
 - Then poll the job until done: "اكتملت معالجة مهمة الفرز بنجاح! تم العثور على X لوحة مطابقة من أصل Y".
 - Latest job card on the sorting tab with quick actions (copy results, download/share report, clear).
 
 **8.4 Referral job results**
-- Job list (paged): status (processing / completed / failed), filter type, source (file / paste / check file /
-  certificates batch), created time, totals: plates, matched, unmatched, skipped. Stats strip: total jobs, processing,
-  uploaded plates.
+- Job list (paged): status (processing / completed / failed), filter type, source (file / paste / check file;
+  an old job sorted from a certificate batch keeps its plain label), created time, totals: plates, matched,
+  unmatched, skipped. Stats strip: total jobs, processing, uploaded plates.
 - Results (`GET .../{id}/results`): an interactive spreadsheet view (zoomable, columns can be hidden/shown) or a list
   view; duplicates coloured; columns = plate + chosen referral columns + chosen historical columns (vehicle type, district,
   street, GPS, time, notes, recorder). Search. Copy all / copy one plate / open location.
@@ -295,22 +292,10 @@ Two tabs: **Sorting** and **Referral history**.
   show "2.3 كم • 5 د".
 - Location permission / GPS-off dialogs with buttons to open settings.
 
-## 10. Lease certificates (شهادات التأجير)
+## 10. Lease certificates: not in the mobile app
 
-**All users** (drawer): tabs Certificates and Batches.
-- Certificates (`GET /api/certificates`): search by plate or file name, filters (today / all / by batch / extracted),
-  include old indexed files, paged. Card: plate (or "بدون لوحة مستخرجة"), status (Pending, Processing, Extracted,
-  NeedsReview, Failed, Indexed), batch no., added date, Drive date, make / model / colour / lessor, "مُعدلة" if edited.
-- Detail sheet: all fields, extraction attempts, local copy available, deleted from Drive.
-- PDF viewer (`GET .../{id}/view`): pages, next/previous, download (`.../download`), share.
-- Batches (`GET .../batches`): batch no., date, totals (total / extracted / review / failed), progress; latest batch
-  banner; sort a batch (needs `canSort`, New/Full; result shows plates sent).
-
-**Admin / SuperAdmin** extra tab Drive sync: status and KPIs (`GET /api/admin/certificates/status`), sync now
-(`POST .../sync`), sync status details (workers, queue, baseline indexing, Drive API stats; `GET .../sync-status`),
-live Drive check (`POST .../drive-check`), rebuild index (`POST .../index/rebuild`, confirm), retry one
-(`POST .../{id}/retry`), retry all failed with option to include stuck (`POST .../retry-failed?includeStuck=`),
-manual edit (plate digits, plate letters, make, model, colour, lessor; `PATCH .../{id}`).
+The owner cut certificates from the mobile app (2026-12-21): no pages, menu items, batch sorting or PDF viewer. The
+backend's certificate routes stay for other clients; the app calls none of them.
 
 ## 11. Admin: team (المشرف)
 
@@ -378,7 +363,8 @@ Tabs: Groups, Admins, Users, System & account.
 
 - Register the FCM token after login (`POST /api/Notifications/device-token`), remove on logout or when switched off
   (`POST .../device-token/remove`). Android 13+ asks for notification permission. Failures never block the user.
-- Known pushes: subscription reminders, certificate alerts, broadcast messages from the super admin.
+- Known pushes: subscription reminders, broadcast messages from the super admin. The backend also sends "new
+  certificates" alerts; they show like any other push, with nothing to open in the app.
 - In foreground: show an in-app toast; in background: system notification (channel "تنبيهات CARFIND").
 
 ## 15. Errors and messages
