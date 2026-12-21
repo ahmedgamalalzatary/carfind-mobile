@@ -123,6 +123,7 @@ Contract: 6 (recording, upload, sessions list, details, plates).
   copies them into one folder on Android and opens the share sheet per file on iOS.
 
 ## Phase 7: Recording archive
+(Since 2026-12-22 on the recording page itself, with the recordings; the separate page and the quick-add sheet are gone.)
 Contract: 6 (archive).
 - Archive table, search, edit row (row vs session scope), delete row, quick-add plate, clear all, export/share,
   convert to data file.

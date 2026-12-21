@@ -49,6 +49,9 @@ export type DataTableProps<T> = {
 
 const ROW_HEIGHT = 40;
 
+/** Up to this many rows are all drawn: cheap, and they scroll inside a page that is itself a list. */
+const DRAW_ALL = 60;
+
 /**
  * The first app's spreadsheet: a rounded box that scrolls sideways, a header row on a soft fill,
  * thin lines between rows and columns. The base of the results, archive and live check tables.
@@ -145,7 +148,11 @@ export function DataTable<T>({ columns, rows, rowKey, rowLabel, onRowPress, rowL
       <ScrollView horizontal showsHorizontalScrollIndicator={Boolean(maxHeight)}>
         <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface }}>
           {header}
-          {maxHeight ? (
+          {maxHeight && rows.length <= DRAW_ALL ? (
+            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ width: totalWidth, height: Math.min(maxHeight, rows.length * rowHeight), flexGrow: 0 }}>
+              {rows.map(renderRow)}
+            </ScrollView>
+          ) : maxHeight ? (
             <FlatList
               data={rows}
               keyExtractor={rowKey}

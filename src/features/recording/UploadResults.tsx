@@ -42,9 +42,9 @@ export function UploadResults({ uploads = recordingUploads }: { uploads?: Record
             void alerts.wanted();
           }
         } else if (event.kind === 'failed') {
-          toast.show(`فشل تفريغ «${event.displayName}». أعد المحاولة من «التسجيلات السابقة».`, 'error');
+          toast.show(`فشل تفريغ «${event.displayName}». أعد المحاولة من بطاقته في صفحة التسجيل.`, 'error');
         } else {
-          toast.show(`تفريغ «${event.displayName}» يأخذ وقتاً. تابع حالته في «التسجيلات السابقة».`, 'info');
+          toast.show(`تفريغ «${event.displayName}» يأخذ وقتاً. تابع حالته في صفحة التسجيل.`, 'info');
         }
       }),
     [uploads, toast, queryClient],

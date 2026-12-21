@@ -3,14 +3,16 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { api } from '@/api';
+import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { RecordingUploads } from '@/features/recording/pending';
+import { RecordingPanel } from '@/features/recording/RecordingPanel';
 import { RecordingPlatesScreen } from '@/features/recording/RecordingPlatesScreen';
-import { RecordingsScreen } from '@/features/recording/RecordingsScreen';
 import { MATCHED_TITLE, UploadResults } from '@/features/recording/UploadResults';
 import { alerts } from '@/lib/alerts';
 
-import { fail, ok, requestOf, routeFetch } from '../../../utils/api';
+import { ok, requestOf, routeFetch } from '../../../utils/api';
 import { dataFile, dataFilesReply, permissionsReply, signedInAs } from '../../../utils/auth';
+import { recorderDeps } from '../../../utils/recording';
 import { renderSignedIn } from '../../../utils/render';
 
 jest.mock('expo-router', () => ({
@@ -18,6 +20,10 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(() => ({ id: 'r1', name: 'التحلية' })),
 }));
 jest.mock('@/lib/alerts', () => ({ alerts: { wanted: jest.fn(async () => undefined), clean: jest.fn(), stop: jest.fn() } }));
+jest.mock('expo-location', () => ({
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+}));
 
 const summary = (overrides: Record<string, unknown> = {}) => ({
   id: 'r1',
@@ -57,22 +63,30 @@ const list = [
   summary({ id: 'r4', displayName: 'تشييك يدوي', isRecord: false, totalPlates: 1 }),
 ];
 
+const page = () => (
+  <LocationGuardProvider>
+    <RecordingPanel deps={recorderDeps()} />
+  </LocationGuardProvider>
+);
+
 beforeEach(async () => {
   await signedInAs('User');
 });
 
-describe('RecordingsScreen', () => {
+describe('the recordings on the recording page', () => {
   it('shows each recording with its status, counts and filters', async () => {
     routeFetch({ 'GET /recording-sessions': () => ok(list) });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     expect(await screen.findByLabelText('تسجيل التحلية')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'الكل (4)' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'الكل (3)' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'قيد الانتظار (1)' })).toBeOnTheScreen();
     const card = within(screen.getByLabelText('تسجيل التحلية'));
-    expect(card.getByText('تم')).toBeOnTheScreen();
-    expect(card.getByLabelText('مطلوبة: 2')).toBeOnTheScreen();
+    expect(card.getByText('تم • 10')).toBeOnTheScreen();
+    expect(card.getByText('2 مطلوبة')).toBeOnTheScreen();
     expect(card.getByText('المدة 02:05')).toBeOnTheScreen();
-    expect(within(screen.getByLabelText('تسجيل تشييك يدوي')).queryByRole('button', { name: 'تشغيل الصوت' })).toBeNull();
+    expect(card.getByRole('button', { name: 'تشغيل الصوت' })).toBeOnTheScreen();
+    // A typed plate has no audio: it is in the archive only.
+    expect(screen.queryByLabelText('تسجيل تشييك يدوي')).toBeNull();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'فشل (1)' }));
     expect(screen.getByLabelText('تسجيل العليا')).toBeOnTheScreen();
@@ -81,7 +95,7 @@ describe('RecordingsScreen', () => {
 
   it('blocks edits, deletes and re-transcription while transcribing', async () => {
     routeFetch({ 'GET /recording-sessions': () => ok(list) });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     const card = within(await screen.findByLabelText('تسجيل طريق الملك'));
     expect(card.getByText('جارٍ التفريغ')).toBeOnTheScreen();
     expect(card.getByRole('button', { name: 'حذف' })).toBeDisabled();
@@ -89,14 +103,15 @@ describe('RecordingsScreen', () => {
     expect(card.getByRole('button', { name: 'تعديل الحي والشارع' })).toBeDisabled();
   });
 
-  it('re-transcribes, and shows the server refusal', async () => {
+  it('re-transcribes after asking', async () => {
     const fetchMock = routeFetch({
       'GET /recording-sessions': () => ok(list),
       'POST /recording-sessions/r3/retry': () => ok(true),
-      'POST /recording-sessions/r1/retry': () => fail(409, 'التسجيل لسه بيتعالج دلوقتي.'),
     });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     await fireEvent.press(within(await screen.findByLabelText('تسجيل العليا')).getByRole('button', { name: 'إعادة التفريغ' }));
+    expect(await screen.findByText('إعادة تفريغ التسجيل')).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'إعادة التفريغ' }).at(-1)!);
     expect(await screen.findByText('بدأت إعادة التفريغ.')).toBeOnTheScreen();
     expect(fetchMock.mock.calls.some(([url]) => url.includes('/r3/retry'))).toBe(true);
   });
@@ -123,7 +138,7 @@ describe('RecordingsScreen', () => {
           recorderName: 'خالد',
         }),
     });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     await fireEvent.press(await screen.findByRole('button', { name: 'تفاصيل العليا' }));
     expect(await screen.findByText('سبب الفشل: خدمة التفريغ لا تستجيب')).toBeOnTheScreen();
     expect(screen.getByText('تلقائي (كل 2 ث)')).toBeOnTheScreen();
@@ -137,10 +152,10 @@ describe('RecordingsScreen', () => {
         ok({ ...summary(), district: 'السليمانية', street: 'التحلية', excelSheetName: 'x', trackingMode: 'Auto', trackingIntervalSeconds: 2, processingError: null, endedAt: null, recorderName: 'خالد' }),
       'PATCH /recording-sessions/r1': () => ok(true),
     });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     await fireEvent.press(within(await screen.findByLabelText('تسجيل التحلية')).getByRole('button', { name: 'تعديل الحي والشارع' }));
     await fireEvent.changeText(await screen.findByLabelText('الشارع'), 'التحلية الجديد');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ التعديل' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init.method === 'PATCH')).toBe(true));
     const call = fetchMock.mock.calls.findIndex(([, init]) => init.method === 'PATCH');
     expect(requestOf(fetchMock, call).body).toEqual({ district: 'السليمانية', street: 'التحلية الجديد' });
@@ -153,11 +168,12 @@ describe('RecordingsScreen', () => {
       'GET /data-files': () => ok(dataFilesReply([dataFile({ id: 'f1', fileName: 'ميداني.xlsx', rowCount: 30 })])),
       'POST /recording-sessions/r1/append-to-data-file': () => ok({ appendedCount: 2 }),
     });
-    await renderSignedIn(<RecordingsScreen />);
-    await fireEvent.press(within(await screen.findByLabelText('تسجيل التحلية')).getByRole('button', { name: 'إضافة لملف بيانات' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'المطلوبة فقط' }));
+    await renderSignedIn(page());
+    await fireEvent.press(await screen.findByRole('button', { name: 'تفاصيل التحلية' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إلحاق بملف بيانات' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'المطلوبة فقط' }));
     await fireEvent.press(await screen.findByRole('radio', { name: 'ميداني.xlsx (30)' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'إضافة' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تأكيد الإلحاق' }));
     expect(await screen.findByText('أُضيفت 2 لوحة إلى ملف البيانات.')).toBeOnTheScreen();
     const call = fetchMock.mock.calls.findIndex(([url]) => url.includes('append-to-data-file'));
     expect(requestOf(fetchMock, call).body).toEqual({ dataFileId: 'f1', appendMode: 'MatchedOnly' });
@@ -169,24 +185,25 @@ describe('RecordingsScreen', () => {
       'DELETE /recording-sessions/r1': () => ok(true),
       'DELETE /recording-sessions': () => ok(4),
     });
-    await renderSignedIn(<RecordingsScreen />);
+    await renderSignedIn(page());
     await fireEvent.press(within(await screen.findByLabelText('تسجيل التحلية')).getByRole('button', { name: 'حذف' }));
-    expect(await screen.findByText('حذف التسجيل؟')).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'حذف' }).at(-1)!);
+    expect(await screen.findByText('حذف جلسة التسجيل')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'تأكيد الحذف' }));
     expect(await screen.findByText('تم حذف التسجيل.')).toBeOnTheScreen();
     expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/recording-sessions/r1') && init.method === 'DELETE')).toBe(true);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'حذف الكل' }));
-    expect(await screen.findByText('حذف كل التسجيلات؟')).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'حذف الكل' }).at(-1)!);
+    await fireEvent.press(screen.getByRole('button', { name: 'مسح كل التسجيلات' }));
+    expect(await screen.findByText('مسح جميع التسجيلات')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'تأكيد المسح' }));
     expect(await screen.findByText('تم حذف 4 تسجيل.')).toBeOnTheScreen();
   });
 
   it('opens the plates of a recording', async () => {
     routeFetch({ 'GET /recording-sessions': () => ok(list) });
-    await renderSignedIn(<RecordingsScreen />);
-    await fireEvent.press(within(await screen.findByLabelText('تسجيل التحلية')).getByRole('button', { name: 'اللوحات' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/recording-plates', params: { id: 'r1', name: 'التحلية' } });
+    await renderSignedIn(page());
+    await fireEvent.press(await screen.findByRole('button', { name: 'تفاصيل التحلية' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'عرض اللوحات' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/recording-plates', params: { id: 'r1', name: 'التحلية' } }));
   });
 });
 
@@ -258,6 +275,6 @@ describe('UploadResults', () => {
     await act(() => emit({ kind: 'uploadFailed', id: 'p1', message: 'لا يوجد اتصال بالإنترنت.' }));
     expect(screen.getByText(/تعذّر رفع التسجيل: لا يوجد اتصال بالإنترنت\./)).toBeOnTheScreen();
     await act(() => emit({ kind: 'failed', serverId: 's1', displayName: 'العليا', error: 'x' }));
-    expect(screen.getByText('فشل تفريغ «العليا». أعد المحاولة من «التسجيلات السابقة».')).toBeOnTheScreen();
+    expect(screen.getByText('فشل تفريغ «العليا». أعد المحاولة من بطاقته في صفحة التسجيل.')).toBeOnTheScreen();
   });
 });

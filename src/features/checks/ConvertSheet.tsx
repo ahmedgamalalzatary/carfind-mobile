@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, SelectRow, Sheet, TextField, useToast } from '@/components/ui';
+import { AppText, Banner, Button, Choices, SelectRow, Sheet, TextField, useToast } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { fileKeys, useDataFiles } from '@/features/files/queries';
 import { dataFileAccess } from '@/features/files/rules';
@@ -80,17 +80,22 @@ export function ConvertSheet({
     <Sheet visible={visible} title="تحويل إلى ملف بيانات" icon="database-arrow-right-outline" iconTone="info" onClose={onClose}>
       <View style={{ gap: spacing.md }}>
         <AppText color="textMuted">{about}</AppText>
-        <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-          {canCreate ? (
-            <SelectRow label="ملف بيانات جديد" icon="file-plus-outline" selected={effectiveMode === 'new'} onPress={() => setMode('new')} />
-          ) : null}
-          <SelectRow label="إضافة إلى ملف موجود" icon="file-document-plus-outline" selected={effectiveMode === 'existing'} onPress={() => setMode('existing')} />
-        </View>
+        {canCreate ? (
+          <Choices
+            role="radio"
+            options={[
+              ['new', 'ملف جديد', 'file-plus-outline'],
+              ['existing', 'إلحاق بملف سابق', 'file-document-plus-outline'],
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        ) : null}
 
         {effectiveMode === 'new' ? (
-          <TextField label="اسم الملف الجديد" value={name} onChangeText={setName} />
+          <TextField label="اسم ملف البيانات الجديد" icon="file-document-outline" value={name} onChangeText={setName} />
         ) : targets.length ? (
-          <View style={{ gap: spacing.xs }}>
+          <View accessibilityRole="radiogroup" style={{ gap: spacing.xs }}>
             {targets.map((f) => (
               <SelectRow
                 key={f.id}
@@ -108,7 +113,7 @@ export function ConvertSheet({
         )}
 
         {problem ? <Banner tone="danger" message={problem} /> : null}
-        <Button label="تحويل" icon="check" onPress={() => void submit()} loading={busy} fullWidth />
+        <Button label="تحويل وحفظ" icon="check" onPress={() => void submit()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

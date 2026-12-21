@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Button, Choices, DataTable, EmptyState, ErrorState, Icon, PaginationBar, SearchBox, Spinner, useToast, type CellLook, type IconName, type TableColumn } from '@/components/ui';
+import { AppText, Button, CellButton, Choices, DataTable, EmptyState, ErrorState, Icon, PaginationBar, SearchBox, Spinner, useToast, ZoomPill, type CellLook, type TableColumn } from '@/components/ui';
 import { fileKeys } from '@/features/files/queries';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
@@ -38,7 +38,6 @@ import { ColumnsSheet, RecordEditSheet, RowMenu } from './ResultSheets';
 import type { ReferralJob } from './rules';
 
 const UNMATCHED_PAGE_SIZE = 50;
-const ZOOM = { min: 50, max: 200, step: 10 };
 /** A longer table scrolls inside itself, and can be made taller. */
 const LONG_TABLE = 8;
 const TABLE_HEIGHT = { normal: 330, tall: 540 };
@@ -170,25 +169,6 @@ function MatchedView({ job, results, matched }: { job: ReferralJob; results: Job
 
 function ZoomBar({ text, zoom, onZoom }: { text: string; zoom: number; onZoom: (zoom: number) => void }) {
   const { colors, radius, spacing } = useTheme();
-  const step = (icon: IconName, label: string, by: number) => {
-    const next = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom + by));
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: next === zoom }}
-        disabled={next === zoom}
-        hitSlop={4}
-        onPress={() => {
-          tick.light();
-          onZoom(next);
-        }}
-        style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: next === zoom ? 0.35 : pressed ? 0.6 : 1 })}
-      >
-        <Icon name={icon} size={18} />
-      </Pressable>
-    );
-  };
   return (
     <View
       style={{
@@ -210,13 +190,7 @@ function ZoomBar({ text, zoom, onZoom }: { text: string; zoom: number; onZoom: (
           نتائج الفرز
         </AppText>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceRaised }}>
-        {step('plus', 'تكبير الجدول', ZOOM.step)}
-        <AppText variant="label" weight="bold" color="info" align="center" style={{ minWidth: 46 }}>
-          {`${zoom}%`}
-        </AppText>
-        {step('minus', 'تصغير الجدول', -ZOOM.step)}
-      </View>
+      <ZoomPill zoom={zoom} onZoom={onZoom} />
     </View>
   );
 }
@@ -394,24 +368,6 @@ function GroupTable({ group, results, columns, zoom, open, canEdit, onToggle, on
         </>
       ) : null}
     </View>
-  );
-}
-
-/** A small icon inside the plate cell; it shrinks and grows with the table. */
-function CellButton({ look, icon, tone, label, onPress }: { look: CellLook; icon: IconName; tone: Tone; label: string; onPress: () => void }) {
-  const size = Math.round(32 * look.zoom);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tick.selection();
-        onPress();
-      }}
-      style={({ pressed }) => ({ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
-    >
-      <Icon name={icon} size={Math.round(18 * look.zoom)} color={tone === 'neutral' ? 'textMuted' : tone} palette={look.colors} />
-    </Pressable>
   );
 }
 

@@ -22,18 +22,18 @@ function useCopy() {
 }
 
 function PlateCard({ row }: { row: RecordedPlate }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const copy = useCopy();
   const plate = formatPlate(row.normalizedPlate);
   const place = [row.district, row.street].filter(Boolean).join(' - ');
   return (
-    <Card tone={row.isMatched ? 'danger' : 'default'} accessibilityLabel={`لوحة ${plate}`}>
+    <Card accessibilityLabel={`لوحة ${plate}`} style={row.isMatched ? { borderColor: `${colors.primary}80`, borderWidth: 1.5, backgroundColor: colors.primarySoft } : null}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-        <PlateTag plate={plate} tone={row.isMatched ? 'danger' : 'default'} />
+        <PlateTag plate={plate} tone={row.isMatched ? 'success' : 'default'} />
         <Badge
           text={row.isMatched ? 'مطلوبة' : 'سليمة'}
-          tone={row.isMatched ? 'danger' : 'success'}
-          icon={row.isMatched ? 'alert-octagon' : 'shield-check'}
+          tone={row.isMatched ? 'primary' : 'default'}
+          icon={row.isMatched ? 'check-decagram' : undefined}
         />
       </View>
       {row.bankName || row.vehicleTypeInCheckFile ? (
@@ -80,7 +80,7 @@ export function RecordingPlatesScreen() {
         role="tab"
         options={[
           ['all', 'كل اللوحات', 'format-list-bulleted'],
-          ['matched', 'المطلوبة', 'alert-octagon-outline'],
+          ['matched', 'المطلوبة', 'check-decagram'],
         ]}
         value={matchedOnly ? 'matched' : 'all'}
         onChange={(v) => {

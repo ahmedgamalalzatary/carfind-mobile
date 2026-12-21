@@ -174,8 +174,8 @@ describe('CheckHistoryScreen: convert to data file', () => {
     const fetchMock = server({ 'POST /check-sessions/convert-to-data-file': () => ok({ dataFileId: 'f9', appendedCount: 37 }) });
     await renderSignedIn(<CheckHistoryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'تحويل إلى ملف بيانات' }));
-    expect(screen.getByLabelText('اسم الملف الجديد')).toHaveDisplayValue(/^لوحات تشييك \d{4}-\d{2}-\d{2}$/);
-    await fireEvent.press(screen.getByRole('button', { name: 'تحويل' }));
+    expect(screen.getByLabelText('اسم ملف البيانات الجديد')).toHaveDisplayValue(/^لوحات تشييك \d{4}-\d{2}-\d{2}$/);
+    await fireEvent.press(screen.getByRole('button', { name: 'تحويل وحفظ' }));
     expect(await screen.findByText('أُضيفت 37 لوحة إلى ملف البيانات.')).toBeOnTheScreen();
     expect(requestOf(fetchMock, called(fetchMock, 'POST', '/convert-to-data-file')).body).toEqual({
       newDataFileName: expect.stringMatching(/^لوحات تشييك /),
@@ -188,9 +188,9 @@ describe('CheckHistoryScreen: convert to data file', () => {
     });
     await renderSignedIn(<CheckHistoryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'تحويل إلى ملف بيانات' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'إضافة إلى ملف موجود' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'إلحاق بملف سابق' }));
     await fireEvent.press(await screen.findByRole('radio', { name: 'حي الملز.xlsx (1,200)' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'تحويل' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تحويل وحفظ' }));
     expect(await screen.findByText('لا توجد لوحات جديدة لم تُحوَّل من قبل.')).toBeOnTheScreen();
     expect(requestOf(fetchMock, called(fetchMock, 'POST', '/convert-to-data-file')).body).toEqual({ existingDataFileId: 'f1' });
   });

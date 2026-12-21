@@ -33,15 +33,20 @@ export function audioRecorder(get: () => AudioRecorder): Recorder {
   return {
     async prepare() {
       setRecordingActive(true);
-      await setAudioModeAsync({
-        allowsRecording: true,
-        // Keeps recording with the screen locked (expo-audio's own background recording).
-        allowsBackgroundRecording: true,
-        playsInSilentMode: true,
-        shouldPlayInBackground: true,
-        interruptionMode: 'doNotMix',
-      });
-      await get().prepareToRecordAsync();
+      try {
+        await setAudioModeAsync({
+          allowsRecording: true,
+          // Keeps recording with the screen locked (expo-audio's own background recording).
+          allowsBackgroundRecording: true,
+          playsInSilentMode: true,
+          shouldPlayInBackground: true,
+          interruptionMode: 'doNotMix',
+        });
+        await get().prepareToRecordAsync();
+      } catch (error) {
+        setRecordingActive(false);
+        throw error;
+      }
     },
     record: () => get().record(),
     pause: () => get().pause(),

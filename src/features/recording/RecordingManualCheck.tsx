@@ -30,9 +30,11 @@ type Props = {
   onWanted: () => void;
   /** Shows what is missing in the cards above. */
   onFill: () => void;
+  /** The plate is in the archive now. */
+  onInserted: () => void;
 };
 
-export function RecordingManualCheck({ info, gps, onWanted, onFill }: Props) {
+export function RecordingManualCheck({ info, gps, onWanted, onFill, onInserted }: Props) {
   const { colors, spacing } = useTheme();
   const toast = useToast();
   const getFix = useLocationGuard();
@@ -72,6 +74,7 @@ export function RecordingManualCheck({ info, gps, onWanted, onFill }: Props) {
         latitude: fix.latitude,
         longitude: fix.longitude,
       });
+      onInserted();
       if (row.isMatched) {
         onWanted();
         setOutcome({ plate: { ...row, checkedAt: row.recordedAt }, district: info.district, street: info.street });

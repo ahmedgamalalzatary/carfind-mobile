@@ -14,6 +14,12 @@ export type MenuItem = { label: string; icon: IconName; onPress: () => void; ton
 /** iOS shows one popup at a time: this one has to be gone before an action opens the next. */
 const CLOSE_MS = Platform.OS === 'ios' ? 450 : 0;
 
+/** Runs `next` (which may open a popup) once the popup being closed is gone. */
+export function afterPopup(next: () => void) {
+  if (CLOSE_MS) setTimeout(next, CLOSE_MS);
+  else next();
+}
+
 /**
  * The first app's floating menu at the foot of the screen: one action per row, its icon at the start, and
  * cancel last. Picking one closes the menu first. Absent items are skipped.
@@ -69,8 +75,7 @@ export function ActionMenu({
                   onPress={() => {
                     tick.selection();
                     onClose();
-                    if (CLOSE_MS) setTimeout(item.onPress, CLOSE_MS);
-                    else item.onPress();
+                    afterPopup(item.onPress);
                   }}
                   style={({ pressed }) => ({ ...row, backgroundColor: pressed ? soft : undefined })}
                 >

@@ -20,7 +20,6 @@ const PAGE_TITLES: Record<string, string> = {
   settings: 'الإعدادات',
   'check-files': 'ملفات التشييك',
   'check-history': 'سجل التشييك',
-  recordings: 'التسجيلات السابقة',
   'recording-plates': 'لوحات التسجيل',
 };
 

@@ -208,6 +208,9 @@ Points go to `POST /api/recording-sessions/{id}/gps-points` with their position 
 **Manual plate insertion** (before or during a recording; the seventh box checks by itself): plate input + optional vehicle type, uses current GPS and the session info;
 `POST /api/recording-sessions/manual-check`. A wanted result pauses the recording and alerts.
 
+The recordings and the archive are the lower half of the recording page (2026-12-22, as in the first app); plates typed
+in are listed in the archive only. Playing a recording waits until no recording or live check uses the microphone.
+
 **Sessions list**: search; filter all / completed / pending / failed (with counts); each card: name, street, status
 (تم / جارٍ التفريغ / فشل / قيد الانتظار), duration, GPS points, matched / unmatched counts.
 Actions: details, view plates, re-transcribe (`POST .../{id}/retry`, also for failed), download/share Excel
@@ -224,7 +227,7 @@ per plate: bank, vehicle type in check file, district, street, recorder, time, c
 
 **Recording archive** (tab "تفريغ اللوحات المسجلة"): table of all transcribed plates: plate, type, recorder, district,
 street, notes, location, date, match status. Search; edit a row (scope: this row, or district+street for the whole
-session) `PATCH /api/recording-archive/{id}`; delete row; quick-add a plate (plate, recorder, type); clear all
+session) `PATCH /api/recording-archive/{id}`; delete row; a plate is added with "إدراج لوحات" above it; clear all
 (confirm); export/share Excel; convert to a data file (new or append, default name "أرشيف تسجيلات {date}").
 
 ## 7. (reserved — merged into 5 and 6)

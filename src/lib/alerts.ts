@@ -27,6 +27,8 @@ export function setRecordingActive(active: boolean) {
   recording = active;
 }
 
+export const isRecordingActive = () => recording;
+
 function wantedPlayer(): AudioPlayer {
   player ??= createAudioPlayer(require('../../assets/audio/wanted-alert.m4a'));
   return player;

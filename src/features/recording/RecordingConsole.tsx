@@ -1,7 +1,6 @@
 // "التسجيل الصوتي" (contract 6), the first app's recorder card. Ready: the round record button. Recording:
 // the same button pauses, over a wave that moves with the voice. Paused: it resumes, with "حذف" and "تفريغ"
 // under it. Ended (five minutes, or saved for later): listen, then upload or delete.
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Badge, Banner, Button, Card, Icon, RoundButton, Spinner, VoiceWave } from '@/components/ui';
@@ -9,6 +8,7 @@ import type { GpsState } from '@/features/live/hooks';
 import { formatDuration } from '@/lib/format';
 import { useTheme } from '@/theme';
 
+import { AudioBar } from './AudioBar';
 import type { PendingRecording } from './pending';
 import { MAX_RECORDING_MS, type TrackingMode } from './rules';
 import { useRecorderStore } from './store';
@@ -76,7 +76,7 @@ export function RecordingConsole({ mode, gps, saved, problem, level, onStart, on
           <AppText variant="label" color="textMuted" align="center">
             التسجيل محفوظ على الهاتف ولم يُفرّغ بعد.
           </AppText>
-          <PreviewPlayer key={saved.id} uri={saved.fileUri} />
+          <AudioBar key={saved.id} uri={saved.fileUri} />
           <Actions onDiscard={onDiscard} onUpload={onUpload} uploadLabel="تفريغ التسجيل" />
           <Button label="تفريغه لاحقاً وبدء تسجيل جديد" variant="quiet" size="sm" onPress={onKeep} />
         </>
@@ -197,35 +197,5 @@ function PinButton({ onPress, disabled = false }: { onPress: () => void; disable
         دبوس
       </AppText>
     </Pressable>
-  );
-}
-
-/** Listen to the recording before uploading it. */
-function PreviewPlayer({ uri }: { uri: string }) {
-  const { colors, radius, spacing } = useTheme();
-  const player = useAudioPlayer(uri);
-  const { playing, currentTime, duration } = useAudioPlayerStatus(player);
-  const ended = duration > 0 && currentTime >= duration - 0.25;
-
-  const toggle = async () => {
-    if (playing) return player.pause();
-    // Out of recording mode, or an iPhone plays it through the ear speaker.
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
-    if (ended) await player.seekTo(0);
-    player.play();
-  };
-
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.inset }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'إيقاف الاستماع' : 'الاستماع للتسجيل'} hitSlop={6} onPress={() => void toggle()}>
-        <Icon name={playing ? 'pause-circle' : 'play-circle'} size={38} color="primary" />
-      </Pressable>
-      <View style={{ flex: 1, height: 5, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' }}>
-        <View style={{ height: '100%', width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`, backgroundColor: colors.primary }} />
-      </View>
-      <AppText variant="caption" weight="bold" color="textMuted" style={{ writingDirection: 'ltr' }}>
-        {`${formatDuration(currentTime)} / ${formatDuration(duration)}`}
-      </AppText>
-    </View>
   );
 }
