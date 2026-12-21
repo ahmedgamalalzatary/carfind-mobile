@@ -33,7 +33,6 @@ pnpm start                # Expo Go is enough until the native phases
 
 Optional build secrets (a build without them still works, minus that feature):
 
-- `GOOGLE_MAPS_API_KEY`: Google Maps on Android and iOS (without it Android's map is empty, iOS uses Apple Maps).
 - `GOOGLE_SERVICES_JSON_BASE64` (Android) and `GOOGLE_SERVICE_INFO_PLIST_BASE64` (iOS): the Firebase app config of
   the backend's Firebase project, base64-encoded, for push notifications.
 

@@ -2,7 +2,7 @@ import {
   canManageMapFile,
   estimateByLine,
   filterCars,
-  fitRegion,
+  fitBounds,
   formatDistance,
   groupBySpot,
   mineOnly,
@@ -58,14 +58,15 @@ describe('map cars', () => {
     expect(formatDistance({ km: 12.6, minutes: 0.2, byRoad: false })).toBe('13 كم • 1 د (تقريباً)');
   });
 
-  it('fits every point', () => {
-    expect(fitRegion([])).toBeNull();
-    expect(fitRegion([{ latitude: 24, longitude: 46 }, { latitude: 25, longitude: 47 }])).toEqual({
-      latitude: 24.5,
-      longitude: 46.5,
-      latitudeDelta: 1.3,
-      longitudeDelta: 1.3,
-    });
+  it('fits every point in a box with a margin, west-south-east-north', () => {
+    expect(fitBounds([])).toBeNull();
+    const box = fitBounds([{ latitude: 24, longitude: 46 }, { latitude: 25, longitude: 47 }])!;
+    [45.85, 23.85, 47.15, 25.15].forEach((v, i) => expect(box[i]).toBeCloseTo(v, 6));
+  });
+
+  it('keeps a single point from zooming in all the way', () => {
+    const box = fitBounds([{ latitude: 24, longitude: 46 }])!;
+    [45.995, 23.995, 46.005, 24.005].forEach((v, i) => expect(box[i]).toBeCloseTo(v, 6));
   });
 
   it('lets admins and users without a group manage the map file', () => {

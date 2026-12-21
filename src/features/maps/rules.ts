@@ -122,18 +122,16 @@ export function formatDistance(d: Distance): string {
   return `${km} كم • ${formatNumber(minutes)} د${d.byRoad ? '' : ' (تقريباً)'}`;
 }
 
-/** The region that shows every point, with a margin. */
-export function fitRegion(points: Point[]): { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null {
+/** The box [west, south, east, north] that shows every point, with a margin, and never smaller than ~1 km. */
+export function fitBounds(points: Point[]): [number, number, number, number] | null {
   if (!points.length) return null;
   const lats = points.map((p) => p.latitude);
   const lngs = points.map((p) => p.longitude);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
-  return {
-    latitude: (minLat + maxLat) / 2,
-    longitude: (minLng + maxLng) / 2,
-    latitudeDelta: Math.max((maxLat - minLat) * 1.3, 0.01),
-    longitudeDelta: Math.max((maxLng - minLng) * 1.3, 0.01),
-  };
+  const halfLat = Math.max((maxLat - minLat) * 1.3, 0.01) / 2;
+  const halfLng = Math.max((maxLng - minLng) * 1.3, 0.01) / 2;
+  const [lat, lng] = [(minLat + maxLat) / 2, (minLng + maxLng) / 2];
+  return [lng - halfLng, lat - halfLat, lng + halfLng, lat + halfLat];
 }
 
 /** The server lets group admins, and users outside any group, upload or delete the map file. */

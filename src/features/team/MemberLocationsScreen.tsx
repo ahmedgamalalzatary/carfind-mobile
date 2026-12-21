@@ -1,29 +1,27 @@
 // Member locations (contract 11): one snapshot on request, never tracking. The available members
 // go on the map (focus, fit all, copy, Google Maps); the rest are listed with the likely reason.
 import * as Clipboard from 'expo-clipboard';
-import Constants from 'expo-constants';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { Linking, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
 import { ActionBar, AppText, Avatar, Badge, Banner, Button, Card, EmptyState, ListHeading, SectionHeader, useToast } from '@/components/ui';
 import { MapButton } from '@/features/maps/MapButton';
-import { fitRegion, googleMapsLink } from '@/features/maps/rules';
+import { MapCanvas, MapPin, type MapCanvasRef } from '@/features/maps/MapCanvas';
+import { fitBounds, googleMapsLink } from '@/features/maps/rules';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { requestMemberLocations } from './api';
 import { coordinatesText, cooldownSeconds, UNAVAILABLE_REASON, type MemberLocation } from './rules';
 
-const PROVIDER = Platform.OS === 'android' || Constants.expoConfig?.extra?.googleMapsOnIos ? PROVIDER_GOOGLE : undefined;
 type Located = { fullName: string; latitude: number; longitude: number };
 
 export function MemberLocationsScreen() {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
-  const map = useRef<MapView>(null);
+  const map = useRef<MapCanvasRef>(null);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<{ at: Date; members: MemberLocation[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -54,9 +52,9 @@ export function MemberLocationsScreen() {
     m.isAvailable && m.latitude !== null && m.longitude !== null ? [{ fullName: m.fullName, latitude: m.latitude, longitude: m.longitude }] : [],
   );
   const missing = (snapshot?.members ?? []).filter((m) => !(m.isAvailable && m.latitude !== null && m.longitude !== null));
-  const region = fitRegion(located);
+  const bounds = fitBounds(located);
 
-  const focus = (m: Located) => map.current?.animateToRegion({ latitude: m.latitude, longitude: m.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 });
+  const focus = (m: Located) => map.current?.focus(m, 16);
   const copy = async (m: Located) => {
     await Clipboard.setStringAsync(coordinatesText(m));
     toast.show('تم نسخ الإحداثيات.', 'success');
@@ -85,20 +83,13 @@ export function MemberLocationsScreen() {
             {located.length ? (
               <>
                 <View style={{ height: 360, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
-                  <MapView ref={map} provider={PROVIDER} style={{ flex: 1 }} initialRegion={region ?? undefined}>
+                  <MapCanvas ref={map} initial={bounds}>
                     {located.map((m, i) => (
-                      <Marker
-                        key={i}
-                        coordinate={{ latitude: m.latitude, longitude: m.longitude }}
-                        title={m.fullName}
-                        pinColor={colors.primary}
-                        accessibilityLabel={`موقع ${m.fullName}`}
-                        onPress={() => focus(m)}
-                      />
+                      <MapPin key={i} point={m} color="primary" label={`موقع ${m.fullName}`} onPress={() => focus(m)} />
                     ))}
-                  </MapView>
+                  </MapCanvas>
                   <View style={{ position: 'absolute', top: spacing.md, start: spacing.md }}>
-                    <MapButton icon="fit-to-page-outline" label="عرض الكل" onPress={() => region && map.current?.animateToRegion(region)} />
+                    <MapButton icon="fit-to-page-outline" label="عرض الكل" onPress={() => bounds && map.current?.fit(bounds)} />
                   </View>
                 </View>
                 <ListHeading title={`الأعضاء المتاحون على الخريطة (${formatNumber(located.length)})`} />

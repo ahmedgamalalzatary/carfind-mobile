@@ -58,23 +58,32 @@ jest.mock('expo-audio', () => {
   };
 });
 
-// Maps: a plain view for the map (its camera methods reachable as mockMapMethods) and a pressable
-// marker named by its accessibility label.
-jest.mock('react-native-maps', () => {
+// Maps (MapLibre): a plain view for the map, a camera whose moves are recorded (mockCameraMethods),
+// and a pressable marker named by its accessibility label.
+jest.mock('@maplibre/maplibre-react-native', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
-  const mockMapMethods = {
-    animateToRegion: jest.fn(),
-    animateCamera: jest.fn(),
-    getCamera: jest.fn(async () => ({ zoom: 12, center: { latitude: 0, longitude: 0 }, heading: 0, pitch: 0 })),
-  };
-  const MapView = React.forwardRef(function MockMapView(props: { children?: React.ReactNode }, ref) {
-    React.useImperativeHandle(ref, () => mockMapMethods);
+  const mockCameraMethods = { fitBounds: jest.fn(), flyTo: jest.fn(), zoomTo: jest.fn() };
+  const mockMapMethods = { getZoom: jest.fn(async () => 12) };
+  function Map(props: { children?: React.ReactNode; ref?: React.Ref<unknown> }) {
+    React.useImperativeHandle(props.ref, () => mockMapMethods);
     return React.createElement(View, { testID: 'map' }, props.children);
-  });
-  const Marker = (props: { accessibilityLabel?: string; onPress?: () => void }) =>
-    React.createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: props.accessibilityLabel, onPress: props.onPress });
-  return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google', mockMapMethods };
+  }
+  function Camera(props: { ref?: React.Ref<unknown> }) {
+    React.useImperativeHandle(props.ref, () => mockCameraMethods);
+    return null;
+  }
+  const Marker = (props: { accessibilityLabel?: string; onPress?: () => void; children: React.ReactNode }) =>
+    React.createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: props.accessibilityLabel, onPress: props.onPress }, props.children);
+  return {
+    Map,
+    Camera,
+    Marker,
+    NativeUserLocation: () => null,
+    TransformRequestManager: { addHeader: jest.fn() },
+    mockCameraMethods,
+    mockMapMethods,
+  };
 });
 
 // Firebase: no app configured (like a build without the config files), so push is unavailable.

@@ -1,10 +1,8 @@
-// Maps (contract 9): the cars of the latest sort, only mine, or the uploaded map file, on a Google
-// map (markers grouped by spot, my location, zoom, fit all) or as a list (search, on the map /
-// without coordinates, nearest by road).
-import Constants from 'expo-constants';
+// Maps (contract 9): the cars of the latest sort, only mine, or the uploaded map file, on an
+// OpenStreetMap map (markers grouped by spot, my location, zoom, fit all) or as a list (search, on
+// the map / without coordinates, nearest by road).
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Badge, Banner, Button, Card, Choices, EmptyState, ErrorState, FilterChips, Icon, InfoChips, LoadingState, PlateTag, SearchBox, SectionHeader, useToast } from '@/components/ui';
 import { useMyGroup } from '@/features/auth/queries';
@@ -16,16 +14,13 @@ import { useTheme } from '@/theme';
 
 import { CarsSheet } from './CarSheet';
 import { MapButton } from './MapButton';
+import { MapCanvas, MapPin, type MapCanvasRef } from './MapCanvas';
 import { MapFileCard } from './MapFileCard';
 import { useLatestMap, useUploadedMap } from './queries';
 import { distancesFrom } from './routing';
-import { canManageMapFile, filterCars, fitRegion, formatDistance, groupBySpot, mineOnly, onMap, toCars, type Distance, type MapCar } from './rules';
+import { canManageMapFile, filterCars, fitBounds, formatDistance, groupBySpot, mineOnly, onMap, toCars, type Distance, type MapCar } from './rules';
 
 type Source = 'latest' | 'mine' | 'file';
-
-/** Google on Android; on iOS when the build has the Google key (else Apple Maps, see app.config). */
-const PROVIDER = Platform.OS === 'android' || Constants.expoConfig?.extra?.googleMapsOnIos ? PROVIDER_GOOGLE : undefined;
-const RIYADH = { latitude: 24.7136, longitude: 46.6753, latitudeDelta: 0.3, longitudeDelta: 0.3 };
 
 export function MapsScreen() {
   const { colors, radius, spacing } = useTheme();
@@ -106,10 +101,10 @@ export function MapsScreen() {
 }
 
 function CarsView({ cars, view }: { cars: MapCar[]; view: 'map' | 'list' }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const getFix = useLocationGuard();
-  const map = useRef<MapView>(null);
+  const map = useRef<MapCanvasRef>(null);
   const [listTab, setListTab] = useState<'onMap' | 'noCoords'>('onMap');
   const [search, setSearch] = useState('');
   const [opened, setOpened] = useState<MapCar[] | null>(null);
@@ -117,23 +112,16 @@ function CarsView({ cars, view }: { cars: MapCar[]; view: 'map' | 'list' }) {
   const [sorting, setSorting] = useState(false);
 
   const spots = groupBySpot(cars);
-  const region = fitRegion(spots) ?? RIYADH;
+  const bounds = fitBounds(spots);
   const shown = filterCars(cars, search);
   const located = shown.filter(onMap);
   const unlocated = shown.filter((c) => !onMap(c));
   const listed = listTab === 'onMap' ? located : unlocated;
   const ordered = distances ? [...listed].sort((a, b) => (distances.get(a.key)?.km ?? Infinity) - (distances.get(b.key)?.km ?? Infinity)) : listed;
 
-  const zoom = async (step: 1 | -1) => {
-    const camera = await map.current?.getCamera();
-    if (!camera) return;
-    if (camera.zoom !== undefined) map.current?.animateCamera({ zoom: camera.zoom + step });
-    else if (camera.altitude !== undefined) map.current?.animateCamera({ altitude: camera.altitude * (step > 0 ? 0.5 : 2) });
-  };
-
   const showMe = async () => {
     const fix = await getFix();
-    if (fix) map.current?.animateToRegion({ latitude: fix.latitude, longitude: fix.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 });
+    if (fix) map.current?.showMe(fix);
   };
 
   const sortByRoad = async () => {
@@ -158,23 +146,22 @@ function CarsView({ cars, view }: { cars: MapCar[]; view: 'map' | 'list' }) {
       {view === 'map' ? (
         <>
           <View style={{ flex: 1, minHeight: 200 }}>
-            <MapView ref={map} provider={PROVIDER} style={{ flex: 1 }} initialRegion={region} showsUserLocation showsMyLocationButton={false}>
+            <MapCanvas ref={map} initial={bounds}>
               {spots.map((spot) => (
-                <Marker
+                <MapPin
                   key={spot.key}
-                  coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
-                  title={spot.cars.length > 1 ? `${spot.cars.length} سيارات` : formatPlate(spot.cars[0]!.plate)}
-                  pinColor={spot.cars.length > 1 ? colors.warning : colors.danger}
-                  accessibilityLabel={spot.cars.length > 1 ? `${spot.cars.length} سيارات في موقع واحد` : `سيارة ${formatPlate(spot.cars[0]!.plate)}`}
+                  point={spot}
+                  count={spot.cars.length}
+                  label={spot.cars.length > 1 ? `${spot.cars.length} سيارات في موقع واحد` : `سيارة ${formatPlate(spot.cars[0]!.plate)}`}
                   onPress={() => setOpened(spot.cars)}
                 />
               ))}
-            </MapView>
+            </MapCanvas>
             <View style={{ position: 'absolute', top: spacing.md, start: spacing.md, gap: spacing.sm }}>
               <MapButton icon="crosshairs-gps" label="موقعي" onPress={() => void showMe()} />
-              <MapButton icon="fit-to-page-outline" label="عرض الكل" disabled={!spots.length} onPress={() => map.current?.animateToRegion(region)} />
-              <MapButton icon="plus" label="تكبير" onPress={() => void zoom(1)} />
-              <MapButton icon="minus" label="تصغير" onPress={() => void zoom(-1)} />
+              <MapButton icon="fit-to-page-outline" label="عرض الكل" disabled={!bounds} onPress={() => bounds && map.current?.fit(bounds)} />
+              <MapButton icon="plus" label="تكبير" onPress={() => void map.current?.zoomBy(1)} />
+              <MapButton icon="minus" label="تصغير" onPress={() => void map.current?.zoomBy(-1)} />
             </View>
           </View>
           {!spots.length ? (

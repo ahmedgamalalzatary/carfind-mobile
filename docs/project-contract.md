@@ -284,7 +284,8 @@ Two tabs: **Sorting** and **Referral history**.
   cars recorded by me), **Uploaded file** (`GET /api/maps/uploaded-file`).
 - Upload / replace / delete a map file (Excel, choose sheet; admins and users without a group only):
   `POST` / `DELETE /api/maps/uploaded-file`.
-- Map with car markers (clusters when several cars share a spot), my location marker, zoom, fit all.
+- Map with car markers (clusters when several cars share a spot), my location marker, zoom, fit all. OpenStreetMap
+  tiles drawn by MapLibre (no key), with the "© OpenStreetMap" credit on the map.
 - Car card: plate (copy), make, model, colour, year, vehicle type, district, street, recorder, recorded time, notes,
   source; copy coordinates; open in Google Maps / navigation.
 - Results list: search (plate/street/district), tabs "on the map" / "without coordinates"; **sort by nearest by road**:

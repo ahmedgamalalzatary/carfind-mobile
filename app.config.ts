@@ -65,13 +65,6 @@ const serverUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
 const allowsCleartext = serverUrl.trim().toLowerCase().startsWith('http://');
 
 /**
- * Google Maps (contract 9, owner's choice: Google on both platforms). The key comes from the build's
- * environment (a CI secret or a local .env), never the repo. Without it Android shows an empty map and
- * iOS falls back to Apple Maps (Google's iOS SDK is only built in with a key).
- */
-const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim() || undefined;
-
-/**
  * Push notifications (contract 14) need the Firebase app config of the backend's Firebase project. CI
  * writes it from GitHub secrets into /firebase (git-ignored); without it push is off in that build and
  * React Native Firebase is left unconfigured (its plugin refuses to run without the file).
@@ -144,9 +137,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       ],
       [
         'expo-build-properties',
-        // React Native Firebase on iOS needs static frameworks. The keep rules: WorkManager (from
-        // react-native-maps) opens its Room database at app start, and R8 stripped the generated
-        // database class, so release builds crashed on launch.
+        // React Native Firebase on iOS needs static frameworks. The keep rules: WorkManager (it came with
+        // react-native-maps; kept in case another library still brings it) opens its Room database at
+        // app start, and R8 stripped the generated database class, so release builds crashed on launch.
         {
           android: {
             usesCleartextTraffic: allowsCleartext,
@@ -171,10 +164,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         },
       ],
       'expo-sharing',
-      ['react-native-maps', { androidGoogleMapsApiKey: googleMapsKey, iosGoogleMapsApiKey: googleMapsKey }],
+      // Maps (contract 9): MapLibre with OpenStreetMap tiles, no key.
+      '@maplibre/maplibre-react-native',
       ...(firebaseAndroid || firebaseIos ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),
     ],
     experiments: { typedRoutes: false },
     // Expo Go reads these two to switch the layout to right-to-left (builds use the plugin above).
-    extra: { supportsRTL: true, forcesRTL: true, googleMapsOnIos: Boolean(googleMapsKey) },
+    extra: { supportsRTL: true, forcesRTL: true },
   });
