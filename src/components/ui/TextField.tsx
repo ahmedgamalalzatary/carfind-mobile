@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -8,6 +8,7 @@ import { AppText } from './AppText';
 import type { IconName } from './Icon';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
+  ref?: Ref<TextInputInstance>;
   label: string;
   hint?: string;
   /** Replaces the hint and marks the field invalid. */

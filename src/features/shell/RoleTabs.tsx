@@ -1,12 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
-import type { Role } from '@/features/auth/types';
+import { HOME_BY_ROLE, type Role } from '@/features/auth/types';
+import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { tabsFor, type TabSpec } from './navigation';
@@ -21,16 +22,19 @@ export function RoleTabs({ role }: { role: Role }) {
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
-      screenOptions={{
-        header: ({ options }) => <ShellHeader title={options.title ?? ''} />,
-        sceneStyle: { backgroundColor: colors.background },
-      }}
+      screenOptions={{ sceneStyle: { backgroundColor: colors.background } }}
     >
       {tabs.map((tab) => (
         <Tabs.Screen
           key={tab.name}
           name={tab.name}
-          options={{ title: tab.title, href: tab.visible ? undefined : null, tabBarAccessibilityLabel: tab.title }}
+          options={{
+            title: tab.title,
+            // null closes the route itself, so only for a missing permission: the bar leaves menu pages out by itself.
+            href: tab.visible || tab.inMenu ? undefined : null,
+            tabBarAccessibilityLabel: tab.title,
+            header: () => <ShellHeader title={tab.heading} back={tab.inMenu} onBack={() => router.navigate(HOME_BY_ROLE[role])} />,
+          }}
         />
       ))}
     </Tabs>
@@ -51,13 +55,17 @@ function useKeyboardShown(): boolean {
 }
 
 /**
- * The first app's floating bar: a rounded panel above the bottom edge, the chosen tab's icon on a soft
- * green pill. Hidden while the keyboard is open so it never covers a field.
+ * The first app's floating bar: a rounded panel above the bottom edge, the chosen tab's filled icon on a
+ * soft green pill. Hidden while the keyboard is open so it never covers a field, and on the pages the
+ * side menu opens (those keep only the space of the phone's own bottom bar).
  */
 function FloatingTabBar({ state, emitter, navigateToTab, insets, tabs }: BottomTabBarProps & { tabs: TabSpec[] }) {
-  const { colors, radius, spacing, shadows } = useTheme();
+  const { colors, radius, spacing, shadows, scheme } = useTheme();
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
+  if (tabs.find((t) => t.name === state.routes[state.index]?.name)?.inMenu) {
+    return <View style={{ height: insets.bottom, backgroundColor: colors.background }} />;
+  }
 
   return (
     <View style={{ backgroundColor: colors.background, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: insets.bottom + spacing.sm }}>
@@ -65,10 +73,10 @@ function FloatingTabBar({ state, emitter, navigateToTab, insets, tabs }: BottomT
         accessibilityRole="tablist"
         style={{
           flexDirection: 'row',
-          minHeight: 66,
+          minHeight: 68,
           borderRadius: radius.xl,
           borderWidth: 1.2,
-          borderColor: colors.border,
+          borderColor: scheme === 'dark' ? `${colors.primary}38` : colors.border,
           backgroundColor: colors.surface,
           boxShadow: shadows.float,
           paddingHorizontal: spacing.xs,
@@ -79,6 +87,7 @@ function FloatingTabBar({ state, emitter, navigateToTab, insets, tabs }: BottomT
           if (!tab?.visible) return null;
           const focused = index === state.index;
           const onPress = () => {
+            tick.selection();
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
@@ -94,13 +103,17 @@ function FloatingTabBar({ state, emitter, navigateToTab, insets, tabs }: BottomT
             >
               <View
                 style={{
-                  paddingHorizontal: focused ? spacing.md + 2 : spacing.xs,
-                  paddingVertical: 3,
+                  paddingHorizontal: focused ? spacing.md : spacing.xs,
+                  paddingVertical: focused ? 4 : 2,
                   borderRadius: radius.sm + 2,
                   backgroundColor: focused ? colors.primarySoft : 'transparent',
                 }}
               >
-                <MaterialCommunityIcons name={tab.icon} size={focused ? 24 : 22} color={focused ? colors.primary : colors.textSubtle} />
+                <MaterialCommunityIcons
+                  name={focused ? tab.activeIcon : tab.icon}
+                  size={focused ? 24 : 22}
+                  color={focused ? colors.primary : colors.textSubtle}
+                />
               </View>
               <AppText
                 variant="caption"

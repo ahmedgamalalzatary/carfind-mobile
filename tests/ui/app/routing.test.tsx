@@ -28,7 +28,7 @@ beforeEach(resetSession);
 describe('routing by session', () => {
   it('opens login when nothing is saved', async () => {
     await renderRouter(APP);
-    expect(await screen.findByRole('button', { name: 'تسجيل الدخول' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'دخول النظام' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/login');
   });
 
@@ -62,7 +62,7 @@ describe('the user shell', () => {
     await savedSession('User');
     await renderRouter(APP);
 
-    expect(await screen.findByText('الملف الشخصي')).toBeOnTheScreen();
+    expect(await screen.findByText('الخرائط')).toBeOnTheScreen();
     // A hidden tab may stay mounted, but never visible.
     await waitFor(() => {
       const tab = screen.queryByText('التشييك');
@@ -78,7 +78,7 @@ describe('the user shell', () => {
     await screen.findAllByText('الفرز والإحالة');
 
     await fireEvent.press(screen.getByRole('button', { name: 'القائمة' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'الإعدادات' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إعدادات التطبيق' }));
     expect(screen).toHavePathname('/settings');
     expect(await screen.findByRole('button', { name: 'تجربة صوت التنبيه' })).toBeOnTheScreen();
   });
@@ -91,8 +91,22 @@ describe('the user shell', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'القائمة' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'تسجيل الخروج' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'خروج' }));
-    expect(await screen.findByRole('button', { name: 'تسجيل الدخول' })).toBeOnTheScreen();
+    expect(await screen.findByText('تأكيد تسجيل الخروج')).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'تسجيل الخروج' }).at(-1)!);
+    expect(await screen.findByRole('button', { name: 'دخول النظام' })).toBeOnTheScreen();
+  });
+
+  it('opens the super admin recording page from the side menu, with a way back', async () => {
+    server();
+    await savedSession('SuperAdmin');
+    await renderRouter(APP);
+    await screen.findAllByText('المجموعات');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'القائمة' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'التسجيل' }));
+    await waitFor(() => expect(screen).toHavePathname('/super-admin/recording'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'رجوع' }));
+    await waitFor(() => expect(screen).toHavePathname('/super-admin/groups'));
   });
 
   it('shows the amber subscription banner and lets the user hide it', async () => {

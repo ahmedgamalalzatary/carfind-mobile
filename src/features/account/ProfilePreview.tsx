@@ -4,10 +4,10 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Badge, Button, Card, ErrorState, LoadingState, PersonHero, PlateTag, Screen, SectionHeader, useConfirm } from '@/components/ui';
-import { logout } from '@/features/auth/logout';
+import { AppText, Badge, Button, Card, ErrorState, LoadingState, PersonHero, PlateTag, Screen, SectionHeader } from '@/components/ui';
 import { useMyGroup, useMyPermissions } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
+import { useAskLogout } from '@/features/auth/useAskLogout';
 import { useLiveStore } from '@/features/live/store';
 import { formatDateTime } from '@/lib/format';
 import { formatPlate } from '@/lib/plate';
@@ -22,20 +22,12 @@ export const SHELL_EDGES = ['bottom', 'left', 'right'] as const;
 
 export function ProfilePreview({ onChangePassword = () => router.push('/change-password') }: { onChangePassword?: () => void }) {
   const { spacing } = useTheme();
-  const confirm = useConfirm();
+  const askLogout = useAskLogout();
   const user = useSession((s) => s.session?.user);
   const permissions = useMyPermissions();
   const group = useMyGroup();
   const plates = useLiveStore((s) => s.plates);
   const wanted = plates.filter((p) => p.isMatched);
-
-  const askLogout = () => {
-    void confirm({ title: 'تسجيل الخروج؟', message: 'ستحتاج إلى البريد الإلكتروني وكلمة المرور للدخول مرة أخرى.', confirmLabel: 'خروج' }).then(
-      (yes) => {
-        if (yes) void logout();
-      },
-    );
-  };
 
   return (
     <Screen edges={[...SHELL_EDGES]}>

@@ -1,90 +1,133 @@
-// The shell of each role (contract 4): bottom tabs and the side menu.
+// The shell of each role (contract 4): bottom tabs and the side menu, as in the first app.
+import type { IconName } from '@/components/ui';
 import type { Permissions, Role } from '@/features/auth/types';
 
 import { hasPermission, type PermissionKey } from '../account/permissions';
 
-export type IconName =
-  | 'filter-variant'
-  | 'microphone'
-  | 'car-search'
-  | 'map-marker-radius'
-  | 'account-circle'
-  | 'account-group'
-  | 'account-tie'
-  | 'account-multiple'
-  | 'sitemap'
-  | 'lock-reset'
-  | 'book-open-variant'
-  | 'cog'
-  | 'logout'
-  | 'map-marker-multiple'
-  | 'alert-decagram'
-  | 'information'
-  | 'card-account-details';
-
-export type TabSpec = { name: string; title: string; icon: IconName; needs?: PermissionKey; visible: boolean };
+export type TabSpec = {
+  name: string;
+  /** The short name on the bar. */
+  title: string;
+  /** The longer title in the header. */
+  heading: string;
+  icon: IconName;
+  /** The filled icon of the chosen tab. */
+  activeIcon: IconName;
+  needs?: PermissionKey;
+  /**
+   * Opened from the side menu, with a back button and no bar. It stays a tab, so the page is kept
+   * alive: a recording or a live check goes on when the user looks at another page.
+   */
+  inMenu?: boolean;
+  /** On the bar. */
+  visible: boolean;
+};
 
 type TabDef = Omit<TabSpec, 'visible'>;
 
+const RECORDING: TabDef = {
+  name: 'recording',
+  title: 'التسجيل',
+  heading: 'جلسات التسجيل والرصد الميداني',
+  icon: 'microphone-outline',
+  activeIcon: 'microphone',
+  needs: 'canRecord',
+};
+const CHECK: TabDef = {
+  name: 'check',
+  title: 'التشييك',
+  heading: 'التشييك المباشر',
+  icon: 'text-box-check-outline',
+  activeIcon: 'text-box-check',
+  needs: 'canCheck',
+};
+
 const WORK_TABS: TabDef[] = [
-  { name: 'sorting', title: 'الفرز والإحالة', icon: 'filter-variant' },
-  { name: 'recording', title: 'التسجيل', icon: 'microphone', needs: 'canRecord' },
-  { name: 'check', title: 'التشييك', icon: 'car-search', needs: 'canCheck' },
-  { name: 'maps', title: 'الخرائط', icon: 'map-marker-radius' },
+  { name: 'sorting', title: 'الفرز والإحالة', heading: 'الفرز والإحالة التمويلية', icon: 'layers-outline', activeIcon: 'layers' },
+  RECORDING,
+  CHECK,
+  { name: 'maps', title: 'الخرائط', heading: 'الخرائط', icon: 'map-outline', activeIcon: 'map' },
 ];
 
 const TABS: Record<Role, TabDef[]> = {
-  User: [...WORK_TABS, { name: 'profile', title: 'الملف الشخصي', icon: 'account-circle' }],
-  Admin: [...WORK_TABS, { name: 'team', title: 'الفريق', icon: 'account-group' }],
+  User: WORK_TABS,
+  Admin: [
+    ...WORK_TABS,
+    { name: 'team', title: 'الفريق', heading: 'إدارة أعضاء الفريق', icon: 'account-group-outline', activeIcon: 'account-group', inMenu: true },
+  ],
   SuperAdmin: [
-    { name: 'groups', title: 'المجموعات', icon: 'sitemap' },
-    { name: 'admins', title: 'المشرفون', icon: 'account-tie' },
-    { name: 'users', title: 'المستخدمون', icon: 'account-multiple' },
-    { name: 'recording', title: 'التسجيل', icon: 'microphone' },
-    { name: 'check', title: 'التشييك', icon: 'car-search' },
+    { name: 'groups', title: 'المجموعات', heading: 'إدارة مجموعات العمل', icon: 'hub-outline', activeIcon: 'hub' },
+    { name: 'admins', title: 'المشرفين', heading: 'إدارة مشرفي المجموعات', icon: 'shield-outline', activeIcon: 'shield' },
+    { name: 'users', title: 'الباحثين', heading: 'إدارة الباحثين والمستخدمين', icon: 'account-group-outline', activeIcon: 'account-group' },
+    { name: 'system', title: 'النظام والحساب', heading: 'نظرة عامة على النظام', icon: 'view-dashboard-outline', activeIcon: 'view-dashboard' },
+    { ...RECORDING, inMenu: true },
+    { ...CHECK, inMenu: true },
   ],
 };
 
-/** The role's tabs; a tab whose permission is off stays defined but hidden. */
+/** The role's tabs; one from the side menu, or without its permission, stays defined but off the bar. */
 export function tabsFor(role: Role, permissions: Permissions | undefined): TabSpec[] {
   return TABS[role].map((tab) => ({
     ...tab,
     // The super admin can always record and check (contract 2).
-    visible: role === 'SuperAdmin' || !tab.needs || hasPermission(permissions, tab.needs),
+    visible: !tab.inMenu && (role === 'SuperAdmin' || !tab.needs || hasPermission(permissions, tab.needs)),
   }));
 }
 
-export type DrawerSection = 'حسابي' | 'إدارة الفريق' | 'العمل' | 'التطبيق';
-export type DrawerItem = { key: string; label: string; about?: string; section?: DrawerSection; icon: IconName; href?: string; action?: 'logout' };
+export type DrawerItem = { key: string; label: string; about: string; icon: IconName; badge?: string; href: string };
+export type DrawerSection = { title: string; items: DrawerItem[] };
 
-const COMMON_TOP: DrawerItem[] = [
-  { key: 'profile', label: 'الملف الشخصي', about: 'الاشتراك والصلاحيات', section: 'حسابي', icon: 'account-circle', href: '/profile' },
-  { key: 'change-password', label: 'تغيير كلمة المرور', about: 'حماية حسابك', section: 'حسابي', icon: 'lock-reset', href: '/change-password' },
-];
-const COMMON_BOTTOM: DrawerItem[] = [
-  { key: 'guidelines', label: 'الإرشادات', about: 'خطوات العمل والنصائح', section: 'التطبيق', icon: 'book-open-variant', href: '/guidelines' },
-  { key: 'settings', label: 'الإعدادات', about: 'المظهر والتنبيهات والموقع', section: 'التطبيق', icon: 'cog', href: '/settings' },
-  { key: 'logout', label: 'تسجيل الخروج', icon: 'logout', action: 'logout' },
-];
+const PASSWORD: DrawerItem = {
+  key: 'change-password',
+  label: 'تغيير كلمة المرور',
+  about: 'تحديث وتأمين كلمة مرور حسابك',
+  icon: 'lock-reset',
+  href: '/change-password',
+};
 
-/** The side menu of each role (contract 4). */
-export function drawerItemsFor(role: Role): DrawerItem[] {
-  if (role === 'Admin') {
-    return [
-      ...COMMON_TOP,
-      { key: 'team', label: 'أعضاء الفريق', about: 'الصلاحيات وملفات الفرز', section: 'إدارة الفريق', icon: 'account-group', href: '/admin/team' },
-      { key: 'member-locations', label: 'مواقع الأعضاء', about: 'لقطة لحظية على الخريطة', section: 'إدارة الفريق', icon: 'map-marker-multiple', href: '/member-locations' },
-      { key: 'matched-plates', label: 'اللوحات المطابقة للمجموعة', about: 'ما وجده الفريق من مطلوبة', section: 'إدارة الفريق', icon: 'alert-decagram', href: '/matched-plates' },
-      { key: 'overview', label: 'المشرف والمجموعة', about: 'بيانات المجموعة وصلاحياتك', section: 'إدارة الفريق', icon: 'information', href: '/admin-overview' },
-      ...COMMON_BOTTOM,
-    ];
-  }
-  if (role === 'SuperAdmin') {
-    return [
-      ...COMMON_TOP,
-      { key: 'account', label: 'النظام والحساب', about: 'أرقام النظام وحسابك', section: 'العمل', icon: 'card-account-details', href: '/account' },
-      ...COMMON_BOTTOM,
-    ];
-  }
-  return [...COMMON_TOP, ...COMMON_BOTTOM];
-}
+const profile = (label: string, about: string): DrawerItem => ({ key: 'profile', label, about, icon: 'account-outline', href: '/profile' });
+
+const PREFERENCES: DrawerSection = {
+  title: 'التفضيلات والإعدادات',
+  items: [
+    { key: 'guidelines', label: 'دليل استخدام المنظومة', about: 'إرشادات للباحث والمشرف والإدارة', icon: 'book-open-variant', href: '/guidelines' },
+    { key: 'settings', label: 'إعدادات التطبيق', about: 'المظهر والتنبيهات ومعلومات النظام', icon: 'cog', href: '/settings' },
+  ],
+};
+
+const SECTIONS: Record<Role, DrawerSection[]> = {
+  User: [{ title: 'الحساب والملف الشخصي', items: [profile('الملف الشخصي والحساب', 'بياناتك وصلاحياتك وسجل الرصد'), PASSWORD] }, PREFERENCES],
+  Admin: [
+    {
+      title: 'إدارة الفريق الميداني',
+      items: [
+        { key: 'team', label: 'إدارة أعضاء الفريق', about: 'الباحثون وصلاحياتهم وبياناتهم', icon: 'account-group', badge: 'المشرف', href: '/admin/team' },
+        { key: 'member-locations', label: 'مكان الأعضاء على الخريطة', about: 'طلب مواقع الباحثين لحظياً', icon: 'map-marker-radius', badge: 'موقع آني', href: '/member-locations' },
+        { key: 'matched-plates', label: 'اللوحات المطابقة للمجموعة', about: 'مطابقات الأرشيف والتشييك', icon: 'text-box-check', badge: 'شامل', href: '/matched-plates' },
+      ],
+    },
+    {
+      title: 'لوحة المشرف والمجموعة',
+      items: [
+        { key: 'overview', label: 'بيانات المشرف والمجموعة', about: 'المجموعة وما يسمح به حسابك', icon: 'shield', href: '/admin-overview' },
+        profile('الملف الشخصي للحساب', 'بياناتك وصلاحياتك وسجل الرصد'),
+        PASSWORD,
+      ],
+    },
+    PREFERENCES,
+  ],
+  SuperAdmin: [
+    { title: 'الحساب والملف الشخصي', items: [profile('الملف الشخصي للحساب', 'بيانات الحساب الإداري والصلاحيات'), PASSWORD] },
+    {
+      title: 'العمل الميداني',
+      items: [
+        { key: 'recording', label: 'التسجيل', about: 'جلسات التسجيل والرصد الميداني', icon: 'microphone', href: '/super-admin/recording' },
+        { key: 'check', label: 'التشييك', about: 'التشييك المباشر واليدوي', icon: 'text-box-check', href: '/super-admin/check' },
+      ],
+    },
+    PREFERENCES,
+  ],
+};
+
+/** The side menu of each role (contract 4). Sign out sits apart, at the foot of the menu. */
+export const drawerSectionsFor = (role: Role): DrawerSection[] => SECTIONS[role];

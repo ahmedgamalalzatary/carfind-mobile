@@ -2,9 +2,9 @@
 // logout.
 import { ScrollView } from 'react-native';
 
-import { Button, ErrorState, Field, LoadingState, useConfirm } from '@/components/ui';
-import { logout } from '@/features/auth/logout';
+import { Button, ErrorState, Field, LoadingState } from '@/components/ui';
 import { ROLE_LABELS } from '@/features/auth/types';
+import { useAskLogout } from '@/features/auth/useAskLogout';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -15,7 +15,7 @@ const ofTotal = (rows: { isActive: boolean }[], word: string) => `${rows.filter(
 
 export function SystemScreen() {
   const { spacing } = useTheme();
-  const confirm = useConfirm();
+  const askLogout = useAskLogout();
   const user = useSession((s) => s.session?.user);
   const groups = useGroups();
   const admins = useAdmins();
@@ -24,10 +24,6 @@ export function SystemScreen() {
   const failed = queries.find((q) => q.isError);
 
   const refresh = () => queries.forEach((q) => void q.refetch());
-  const signOut = () =>
-    void confirm({ title: 'تسجيل الخروج؟', message: 'ستحتاج إلى تسجيل الدخول من جديد.', confirmLabel: 'تسجيل الخروج', destructive: true }).then((yes) => {
-      if (yes) void logout();
-    });
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
@@ -49,7 +45,7 @@ export function SystemScreen() {
         <Field label="الاسم" value={user?.fullName} />
         <Field label="الدور" value={user ? ROLE_LABELS[user.role] : null} />
       </Section>
-      <Button label="تسجيل الخروج" icon="logout" variant="danger" onPress={signOut} fullWidth />
+      <Button label="تسجيل الخروج" icon="logout" variant="danger" onPress={askLogout} fullWidth />
     </ScrollView>
   );
 }

@@ -13,13 +13,13 @@ import { renderWithProviders } from '../../../utils/render';
 beforeEach(() => {
   resetSession();
   useSession.setState({ status: 'signedOut' });
-  useSettings.setState({ rememberedEmail: null });
+  useSettings.setState({ rememberedEmail: null, savedAccounts: [] });
 });
 
 async function fillAndSubmit(email: string, password: string) {
   await fireEvent.changeText(screen.getByLabelText('البريد الإلكتروني'), email);
   await fireEvent.changeText(screen.getByLabelText('كلمة المرور'), password);
-  await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'دخول النظام' }));
 }
 
 describe('LoginScreen', () => {
@@ -32,9 +32,9 @@ describe('LoginScreen', () => {
   it('asks for both fields before sending anything', async () => {
     const fetchMock = mockFetch();
     await renderWithProviders(<LoginScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الدخول' }));
-    expect(screen.getByText('أدخل البريد الإلكتروني.')).toBeOnTheScreen();
-    expect(screen.getByText('أدخل كلمة المرور.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'دخول النظام' }));
+    expect(screen.getByText('يرجى إدخال البريد الإلكتروني')).toBeOnTheScreen();
+    expect(screen.getByText('يرجى إدخال كلمة المرور')).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -42,7 +42,7 @@ describe('LoginScreen', () => {
     const fetchMock = mockFetch();
     await renderWithProviders(<LoginScreen />);
     await fillAndSubmit('ahmed.example.com', 'secret');
-    expect(screen.getByText('البريد الإلكتروني غير صحيح.')).toBeOnTheScreen();
+    expect(screen.getByText('البريد الإلكتروني غير صحيح')).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -63,15 +63,27 @@ describe('LoginScreen', () => {
   });
 
   it('forgets the email when "remember me" is off', async () => {
-    useSettings.setState({ rememberedEmail: 'old@example.com' });
+    useSettings.setState({ rememberedEmail: 'old@example.com', savedAccounts: [{ email: 'new@example.com', name: 'سارة' }] });
     mockFetch().mockResolvedValue(ok(loginReply()));
     await renderWithProviders(<LoginScreen />);
     expect(screen.getByLabelText('البريد الإلكتروني')).toHaveDisplayValue('old@example.com');
 
-    await fireEvent(screen.getByRole('switch', { name: 'تذكرني' }), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('checkbox', { name: /^تذكر الحساب/ }));
     await fillAndSubmit('new@example.com', 'secret');
     await waitFor(() => expect(useSession.getState().status).toBe('signedIn'));
     expect(useSettings.getState().rememberedEmail).toBeNull();
+    expect(useSettings.getState().savedAccounts).toEqual([]);
+  });
+
+  it('fills the email from a saved account, and takes an account off the list', async () => {
+    useSettings.setState({ savedAccounts: [{ email: 'sara@example.com', name: 'سارة' }, { email: 'omar@example.com', name: 'عمر' }] });
+    await renderWithProviders(<LoginScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'عمر' }));
+    expect(screen.getByLabelText('البريد الإلكتروني')).toHaveDisplayValue('omar@example.com');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'إزالة سارة من الحسابات المحفوظة' }));
+    expect(screen.queryByRole('button', { name: 'سارة' })).toBeNull();
+    expect(useSettings.getState().savedAccounts).toEqual([{ email: 'omar@example.com', name: 'عمر' }]);
   });
 
   it('shows wrong credentials as such', async () => {
@@ -96,10 +108,10 @@ describe('LoginScreen', () => {
     await renderWithProviders(<LoginScreen />);
     await fillAndSubmit('a@example.com', 'secret');
 
-    expect(await screen.findByText('الحساب مرتبط بهاتف آخر')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'نسخ رسالة للمشرف' }));
+    expect(await screen.findByText('الحساب مربوط بجهاز آخر')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'نسخ رسالة للمسؤول' }));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(deviceResetRequest('a@example.com'));
-    expect(await screen.findByText('تم نسخ الرسالة. أرسلها للمشرف.')).toBeOnTheScreen();
+    expect(await screen.findByText('تم نسخ الرسالة')).toBeOnTheScreen();
   });
 
   it('shows why the user was sent back to login', async () => {
@@ -112,8 +124,8 @@ describe('LoginScreen', () => {
     const fetchMock = mockFetch().mockImplementation(() => new Promise(() => undefined));
     await renderWithProviders(<LoginScreen />);
     await fillAndSubmit('a@example.com', 'secret');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeBusy());
-    await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'دخول النظام' })).toBeBusy());
+    await fireEvent.press(screen.getByRole('button', { name: 'دخول النظام' }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

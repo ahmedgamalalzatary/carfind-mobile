@@ -23,6 +23,10 @@ export type DialogProps = {
   icon?: IconName;
   /** Red confirm without the delete look (sign out). */
   danger?: boolean;
+  /** Amber edge, icon and confirm: something to know and act on, nothing lost. */
+  tone?: 'warning';
+  /** The icon on the confirm button (a tick or a bin by default). */
+  confirmIcon?: IconName;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -43,12 +47,15 @@ export function Dialog({
   destructive = false,
   icon,
   danger = false,
+  tone,
+  confirmIcon,
   onConfirm,
   onCancel,
   children,
 }: DialogProps) {
   const { colors, radius, spacing, shadows } = useTheme();
   const red = destructive || danger;
+  const amber = tone === 'warning' && !red;
 
   useEffect(() => {
     if (visible && destructive) tick.medium();
@@ -73,7 +80,7 @@ export function Dialog({
             styles.box,
             {
               backgroundColor: colors.surface,
-              borderColor: red ? `${colors.danger}4D` : colors.border,
+              borderColor: red ? `${colors.danger}4D` : amber ? `${colors.warning}4D` : colors.border,
               borderRadius: radius.xl,
               paddingHorizontal: spacing.xl,
               paddingTop: spacing.xl,
@@ -104,7 +111,7 @@ export function Dialog({
             </>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              {icon ? <IconTile name={icon} tone={red ? 'danger' : 'primary'} size={44} /> : null}
+              {icon ? <IconTile name={icon} tone={red ? 'danger' : amber ? 'warning' : 'primary'} size={44} /> : null}
               <AppText variant="title" weight="bold" accessibilityRole="header" style={{ flex: 1 }}>
                 {title}
               </AppText>
@@ -140,9 +147,9 @@ export function Dialog({
             <Button label={cancelLabel} onPress={cancel} variant="quiet" style={{ flex: 2 }} />
             <Button
               label={label}
-              icon={destructive ? 'trash-can-outline' : 'check'}
+              icon={confirmIcon ?? (destructive ? 'trash-can-outline' : 'check')}
               onPress={confirm}
-              variant={red ? 'danger' : 'primary'}
+              variant={red ? 'danger' : amber ? 'warning' : 'primary'}
               style={{ flex: 3 }}
             />
           </View>

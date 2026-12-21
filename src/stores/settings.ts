@@ -1,16 +1,23 @@
-// App settings kept on the phone between starts: the theme (contract 0) and the email "remember me"
-// saved (contract 3; the email only, never the password).
+// App settings kept on the phone between starts: the theme (contract 0) and the accounts "remember me"
+// saved (contract 3; name and email only, never the password).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { forgetAccount, rememberAccount, type SavedAccount } from '@/features/auth/savedAccounts';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 type SettingsState = {
   themePreference: ThemePreference;
   setThemePreference: (preference: ThemePreference) => void;
+  /** The email the login screen opens with: the last remembered sign-in. */
   rememberedEmail: string | null;
-  setRememberedEmail: (email: string | null) => void;
+  /** Accounts offered on the login screen, the last used first. */
+  savedAccounts: SavedAccount[];
+  rememberAccount: (account: SavedAccount) => void;
+  /** Takes the account off the list; the login screen opens empty next time. */
+  forgetAccount: (email: string) => void;
   /** Push notifications on (default) or turned off by the user (contract 12, 14). */
   pushEnabled: boolean;
   setPushEnabled: (enabled: boolean) => void;
@@ -25,7 +32,10 @@ export const useSettings = create<SettingsState>()(
       themePreference: 'system',
       setThemePreference: (themePreference) => set({ themePreference }),
       rememberedEmail: null,
-      setRememberedEmail: (rememberedEmail) => set({ rememberedEmail }),
+      savedAccounts: [],
+      rememberAccount: (account) =>
+        set((s) => ({ rememberedEmail: account.email.trim(), savedAccounts: rememberAccount(s.savedAccounts, account) })),
+      forgetAccount: (email) => set((s) => ({ rememberedEmail: null, savedAccounts: forgetAccount(s.savedAccounts, email) })),
       pushEnabled: true,
       setPushEnabled: (pushEnabled) => set({ pushEnabled }),
       pushToken: null,
@@ -35,7 +45,13 @@ export const useSettings = create<SettingsState>()(
       name: 'settings',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ themePreference, rememberedEmail, pushEnabled, pushToken }) => ({ themePreference, rememberedEmail, pushEnabled, pushToken }),
+      partialize: ({ themePreference, rememberedEmail, savedAccounts, pushEnabled, pushToken }) => ({
+        themePreference,
+        rememberedEmail,
+        savedAccounts,
+        pushEnabled,
+        pushToken,
+      }),
     },
   ),
 );

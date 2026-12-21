@@ -243,6 +243,8 @@ export const type = {
   title: { fontSize: 18, lineHeight: 28 },
   headline: { fontSize: 24, lineHeight: 36 },
   display: { fontSize: 32, lineHeight: 46 },
+  /** The wordmark on the splash only. */
+  hero: { fontSize: 40, lineHeight: 56 },
 } as const;
 
 export type TypeVariant = keyof typeof type;

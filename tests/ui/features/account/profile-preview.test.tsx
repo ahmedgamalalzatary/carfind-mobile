@@ -51,7 +51,7 @@ describe('ProfilePreview', () => {
     expect(useSession.getState().status).toBe('signedIn');
 
     await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'خروج' }));
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'تسجيل الخروج' })).at(-1)!);
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
     const logoutCall = fetchMock.mock.calls.findIndex(([url]) => url.endsWith('/Auth/logout'));
     expect(requestOf(fetchMock, logoutCall).body).toEqual({ refreshToken: 'refresh-0' });
@@ -67,7 +67,7 @@ describe('ProfilePreview', () => {
     });
     await renderWithProviders(<ProfilePreview onChangePassword={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'خروج' }));
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'تسجيل الخروج' })).at(-1)!);
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
   });
 
@@ -100,7 +100,7 @@ describe('ProfilePreview', () => {
     useSettings.setState({ pushToken: 'fcm-1' });
     await renderWithProviders(<ProfilePreview onChangePassword={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'خروج' }));
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'تسجيل الخروج' })).at(-1)!);
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
     const paths = fetchMock.mock.calls.map((_c, i) => requestOf(fetchMock, i).path);
     expect(paths.indexOf('/Notifications/device-token/remove')).toBeLessThan(paths.indexOf('/Auth/logout'));

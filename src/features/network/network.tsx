@@ -1,16 +1,10 @@
-// No internet (contract 4): a banner with tips and a retry, a toast when the connection returns, and
-// TanStack Query pauses requests while offline.
+// No internet (contract 4): a thin banner with a retry, a toast when the connection returns, and
+// TanStack Query pauses requests while offline. The full page with the tips is OfflineScreen.tsx.
 import NetInfo, { useNetInfo, type NetInfoState } from '@react-native-community/netinfo';
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { Banner, useToast } from '@/components/ui';
-
-export const OFFLINE_TIPS = [
-  'تأكد أن الواي فاي أو بيانات الهاتف تعمل.',
-  'أوقف وضع الطيران.',
-  'انتقل إلى مكان فيه تغطية أفضل.',
-];
 
 /** Unknown counts as online: only a clear "no" shows the banner. */
 export function isOffline(state: Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>): boolean {
@@ -35,7 +29,6 @@ export function OfflineBanner() {
       flush
       tone="danger"
       message="لا يوجد اتصال بالإنترنت."
-      details={OFFLINE_TIPS}
       action={{ label: 'إعادة المحاولة', onPress: () => void NetInfo.refresh() }}
     />
   );
@@ -50,7 +43,7 @@ export function ConnectionWatcher() {
     if (offline) wasOffline.current = true;
     else if (wasOffline.current) {
       wasOffline.current = false;
-      toast.show('عاد الاتصال بالإنترنت.', 'success');
+      toast.show('عاد الاتصال بالإنترنت.', 'success', 'متصل بالشبكة');
     }
   }, [offline, toast]);
   return null;

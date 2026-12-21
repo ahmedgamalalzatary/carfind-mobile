@@ -60,7 +60,6 @@ export default function SignedInLayout() {
             </Stack.Protected>
             <Stack.Protected guard={role === 'SuperAdmin'}>
               <Stack.Screen name="super-admin" />
-              {page('account', 'النظام والحساب')}
             </Stack.Protected>
             {Object.entries(PAGE_TITLES).map(([name, title]) => page(name, title))}
           </Stack>

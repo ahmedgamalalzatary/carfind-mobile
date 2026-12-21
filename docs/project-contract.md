@@ -84,7 +84,8 @@ or "تم تعطيل المجموعة التابع لها حسابك…" and retu
   the role's home (SuperAdmin → super-admin dashboard, Admin → admin dashboard, User → user shell) or to login.
 - **Login**: email + password, plus a stable **device id** (16–128 chars, survives reinstall where the OS allows) and a
   readable device name. Validation: both fields required.
-  - "Remember me" saves the **email only** (owner decision; no passwords on the phone).
+  - "Remember me" saves the **name and email only** (owner decision; no passwords on the phone). The last five accounts
+    are offered above the fields; one tap fills the email, the ✕ removes it.
   - Wrong credentials, disabled account and "account bound to another device" each get their own message.
   - **Device bound to another phone**: show a help dialog explaining that the admin or super admin must reset the device,
     with a "copy message for the admin" button that copies a ready Arabic request including the email.
@@ -102,18 +103,20 @@ or "تم تعطيل المجموعة التابع لها حسابك…" and retu
 2. التسجيل (Recording) — section 6, needs `canRecord`
 3. التشييك (Live check) — section 5, needs `canCheck`
 4. الخرائط (Maps) — section 9
-5. الملف الشخصي (Profile) — section 12
 
-**Admin dashboard**: the same five work areas plus a team area (section 11). **Super-admin dashboard**: section 13
-(super admin can also use record/check).
+The profile (section 12) opens from the side menu.
+
+**Admin dashboard**: the same four work areas; the team area (section 11) opens from the side menu. **Super-admin
+dashboard**: section 13 (record/check open from the side menu).
 
 **Side drawer** (all roles): profile, change password, guidelines, settings, logout.
 Admin adds: team members, member locations map, group matched plates, admin & group overview.
-Super admin adds: account.
+Super admin adds: recording, check.
 
 **Global**:
-- No-internet screen/banner with tips (Wi-Fi/data on, airplane mode off, coverage) and a retry button; a toast when the
-  connection returns.
+- No-internet page with tips (Wi-Fi/data on, airplane mode off, coverage) and a retry button: after 3 seconds without
+  a connection, never over a running recording or live check, and the user can go on without it (a thin banner stays).
+  A toast when the connection returns.
 - Shared Excel files opened from another app (e.g. WhatsApp "open with") go straight to the sorting page as a new
   referral file (toast "تم استيراد ملف الإحالة في صفحة الفرز: {name}").
 - Files the user downloads can be **saved to the device** (user picks a place) or **shared** (system share sheet).

@@ -6,8 +6,8 @@ import { useTheme, type ColorTokens } from '@/theme';
 import { AppText } from './AppText';
 import type { IconName } from './Icon';
 
-/** quiet: grey text only, the first app's "cancel" in popups. */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'quiet';
+/** quiet: grey text only, the first app's "cancel" in popups. warning: amber, the confirm of a warning popup. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warning' | 'quiet';
 
 export type ButtonProps = {
   label: string;
@@ -51,10 +51,12 @@ export function Button({
     secondary: { background: colors.surface, pressed: colors.primarySoft, border: colors.primary, text: 'primary' },
     ghost: { background: 'transparent', pressed: colors.primarySoft, border: 'transparent', text: 'primary' },
     danger: { background: colors.danger, pressed: colors.danger, border: colors.danger, text: 'textOnPrimary' },
+    warning: { background: colors.warning, pressed: colors.warning, border: colors.warning, text: 'textOnPrimary' },
     quiet: { background: 'transparent', pressed: colors.surfaceRaised, border: 'transparent', text: 'textMuted' },
   };
   const look = looks[variant];
-  const raised = (variant === 'primary' || variant === 'danger') && !inactive && !small;
+  const solid = variant === 'danger' || variant === 'warning';
+  const raised = (variant === 'primary' || solid) && !inactive && !small;
 
   return (
     <Pressable
@@ -73,7 +75,7 @@ export function Button({
           borderWidth: variant === 'secondary' ? 1.5 : 1,
           backgroundColor: pressed ? look.pressed : look.background,
           borderColor: look.border,
-          opacity: inactive ? 0.5 : pressed && variant === 'danger' ? 0.85 : 1,
+          opacity: inactive ? 0.5 : pressed && solid ? 0.85 : 1,
           alignSelf: fullWidth ? 'stretch' : 'auto',
           boxShadow: raised ? shadows.float : undefined,
         },

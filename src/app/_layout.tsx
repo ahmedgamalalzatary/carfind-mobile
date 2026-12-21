@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
 import { SplashView } from '@/features/auth/Brand';
 import { connectOnlineManager } from '@/features/network/network';
+import { OfflineGate } from '@/features/network/OfflineScreen';
 import { connectAppFocus, createQueryClient } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -85,6 +86,7 @@ export default function RootLayout() {
           <ToastProvider>
             <ConfirmProvider>
               <Navigation queryClient={queryClient} />
+              <OfflineGate />
             </ConfirmProvider>
           </ToastProvider>
         </ThemeProvider>
