@@ -40,8 +40,8 @@ export function Sheet({ visible, title, onClose, children, icon, subtitle, iconT
             {
               backgroundColor: colors.sheet,
               borderColor: colors.border,
-              borderTopLeftRadius: radius.xl + 6,
-              borderTopRightRadius: radius.xl + 6,
+              borderTopLeftRadius: radius.xl + 2,
+              borderTopRightRadius: radius.xl + 2,
               paddingHorizontal: spacing.lg,
               paddingTop: spacing.sm,
               paddingBottom: spacing.lg + insets.bottom,
@@ -77,7 +77,7 @@ export function Sheet({ visible, title, onClose, children, icon, subtitle, iconT
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   panel: { maxHeight: '90%', borderWidth: 1, borderBottomWidth: 0 },
-  handle: { alignSelf: 'center', width: 44, height: 5 },
+  handle: { alignSelf: 'center', width: 40, height: 4 },
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1 },
   body: { flexGrow: 0, flexShrink: 1 },

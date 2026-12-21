@@ -3,6 +3,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, Switch, View } from 'react-native';
 
+import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
@@ -30,7 +31,7 @@ export function Choices<T extends string | number>({
       accessibilityRole={tabs ? 'tablist' : 'radiogroup'}
       style={[
         { flexDirection: 'row', flexWrap: 'wrap', gap: tabs ? spacing.xs : spacing.sm },
-        tabs && { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.xs },
+        tabs && { backgroundColor: colors.surfaceRaised, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.xs },
       ]}
     >
       {options.map(([v, label, icon]) => {
@@ -41,7 +42,10 @@ export function Choices<T extends string | number>({
             accessibilityRole={role}
             accessibilityState={tabs ? { selected } : { checked: selected }}
             accessibilityLabel={label}
-            onPress={() => onChange(v)}
+            onPress={() => {
+              if (!selected) tick.selection();
+              onChange(v);
+            }}
             style={({ pressed }) => ({
               flexGrow: 1,
               flexDirection: 'row',
@@ -51,9 +55,10 @@ export function Choices<T extends string | number>({
               minHeight: tabs ? 44 : 40,
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.xs,
-              borderRadius: tabs ? radius.md - 2 : radius.sm,
+              borderRadius: tabs ? radius.lg + 2 : radius.sm,
               borderWidth: 1.5,
-              borderColor: selected ? colors.primary : tabs ? 'transparent' : colors.border,
+              // The first app's chosen tab has a light green edge; a chosen chip the full green.
+              borderColor: selected ? (tabs ? `${colors.primary}99` : colors.primary) : tabs ? 'transparent' : colors.border,
               backgroundColor: selected ? (tabs ? colors.surface : colors.primarySoft) : tabs ? 'transparent' : colors.surface,
               boxShadow: selected && tabs ? shadows.card : undefined,
               opacity: pressed && !selected ? 0.7 : 1,

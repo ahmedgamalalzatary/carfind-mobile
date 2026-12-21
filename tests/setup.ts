@@ -86,6 +86,13 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   };
 });
 
+// Small taps: recorded, never felt.
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+}));
+
 // Firebase: no app configured (like a build without the config files), so push is unavailable.
 jest.mock('@react-native-firebase/app', () => ({ getApps: jest.fn(() => []) }));
 jest.mock('@react-native-firebase/messaging', () => ({

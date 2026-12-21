@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { formatNumber } from '@/lib/format';
+import { tick } from '@/lib/haptics';
 import { toneColors, useTheme, type Tone } from '@/theme';
 
 import { AppText } from './AppText';
@@ -215,7 +216,10 @@ export function Chip({
       accessibilityRole={role}
       accessibilityState={role === 'tab' || role === 'button' ? { selected } : { checked: selected }}
       accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress}
+      onPress={() => {
+        tick.selection();
+        onPress();
+      }}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -288,7 +292,10 @@ export function SelectRow({
       accessibilityState={role === 'button' ? { disabled } : { checked: selected, disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        if (role !== 'button') tick.selection();
+        onPress();
+      }}
       style={({ pressed }) => ({
         padding: spacing.md,
         borderRadius: radius.md,

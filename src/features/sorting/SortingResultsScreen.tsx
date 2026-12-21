@@ -9,7 +9,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { ActionBar, AppText, Button, Card, Chip, Choices, DetailsBox, EmptyState, ErrorState, Field, ListHeading, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
+import { ActionBar, AppText, Button, Card, Chip, Choices, DataTable, DetailsBox, EmptyState, ErrorState, Field, ListHeading, LoadingState, PaginationBar, PlateTag, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useToast } from '@/components/ui';
 import { useExport } from '@/features/files/ExportSheet';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatNumber } from '@/lib/format';
@@ -101,7 +101,7 @@ export function SortingResultsScreen() {
 }
 
 function MatchedView({ jobId }: { jobId: string }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const copy = useCopy();
   const queryClient = useQueryClient();
   const [view, setView] = useState<'table' | 'list'>('table');
@@ -121,7 +121,6 @@ function MatchedView({ jobId }: { jobId: string }) {
   const rows = filterResultRows(all, search);
   const groups = [...new Set(rows.map((r) => r.dataFileName))];
   const canEdit = canEditRecord(results.data);
-  const width = (base: number) => Math.round(base * zoom);
   const zoomIndex = ZOOMS.indexOf(zoom);
 
   const stripe = (row: FlatRow) => {
@@ -193,37 +192,21 @@ function MatchedView({ jobId }: { jobId: string }) {
           <View key={group} style={{ gap: spacing.sm }}>
             <SectionHeader title={`ملف: ${group}`} icon="file-excel-outline" tone="primary" />
             {view === 'table' ? (
-              <ScrollView horizontal>
-                <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }}>
-                  <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceRaised, borderStartWidth: 6, borderStartColor: 'transparent' }}>
-                    {[{ key: '__plate', label: 'اللوحة' }, ...shownColumns].map((c) => (
-                      <AppText key={c.key} variant="label" weight="bold" color="textMuted" style={{ width: width(c.key === '__plate' ? 110 : 120), padding: spacing.sm, fontSize: 12 * zoom }}>
-                        {c.label}
-                      </AppText>
-                    ))}
-                  </View>
-                  {rows
-                    .filter((r) => r.dataFileName === group)
-                    .map((r, n) => (
-                      <Pressable
-                        key={r.matchResultId}
-                        accessibilityRole="button"
-                        accessibilityLabel={`صف ${formatPlate(r.normalizedPlate)}`}
-                        onPress={() => setPicked(r)}
-                        style={[{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: n % 2 ? colors.inset : undefined }, stripe(r)]}
-                      >
-                        <AppText weight="bold" style={{ width: width(110), padding: spacing.sm, fontSize: 14 * zoom }}>
-                          {formatPlate(r.normalizedPlate)}
-                        </AppText>
-                        {shownColumns.map((c) => (
-                          <AppText key={c.key} numberOfLines={3} style={{ width: width(120), padding: spacing.sm, fontSize: 13 * zoom }}>
-                            {cellValue(r, c) ?? '—'}
-                          </AppText>
-                        ))}
-                      </Pressable>
-                    ))}
-                </View>
-              </ScrollView>
+              <DataTable
+                columns={[
+                  { key: '__plate', title: 'اللوحة', width: 110, bold: true, cell: (r: FlatRow) => formatPlate(r.normalizedPlate) },
+                  ...shownColumns.map((c) => ({ key: c.key, title: c.label, width: 120, lines: 3, cell: (r: FlatRow) => cellValue(r, c) ?? '—' })),
+                ]}
+                rows={rows.filter((r) => r.dataFileName === group)}
+                rowKey={(r) => String(r.matchResultId)}
+                rowLabel={(r) => `صف ${formatPlate(r.normalizedPlate)}`}
+                onRowPress={setPicked}
+                rowLook={(r) => {
+                  const edge = duplicateColor(r.colorIndex);
+                  return edge ? { edge } : undefined;
+                }}
+                zoom={zoom}
+              />
             ) : (
               rows
                 .filter((r) => r.dataFileName === group)

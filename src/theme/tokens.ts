@@ -5,8 +5,9 @@
 // "obsidian": near-black with a cool slate tint, a neon green that glows a little. Light is a clean
 // mint-white with emerald. Slate greys for text, tinted chips (a soft fill and a thin border), and the
 // old accents for icons and badges: teal, blue, yellow and purple; red stays for wanted and destructive.
-// Unlike the first app, every text colour reaches 4.5:1 on its background, so the light greens, reds and
-// accents are deeper than the old ones (the old emerald with white text was about 3:1).
+// Light green (owner's plan, 2026-12-21): the first app's #00A854 for buttons, icons, borders and big
+// text; small green text uses the deeper `primaryText`, since #00A854 is hard to read when small. The
+// reds and accents stay deeper than the old ones so every text colour reaches 4.5:1.
 
 const palette = {
   // Dark: obsidian and carbon.
@@ -35,8 +36,9 @@ const palette = {
   neon: '#00E676',
   neonPressed: '#00C866',
   neonSoft: '#0F3930',
-  emerald: '#007A3A',
-  emeraldPressed: '#00612E',
+  emerald: '#00A854',
+  emeraldPressed: '#008F47',
+  emeraldDeep: '#007A3D',
   emeraldSoft: '#E3F5EA',
 
   // Accents (first app's icons and badges).
@@ -82,6 +84,8 @@ export type ColorTokens = {
   primary: string;
   primaryPressed: string;
   primarySoft: string;
+  /** Green for small text (captions, badges, chips); the same as primary in the dark theme. */
+  primaryText: string;
   /** Wanted plate, destructive actions, errors. */
   danger: string;
   dangerSoft: string;
@@ -97,7 +101,7 @@ export type ColorTokens = {
   infoSoft: string;
   violet: string;
   violetSoft: string;
-  /** Bottom sheets: a shade off the cards that sit on them. */
+  /** Bottom sheets: the card colour, as in the first app. */
   sheet: string;
   backdrop: string;
   /** Shadow under floating parts (tab bar, sheets); a faint green glow in the dark theme. */
@@ -119,9 +123,10 @@ export const lightColors: ColorTokens = {
   primary: palette.emerald,
   primaryPressed: palette.emeraldPressed,
   primarySoft: palette.emeraldSoft,
+  primaryText: palette.emeraldDeep,
   danger: palette.redDeep,
   dangerSoft: palette.redSoftLight,
-  success: palette.emerald,
+  success: palette.emeraldDeep,
   successSoft: palette.emeraldSoft,
   warning: palette.amberDeep,
   warningSoft: palette.yellowSoftLight,
@@ -131,7 +136,7 @@ export const lightColors: ColorTokens = {
   infoSoft: palette.blueSoftLight,
   violet: palette.purpleDeep,
   violetSoft: palette.purpleSoftLight,
-  sheet: palette.mint50,
+  sheet: palette.white,
   backdrop: 'rgba(15, 23, 42, 0.45)',
   shadow: 'rgba(15, 23, 42, 0.08)',
   glow: 'rgba(0, 122, 58, 0)',
@@ -151,6 +156,7 @@ export const darkColors: ColorTokens = {
   primary: palette.neon,
   primaryPressed: palette.neonPressed,
   primarySoft: palette.neonSoft,
+  primaryText: palette.neon,
   danger: palette.red,
   dangerSoft: palette.redSoftDark,
   success: palette.neon,
@@ -163,7 +169,7 @@ export const darkColors: ColorTokens = {
   infoSoft: palette.blueSoftDark,
   violet: palette.purple,
   violetSoft: palette.purpleSoftDark,
-  sheet: palette.carbon900,
+  sheet: palette.carbon800,
   backdrop: 'rgba(0, 0, 0, 0.7)',
   shadow: 'rgba(0, 0, 0, 0.5)',
   glow: 'rgba(0, 230, 118, 0.22)',
@@ -171,6 +177,9 @@ export const darkColors: ColorTokens = {
 
 /** The colours that come as a pair (strong + soft fill): badges, chips, icon tiles, banners. */
 export type Tone = 'primary' | 'danger' | 'success' | 'warning' | 'teal' | 'info' | 'violet' | 'neutral';
+
+/** A tone's colour for small text: the same as strong, except the light theme's deeper green. */
+export const toneInk = (colors: ColorTokens, tone: Tone) => (tone === 'primary' ? colors.primaryText : toneColors(colors, tone).strong);
 
 export function toneColors(colors: ColorTokens, tone: Tone): { strong: string; soft: string } {
   switch (tone) {

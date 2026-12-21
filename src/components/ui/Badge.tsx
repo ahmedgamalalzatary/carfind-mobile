@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
-import { toneColors, useTheme, type Tone } from '@/theme';
+import { toneColors, toneInk, useTheme, type Tone } from '@/theme';
 
 import { AppText } from './AppText';
 import type { IconName } from './Icon';
@@ -29,7 +29,7 @@ export function Badge({ text, tone = 'default', icon }: { text: string; tone?: B
       }}
     >
       {icon ? <MaterialCommunityIcons name={icon} size={13} color={strong} /> : null}
-      <AppText variant="caption" weight="semibold" style={{ color: strong }}>
+      <AppText variant="caption" weight="semibold" style={{ color: tone === 'default' ? strong : toneInk(colors, tone) }}>
         {text}
       </AppText>
     </View>

@@ -3,11 +3,11 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { ActionBar, AppText, Button, EmptyState, ErrorState, FilterChips, LoadingState, PaginationBar, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useConfirm, useToast } from '@/components/ui';
+import { ActionBar, AppText, Button, DataTable, EmptyState, ErrorState, FilterChips, LoadingState, PaginationBar, SearchBox, SectionHeader, Sheet, ThemedRefreshControl, useConfirm, useToast, type TableColumn } from '@/components/ui';
 import type { PlateFilter } from '@/features/checks/rules';
 import { ConvertSheet } from '@/features/checks/ConvertSheet';
 import { useExport } from '@/features/files/ExportSheet';
@@ -29,20 +29,20 @@ const FILTERS: { value: PlateFilter; label: string }[] = [
   { value: 'clean', label: 'السليمة' },
 ];
 
-const COLUMNS: { title: string; width: number; value: (r: ArchiveRow) => string }[] = [
-  { title: 'اللوحة', width: 110, value: (r) => formatPlate(r.normalizedPlate) },
-  { title: 'الحالة', width: 70, value: (r) => (r.isMatched ? 'مطلوبة' : 'سليمة') },
-  { title: 'النوع', width: 90, value: (r) => r.vehicleType ?? '—' },
-  { title: 'المسجل', width: 90, value: (r) => r.recorderName ?? '—' },
-  { title: 'الحي', width: 100, value: (r) => r.district ?? '—' },
-  { title: 'الشارع', width: 110, value: (r) => r.street ?? '—' },
-  { title: 'ملاحظات', width: 120, value: (r) => r.notes ?? '—' },
-  { title: 'الموقع', width: 60, value: (r) => (r.locationLink ? 'نعم' : '—') },
-  { title: 'التاريخ', width: 140, value: (r) => formatDateTime(r.recordedAt) },
+const COLUMNS: TableColumn<ArchiveRow>[] = [
+  { key: 'plate', title: 'اللوحة', width: 110, bold: true, cell: (r) => formatPlate(r.normalizedPlate) },
+  { key: 'state', title: 'الحالة', width: 70, bold: true, cell: (r) => (r.isMatched ? 'مطلوبة' : 'سليمة'), color: (r) => (r.isMatched ? 'danger' : 'success') },
+  { key: 'type', title: 'النوع', width: 90, cell: (r) => r.vehicleType ?? '—' },
+  { key: 'recorder', title: 'المسجل', width: 90, cell: (r) => r.recorderName ?? '—' },
+  { key: 'district', title: 'الحي', width: 100, cell: (r) => r.district ?? '—' },
+  { key: 'street', title: 'الشارع', width: 110, cell: (r) => r.street ?? '—' },
+  { key: 'notes', title: 'ملاحظات', width: 120, cell: (r) => r.notes ?? '—' },
+  { key: 'location', title: 'الموقع', width: 60, cell: (r) => (r.locationLink ? 'نعم' : '—') },
+  { key: 'date', title: 'التاريخ', width: 140, cell: (r) => formatDateTime(r.recordedAt) },
 ];
 
 export function ArchiveTab() {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const toast = useToast();
   const confirm = useConfirm();
   const startExport = useExport();
@@ -139,45 +139,14 @@ export function ArchiveTab() {
       ) : null}
 
       {rows.length ? (
-        <ScrollView horizontal>
-          <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }}>
-            <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceRaised }}>
-              {COLUMNS.map((c) => (
-                <AppText key={c.title} variant="label" weight="bold" color="textMuted" align="center" style={{ width: c.width, padding: spacing.sm, borderStartWidth: 1, borderStartColor: colors.border }}>
-                  {c.title}
-                </AppText>
-              ))}
-            </View>
-            {rows.map((r, n) => (
-              <Pressable
-                key={r.id}
-                accessibilityRole="button"
-                accessibilityLabel={`صف ${formatPlate(r.normalizedPlate)}`}
-                onPress={() => setPicked(r)}
-                style={{
-                  flexDirection: 'row',
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border,
-                  backgroundColor: r.isMatched ? colors.dangerSoft : n % 2 ? colors.inset : undefined,
-                }}
-              >
-                {COLUMNS.map((c, i) => (
-                  <AppText
-                    key={c.title}
-                    variant="label"
-                    align="center"
-                    weight={i < 2 ? 'bold' : undefined}
-                    color={i === 1 ? (r.isMatched ? 'danger' : 'success') : undefined}
-                    style={{ width: c.width, padding: spacing.sm, borderStartWidth: 1, borderStartColor: colors.border }}
-                    numberOfLines={2}
-                  >
-                    {c.value(r)}
-                  </AppText>
-                ))}
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
+        <DataTable
+          columns={COLUMNS}
+          rows={rows}
+          rowKey={(r) => String(r.id)}
+          rowLabel={(r) => `صف ${formatPlate(r.normalizedPlate)}`}
+          onRowPress={setPicked}
+          rowLook={(r) => (r.isMatched ? { fill: colors.dangerSoft } : undefined)}
+        />
       ) : items.items.length ? (
         <EmptyState title="لا توجد نتائج" hint="غيّر البحث أو الفلتر." />
       ) : (

@@ -5,7 +5,9 @@ export { ConfirmProvider, Dialog, useConfirm, type ConfirmRequest, type DialogPr
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Screen } from './Screen';
 export { Sheet, type SheetProps } from './Sheet';
-export { EmptyState, ErrorState, LoadingState } from './States';
+export { EmptyState, ErrorState, LoadingState, Spinner } from './States';
+export { WaitingDialog } from './Waiting';
+export { DataTable, type DataTableProps, type TableColumn } from './Table';
 export { TextField, type TextFieldProps } from './TextField';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
 export { Banner, type BannerProps } from './Banner';

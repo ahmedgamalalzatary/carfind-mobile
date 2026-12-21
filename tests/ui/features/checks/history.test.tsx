@@ -126,11 +126,11 @@ describe('CheckHistoryScreen: plates', () => {
     expect(screen.queryByText('ا ب ج 1234')).toBeNull();
     expect(screen.getByText('س ص ع 99')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'التالية' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'التالي' }));
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url]) => url.includes('/check-sessions/plates?') && url.includes('page=2'))).toBe(true),
     );
-    expect(await screen.findByText('الصفحة 2 من 3')).toBeOnTheScreen();
+    expect(await screen.findByText('صفحة 2 من 3')).toBeOnTheScreen();
   });
 
   it('edits a row and applies district and street to the whole session', async () => {

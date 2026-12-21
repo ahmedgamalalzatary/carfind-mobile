@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
+import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
@@ -11,31 +13,57 @@ export type DialogProps = {
   visible: boolean;
   title: string;
   message?: string;
+  /** What is being deleted, shown in its own box under the title (a file name, "مهمة فرز (391 لوحة)"). */
+  itemName?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Red confirm button, for deletes and other actions that cannot be undone. */
+  /** The first app's delete popup: red, centred, and a tap as it opens. */
   destructive?: boolean;
-  /** An icon above the title; destructive dialogs get a warning one by default. */
+  /** Destructive: the icon in the red circle (a bin by default). Otherwise: the icon beside the title. */
   icon?: IconName;
+  /** Red confirm without the delete look (sign out). */
+  danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
 };
 
+/**
+ * The first app's popups. A delete: a red ring with the icon, the title, the item in a box and the
+ * message, all centred. Any other question: the icon beside the title, the message under it. Both end
+ * in a quiet cancel and the confirm button, which is the wider of the two.
+ */
 export function Dialog({
   visible,
   title,
   message,
-  confirmLabel = 'تأكيد',
+  itemName,
+  confirmLabel,
   cancelLabel = 'إلغاء',
   destructive = false,
   icon,
+  danger = false,
   onConfirm,
   onCancel,
   children,
 }: DialogProps) {
   const { colors, radius, spacing, shadows } = useTheme();
-  const shownIcon = icon ?? (destructive ? 'alert-outline' : undefined);
+  const red = destructive || danger;
+
+  useEffect(() => {
+    if (visible && destructive) tick.medium();
+  }, [visible, destructive]);
+
+  const cancel = () => {
+    tick.selection();
+    onCancel();
+  };
+  const confirm = () => {
+    if (destructive) tick.heavy();
+    onConfirm();
+  };
+  const label = confirmLabel ?? (destructive ? 'تأكيد الحذف' : 'تأكيد');
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={[styles.center, { backgroundColor: colors.backdrop, padding: spacing.xl }]}>
@@ -45,23 +73,78 @@ export function Dialog({
             styles.box,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.border,
+              borderColor: red ? `${colors.danger}4D` : colors.border,
               borderRadius: radius.xl,
-              padding: spacing.xl,
+              paddingHorizontal: spacing.xl,
+              paddingTop: spacing.xl,
+              paddingBottom: spacing.lg,
               gap: spacing.md,
               boxShadow: shadows.float,
             },
           ]}
         >
-          {shownIcon ? <IconTile name={shownIcon} tone={destructive ? 'danger' : 'primary'} size={48} /> : null}
-          <AppText variant="title" weight="bold" accessibilityRole="header">
-            {title}
-          </AppText>
-          {message ? <AppText color="textMuted">{message}</AppText> : null}
+          {destructive ? (
+            <>
+              <View
+                style={{
+                  alignSelf: 'center',
+                  padding: 14,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.dangerSoft,
+                  borderWidth: 1.5,
+                  borderColor: `${colors.danger}4D`,
+                  boxShadow: `0px 0px 16px 2px ${colors.danger}2E`,
+                }}
+              >
+                <MaterialCommunityIcons name={icon ?? 'delete-forever'} size={32} color={colors.danger} />
+              </View>
+              <AppText variant="title" weight="bold" align="center" accessibilityRole="header">
+                {title}
+              </AppText>
+            </>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              {icon ? <IconTile name={icon} tone={red ? 'danger' : 'primary'} size={44} /> : null}
+              <AppText variant="title" weight="bold" accessibilityRole="header" style={{ flex: 1 }}>
+                {title}
+              </AppText>
+            </View>
+          )}
+          {itemName ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                paddingHorizontal: spacing.md + 2,
+                paddingVertical: spacing.sm + 2,
+                borderRadius: radius.sm + 2,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.inset,
+              }}
+            >
+              <MaterialCommunityIcons name="file-document-outline" size={18} color={colors.textSubtle} />
+              <AppText variant="label" weight="semibold" numberOfLines={2} style={{ flex: 1 }}>
+                {itemName}
+              </AppText>
+            </View>
+          ) : null}
+          {message ? (
+            <AppText variant="label" color="textMuted" align={destructive ? 'center' : undefined}>
+              {message}
+            </AppText>
+          ) : null}
           {children}
           <View style={[styles.actions, { gap: spacing.sm }]}>
-            <Button label={cancelLabel} onPress={onCancel} variant="secondary" style={styles.action} />
-            <Button label={confirmLabel} onPress={onConfirm} variant={destructive ? 'danger' : 'primary'} style={styles.action} />
+            <Button label={cancelLabel} onPress={cancel} variant="quiet" style={{ flex: 2 }} />
+            <Button
+              label={label}
+              icon={destructive ? 'trash-can-outline' : 'check'}
+              onPress={confirm}
+              variant={red ? 'danger' : 'primary'}
+              style={{ flex: 3 }}
+            />
           </View>
         </View>
       </View>
@@ -108,7 +191,6 @@ export function useConfirm() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  box: { width: '100%', maxWidth: 420, borderWidth: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  action: { flexGrow: 1, flexBasis: 120 },
+  box: { width: '100%', maxWidth: 420, borderWidth: 1.2 },
+  actions: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
 });

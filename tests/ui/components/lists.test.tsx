@@ -33,18 +33,20 @@ describe('PaginationBar', () => {
   it('moves between pages and stops at the ends', async () => {
     const onChange = jest.fn();
     const { rerender } = await renderWithProviders(<PaginationBar page={1} totalPages={3} totalCount={1250} onChange={onChange} />);
-    expect(screen.getByText('الصفحة 1 من 3')).toBeOnTheScreen();
+    expect(screen.getByText('صفحة 1 من 3')).toBeOnTheScreen();
     expect(screen.getByText('1,250 عنصر')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'السابقة' })).toBeDisabled();
-    await fireEvent.press(screen.getByRole('button', { name: 'التالية' }));
+    expect(screen.getByRole('button', { name: 'السابق' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'التالي' }));
     expect(onChange).toHaveBeenCalledWith(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'الصفحة 3' }));
+    expect(onChange).toHaveBeenCalledWith(3);
 
     await rerender(<PaginationBar page={3} totalPages={3} onChange={onChange} />);
-    expect(screen.getByRole('button', { name: 'التالية' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled();
   });
 
   it('is hidden for a single page', async () => {
     await renderWithProviders(<PaginationBar page={1} totalPages={1} onChange={jest.fn()} />);
-    expect(screen.queryByText(/الصفحة/)).toBeNull();
+    expect(screen.queryByText(/صفحة/)).toBeNull();
   });
 });

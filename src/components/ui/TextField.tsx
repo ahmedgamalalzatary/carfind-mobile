@@ -38,6 +38,7 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
           styles.box,
           {
             borderColor,
+            borderWidth: focused || error ? 1.8 : 1,
             borderRadius: radius.md,
             backgroundColor: editable ? colors.input : colors.surfaceRaised,
             minHeight: touchTarget + 4,
@@ -100,6 +101,6 @@ export function TextField({ label, hint, error, secure = false, ltr = false, edi
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5 },
+  box: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, paddingVertical: 10 },
 });

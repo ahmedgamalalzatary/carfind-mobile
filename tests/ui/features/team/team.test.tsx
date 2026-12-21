@@ -67,7 +67,7 @@ describe('TeamScreen', () => {
 
     await fireEvent.changeText(screen.getByPlaceholderText('بحث بالاسم'), 'سارة');
     await waitFor(() => expect(all(fetchMock).some((r) => r.query.get('searchTerm') === 'سارة')).toBe(true));
-    await fireEvent.press(screen.getByRole('button', { name: 'التالية' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'التالي' }));
     await waitFor(() => expect(all(fetchMock).some((r) => r.query.get('pageNumber') === '2')).toBe(true));
   });
 

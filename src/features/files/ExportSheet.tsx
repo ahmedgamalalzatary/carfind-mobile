@@ -1,10 +1,10 @@
 // Getting a file from the server onto the phone (contract 4): download it, then save it to a place
 // the user picks or share it.
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
-import { AppText, Button, SectionHeader, Sheet, useToast } from '@/components/ui';
+import { Button, SectionHeader, Sheet, useToast, WaitingDialog } from '@/components/ui';
 import { MIME, saveToDevice, shareFile } from '@/lib/files';
 import { useTheme } from '@/theme';
 
@@ -24,7 +24,7 @@ type State =
   | { step: 'ready'; title: string; uri: string; mimeType: string };
 
 export function ExportProvider({ children }: { children: ReactNode }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const toast = useToast();
   const [state, setState] = useState<State>({ step: 'idle' });
   const controller = useRef<AbortController | null>(null);
@@ -72,14 +72,9 @@ export function ExportProvider({ children }: { children: ReactNode }) {
   return (
     <ExportContext.Provider value={start}>
       {children}
-      <Sheet visible={state.step !== 'idle'} title={state.step === 'idle' ? '' : state.title} icon="download-outline" onClose={close}>
-        {state.step === 'downloading' ? (
-          <View style={{ alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <AppText>جارٍ تجهيز الملف…</AppText>
-            <Button label="إلغاء" variant="secondary" onPress={close} />
-          </View>
-        ) : state.step === 'ready' ? (
+      <WaitingDialog visible={state.step === 'downloading'} title={state.step === 'downloading' ? state.title : undefined} message="جارٍ تجهيز الملف…" onAction={close} />
+      <Sheet visible={state.step === 'ready'} title={state.step === 'ready' ? state.title : ''} icon="download-outline" onClose={close}>
+        {state.step === 'ready' ? (
           <View style={{ gap: spacing.md }}>
             <SectionHeader title={fileNameOf(state.uri)} subtitle="الملف جاهز" icon="file-check-outline" tone="success" />
             <Button label="حفظ على الهاتف" icon="content-save-outline" onPress={() => void save()} fullWidth />
