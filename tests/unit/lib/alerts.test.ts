@@ -3,6 +3,14 @@ import { Vibration } from 'react-native';
 
 import { alerts, VIBRATION } from '@/lib/alerts';
 
+import { playAlarm, stopAlarm } from '../../../modules/carfind-foreground';
+
+jest.mock('../../../modules/carfind-foreground', () => ({
+  ...jest.requireActual('../../../modules/carfind-foreground'),
+  playAlarm: jest.fn(() => false),
+  stopAlarm: jest.fn(),
+}));
+
 const player = jest.requireMock<{ mockPlayer: { play: jest.Mock; pause: jest.Mock; seekTo: jest.Mock; volume: number } }>(
   'expo-audio',
 ).mockPlayer;
@@ -26,6 +34,17 @@ describe('alerts', () => {
     expect(player.seekTo).toHaveBeenCalledWith(0);
     expect(player.play).toHaveBeenCalled();
     expect(Vibration.vibrate).toHaveBeenCalledWith(VIBRATION.strong, true);
+  });
+
+  it('plays on the alarm channel where the phone has one, so a turned-down media volume cannot silence it', async () => {
+    jest.mocked(playAlarm).mockReturnValueOnce(true);
+    player.play.mockClear();
+    await alerts.wanted();
+    expect(playAlarm).toHaveBeenCalled();
+    expect(player.play).not.toHaveBeenCalled();
+    jest.mocked(stopAlarm).mockClear();
+    alerts.stop();
+    expect(stopAlarm).toHaveBeenCalled();
   });
 
   it('stops the wanted alert by itself after a while', async () => {

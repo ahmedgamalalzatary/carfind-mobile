@@ -275,8 +275,20 @@ check files, maps, account, group admin, super admin (two steps), final pass.
     left the map instead of closing the open card; "not connected" showed before the first measurement; the hint offered
     dragging with one file; a dragged card slid over a file that cannot move.
   - Fixed in the logic: reordering your own files numbered them from 1, ahead of colleagues' files; they now share out the places they already hold.
-- Not checked yet: iOS, the offline screen, the feel of the vibrations and the sound of the alarms, opening a file from
-  another app, uploads from the phone's file picker, push, a locked screen, and the real server and AI.
+- Vibration confirmed by the owner. The wanted alarm was not heard: the media volume was at 0 during that check, and the app
+  played it on the media channel. Since build 45 Android plays it on the alarm channel, as the first app did (ringer
+  silent or media down no longer mutes it; the phone's alarm volume does). iOS keeps the player, in silent mode too.
+- The map's free servers, rechecked against their rules (2026-12-22): the right tile address, the app's name on every tile
+  and routing request, normal caching, no bulk download, and the "© OpenStreetMap contributors" credit always in sight.
+  They promise nothing and may block an app without notice: then the map is blank (pins and lists still work) and
+  distances are straight-line estimates. Before many people use the app, or if it is sold, move to a paid or own server
+  (the addresses are `OSM_STYLE` in `MapCanvas.tsx` and `OSRM_URL` in `routing.ts`).
+- Not checked yet: iOS; the offline screen; hearing the alarm; picking and uploading files; opening a file from another app;
+  push; a locked screen; the real server and AI with this design. Popups not opened on the phone: creating accounts,
+  promote and demote, row limit, file usage, converting and editing the archive. Fixed but not seen again there: the
+  "delete all" cancel button, the selected-count badge in the sorting history, the hint with one file, the side of the
+  values in the wanted popup, check-file details and team-location list, and back on the team map.
+- Open choice: the "resume" button is brown for easier reading; the first app's was orange.
 
 ## Order and dependencies
 

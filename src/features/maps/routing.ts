@@ -2,6 +2,7 @@
 // public routing server (free, no key: one table request per 50 cars). When it fails or times out,
 // the straight-line estimate is used instead. Only coordinates are sent, never plates.
 import { estimateByLine, straightKm, type Distance, type Point } from './rules';
+import { userAgent } from './userAgent';
 
 export const OSRM_URL = 'https://router.project-osrm.org';
 const PER_REQUEST = 50;
@@ -19,6 +20,7 @@ async function roadTable(origin: Point, targets: Target[], fetchImpl: typeof fet
   try {
     const points = [origin, ...targets].map(coordinate).join(';');
     const response = await fetchImpl(`${OSRM_URL}/table/v1/driving/${points}?sources=0&annotations=distance,duration`, {
+      headers: { 'User-Agent': userAgent() },
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`OSRM ${response.status}`);

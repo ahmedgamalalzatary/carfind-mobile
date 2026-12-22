@@ -150,6 +150,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
             extraProguardRules: [
               '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
               '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+              // The map's C++ side finds its Java classes by name.
+              '-keep class org.maplibre.** { *; }',
             ].join('\n'),
           },
           ...(firebaseIos ? { ios: { useFrameworks: 'static' } } : {}),

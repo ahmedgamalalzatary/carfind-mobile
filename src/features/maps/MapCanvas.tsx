@@ -12,16 +12,16 @@ import {
   type MapRef,
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
-import * as Application from 'expo-application';
 import * as Location from 'expo-location';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
-import { View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import type { Point } from './rules';
+import { userAgent } from './userAgent';
 
 const OSM_STYLE: StyleSpecification = {
   version: 8,
@@ -55,7 +55,7 @@ function nameTheApp() {
   TransformRequestManager.addHeader({
     match: 'tile\\.openstreetmap\\.org',
     name: 'User-Agent',
-    value: `CarFind/${Application.nativeApplicationVersion ?? '1'} (${Application.applicationId ?? 'com.bittech.carfind'})`,
+    value: userAgent(),
   });
 }
 
@@ -73,6 +73,7 @@ export function MapCanvas({ initial, onPress, children, ref }: { initial: LngLat
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const [userShown, setUserShown] = useState(false);
+  const { colors, radius, spacing } = useTheme();
 
   nameTheApp();
 
@@ -104,29 +105,42 @@ export function MapCanvas({ initial, onPress, children, ref }: { initial: LngLat
   }));
 
   return (
-    <Map
-      ref={map}
-      style={{ flex: 1 }}
-      mapStyle={OSM_STYLE}
-      logo={false}
-      attribution
-      attributionPosition={{ bottom: 8, right: 8 }}
-      compass={false}
-      touchPitch={false}
-      onPress={() => {
-        // A tap on a pin may reach the map too.
-        if (Date.now() - pinPressedAt > PIN_TAP_MS) onPress?.();
-      }}
-    >
-      <Camera
-        ref={camera}
-        minZoom={3}
-        maxZoom={19}
-        initialViewState={initial ? { bounds: initial } : { center: [RIYADH.longitude, RIYADH.latitude], zoom: 10 }}
-      />
-      {userShown ? <NativeUserLocation /> : null}
-      {children}
-    </Map>
+    <View style={{ flex: 1 }}>
+      <Map
+        ref={map}
+        style={{ flex: 1 }}
+        mapStyle={OSM_STYLE}
+        logo={false}
+        attribution={false}
+        compass={false}
+        touchPitch={false}
+        onPress={() => {
+          // A tap on a pin may reach the map too.
+          if (Date.now() - pinPressedAt > PIN_TAP_MS) onPress?.();
+        }}
+      >
+        <Camera
+          ref={camera}
+          minZoom={3}
+          maxZoom={19}
+          initialViewState={initial ? { bounds: initial } : { center: [RIYADH.longitude, RIYADH.latitude], zoom: 10 }}
+        />
+        {userShown ? <NativeUserLocation /> : null}
+        {children}
+      </Map>
+      {/* Always in sight: OpenStreetMap does not allow its credit behind a button, as the library shows it. */}
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="خرائط OpenStreetMap"
+        hitSlop={8}
+        onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined)}
+        style={{ position: 'absolute', bottom: 4, end: 4, paddingHorizontal: spacing.xs, borderRadius: radius.sm, backgroundColor: `${colors.surface}D9` }}
+      >
+        <AppText variant="caption" style={{ fontSize: 10, lineHeight: 16 }}>
+          © OpenStreetMap contributors
+        </AppText>
+      </Pressable>
+    </View>
   );
 }
 

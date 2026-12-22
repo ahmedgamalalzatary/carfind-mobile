@@ -8,6 +8,8 @@ type CarfindForegroundModule = {
   stop(): boolean;
   isInCall(): boolean;
   ensureChannel?(id: string, name: string): boolean;
+  playAlarm?(): boolean;
+  stopAlarm?(): void;
 };
 
 const native = requireOptionalNativeModule<CarfindForegroundModule>('CarfindForeground');
@@ -28,6 +30,23 @@ export const foregroundService = {
     }
   },
 };
+
+/** The wanted-plate voice on Android's alarm channel; false where there is none (iOS, tests), so the caller plays it itself. */
+export function playAlarm(): boolean {
+  try {
+    return native?.playAlarm?.() ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function stopAlarm(): void {
+  try {
+    native?.stopAlarm?.();
+  } catch {
+    // Nothing to stop.
+  }
+}
 
 /** Creates the Android notification channel pushes arrive on (no-op elsewhere). */
 export function ensureNotificationChannel(id: string, name: string): void {

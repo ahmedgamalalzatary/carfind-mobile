@@ -66,7 +66,7 @@ export function CarsListSheet({ title, cars, startTab, distances, nearest, onNea
         >
           <Icon name={nearest ? 'crosshairs-gps' : 'crosshairs'} color={nearest ? 'teal' : 'textMuted'} />
           <AppText variant="caption" weight="semibold" style={{ flex: 1 }}>
-            {nearest ? 'مرتبة بالأقرب إليك في طريق القيادة' : 'حدد موقعك لحساب مسافة القيادة لكل سيارة'}
+            {nearest ? 'مرتبة بالأقرب إليك في طريق القيادة (OSRM)' : 'حدد موقعك لحساب مسافة القيادة لكل سيارة'}
           </AppText>
           <Button
             label={nearest ? 'إلغاء الترتيب' : 'الترتيب بالأقرب'}

@@ -4,6 +4,8 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Vibration } from 'react-native';
 
+import { playAlarm, stopAlarm } from '../../modules/carfind-foreground';
+
 /** Android patterns: wait, buzz, wait, buzz… (ms). iOS buzzes with its own fixed length. */
 export const VIBRATION = {
   strong: [0, 700, 200, 700, 200, 700],
@@ -63,7 +65,8 @@ export const alerts = {
     const mine = generation;
     Vibration.vibrate([...VIBRATION.strong], true);
     stopTimer = setTimeout(() => alerts.stop(), WANTED_MAX_MS);
-    await playWantedSound(mine);
+    // Android has an alarm channel of its own; elsewhere the player below is as loud as the media volume.
+    if (!playAlarm()) await playWantedSound(mine);
   },
   /** A clean plate from a manual check. */
   clean() {
@@ -87,6 +90,7 @@ export const alerts = {
     if (stopTimer) clearTimeout(stopTimer);
     stopTimer = null;
     Vibration.cancel();
+    stopAlarm();
     try {
       player?.pause();
     } catch {
