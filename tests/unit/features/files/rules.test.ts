@@ -1,12 +1,14 @@
 import {
   activeCheckFile,
   checkFileProblem,
+  bankInFileName,
   CHECK_FILE_RULES,
   dataFileAccess,
   DATA_FILE_RULES,
   dropIndex,
   filterCheckFiles,
   importOutcome,
+  knownBank,
   isImporting,
   moveFileTo,
   quotaInfo,
@@ -127,6 +129,26 @@ describe('dropIndex', () => {
   });
 });
 
+describe('bank names', () => {
+  const banks = [
+    { name: 'الراجحي', plateCount: 900 },
+    { name: 'البنك الأهلي', plateCount: 40 },
+    { name: 'الأهلي', plateCount: 5 },
+  ];
+
+  it('finds the bank meant by a name typed another way', () => {
+    expect(knownBank('الراجحي', banks)?.name).toBe('الراجحي');
+    expect(knownBank('  البنك  الاهلى ', banks)?.name).toBe('البنك الأهلي');
+    expect(knownBank('الرياض', banks)).toBeNull();
+    expect(knownBank('', banks)).toBeNull();
+  });
+
+  it("reads the bank from the file's name, the longest name first", () => {
+    expect(bankInFileName('محفظة_البنك_الاهلي_ديسمبر.xlsx', banks)?.name).toBe('البنك الأهلي');
+    expect(bankInFileName('r.xlsx', banks)).toBeNull();
+  });
+});
+
 describe('checkFileProblem', () => {
   it('accepts Excel and CSV within the size', () => {
     expect(checkFileProblem({ name: 'a.xlsx', size: 1000 }, DATA_FILE_RULES)).toBeNull();
@@ -136,8 +158,13 @@ describe('checkFileProblem', () => {
   it('refuses other types, empty and too big files', () => {
     expect(checkFileProblem({ name: 'a.pdf', size: 10 }, DATA_FILE_RULES)).toBe('اختر ملف Excel أو CSV.');
     expect(checkFileProblem({ name: 'a.xlsx', size: 0 }, DATA_FILE_RULES)).toBe('الملف فارغ.');
-    expect(checkFileProblem({ name: 'a.xlsx', size: 51 * 1024 * 1024 }, CHECK_FILE_RULES)).toBe('حجم الملف أكبر من 50 م.ب.');
-    expect(checkFileProblem({ name: 'a.xlsx', size: 201 * 1024 * 1024 }, DATA_FILE_RULES)).toBe('حجم الملف أكبر من 200 م.ب.');
+    expect(checkFileProblem({ name: 'a.xlsx', size: 51 * 1024 * 1024 }, CHECK_FILE_RULES)).toBe('حجم الملف أكبر من 47 م.ب.');
+    expect(checkFileProblem({ name: 'a.xlsx', size: 201 * 1024 * 1024 }, DATA_FILE_RULES)).toBe('حجم الملف أكبر من 190 م.ب.');
+  });
+
+  it('refuses what the server would cut off: its limits are for the whole request, in decimal megabytes', () => {
+    expect(checkFileProblem({ name: 'a.xlsx', size: 50_000_000 }, CHECK_FILE_RULES)).not.toBeNull();
+    expect(checkFileProblem({ name: 'a.xlsx', size: 200_000_000 }, DATA_FILE_RULES)).not.toBeNull();
   });
 });
 

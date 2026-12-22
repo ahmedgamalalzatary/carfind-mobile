@@ -1,9 +1,9 @@
 // The cards above the live table, as in the first app: the counters with the network speed and the search,
 // the session details, the strip that sums them up, and the check files.
-import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, CollapsibleCard, Icon, IconTile, Popup, SearchBox, SectionHeader, TextField, type IconName } from '@/components/ui';
+import { AppText, Badge, Button, Card, CollapsibleCard, Icon, IconTile, Popup, SearchBox, TextField, type IconName } from '@/components/ui';
+import { CheckFilesPanel } from '@/features/files/CheckFilesPanel';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { toneColors, toneInk, useTheme, type Tone } from '@/theme';
@@ -248,32 +248,21 @@ export function LiveGpsBanner({ gps }: { gps: { state: GpsState; fix: () => Prom
   );
 }
 
-/** The bank lists the plates are checked against, and which one counts now. */
-export function CheckFilesCard({ activeFile, missing }: { activeFile: string | null; missing: boolean }) {
+/** The bank lists the plates are checked against, opened in place, and which one counts now. */
+export function CheckFilesCard({ open, onToggle, activeFile, missing }: { open: boolean; onToggle: () => void; activeFile: string | null; missing: boolean }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="ملفات التشييك"
-      onPress={() => {
+    <CollapsibleCard
+      title="ملفات التشييك"
+      subtitle={activeFile ? `المرجع النشط: ${activeFile}` : 'قوائم البنوك للوحات المطلوبة'}
+      icon="folder-account"
+      badge={activeFile ? <Badge text="معتمد" tone="primary" /> : missing ? <Badge text="غير محدد" tone="warning" /> : null}
+      open={open}
+      onToggle={() => {
         tick.selection();
-        router.push('/check-files');
+        onToggle();
       }}
-      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
     >
-      <Card>
-        <SectionHeader
-          plain
-          title="ملفات التشييك"
-          subtitle={activeFile ? `المرجع النشط: ${activeFile}` : 'قوائم البنوك للوحات المطلوبة'}
-          icon="folder-account"
-          trailing={
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {activeFile ? <Badge text="معتمد" tone="primary" /> : missing ? <Badge text="غير محدد" tone="warning" /> : null}
-              <Icon name="chevron-left" size={24} color="textMuted" />
-            </View>
-          }
-        />
-      </Card>
-    </Pressable>
+      <CheckFilesPanel />
+    </CollapsibleCard>
   );
 }

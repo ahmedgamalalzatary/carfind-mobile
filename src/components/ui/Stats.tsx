@@ -20,7 +20,8 @@ export function StatTile({
   glow = false,
 }: {
   label: string;
-  value: number;
+  /** A count, or a word for a state. */
+  value: number | string;
   icon?: IconName;
   tone?: Tone;
   slim?: boolean;
@@ -28,10 +29,11 @@ export function StatTile({
 }) {
   const { colors, radius, spacing } = useTheme();
   const { strong, soft } = toneColors(colors, tone);
+  const shown = typeof value === 'number' ? formatNumber(value) : value;
   return (
     <View
       accessible
-      accessibilityLabel={`${label}: ${formatNumber(value)}`}
+      accessibilityLabel={`${label}: ${shown}`}
       style={{
         flexGrow: 1,
         flexBasis: slim ? 0 : 96,
@@ -54,7 +56,7 @@ export function StatTile({
         adjustsFontSizeToFit={slim}
         style={{ color: tone === 'neutral' ? colors.text : strong }}
       >
-        {formatNumber(value)}
+        {shown}
       </AppText>
       <AppText variant="caption" weight="semibold" color="textMuted" align="center" numberOfLines={1} adjustsFontSizeToFit={slim} minimumFontScale={0.8}>
         {label}

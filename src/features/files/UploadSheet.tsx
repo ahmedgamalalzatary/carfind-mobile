@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import type { TransferProgress } from '@/api/client';
 import { ApiError, toApiError } from '@/api/errors';
-import { Banner, Button, Card, DropZone, ProgressBar, SectionHeader, Sheet, TextField } from '@/components/ui';
+import { Banner, Button, Card, DropZone, ProgressBar, SectionHeader, Sheet, TextField, type IconName } from '@/components/ui';
 import { formatBytes } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -24,24 +24,37 @@ export const DUPLICATE_NAME_MESSAGE = 'يوجد ملف بنفس الاسم. غي
 export function UploadSheet({
   visible,
   title,
+  subtitle,
+  icon = 'cloud-upload-outline',
   rules,
   onClose,
   run,
+  before,
   extra,
+  pickLabel = 'اختيار ملف',
+  onPicked,
   canSubmit = true,
   submitLabel = 'رفع',
+  submitIcon = 'cloud-upload',
   renameable = true,
 }: {
   visible: boolean;
   title: string;
+  subtitle?: string;
+  icon?: IconName;
   rules: UploadRules;
   onClose: () => void;
   /** Uploads the staged file; throws ApiError on refusal. The sheet closes when it resolves. */
   run: UploadRun;
-  /** Extra fields under the file (password, bank). */
+  /** Fields over the file (which bank). */
+  before?: ReactNode;
+  pickLabel?: string;
+  onPicked?: (file: PickedFile) => void;
+  /** Extra fields under the file (password). */
   extra?: ReactNode;
   canSubmit?: boolean;
   submitLabel?: string;
+  submitIcon?: IconName;
   /** Let the user choose the name the server keeps. */
   renameable?: boolean;
 }) {
@@ -84,6 +97,7 @@ export function UploadSheet({
     }
     setFile(picked);
     setName(picked.name);
+    onPicked?.(picked);
   };
 
   const submit = async () => {
@@ -118,15 +132,16 @@ export function UploadSheet({
   };
 
   return (
-    <Sheet visible={visible} title={title} icon="cloud-upload-outline" onClose={close}>
+    <Sheet visible={visible} title={title} subtitle={subtitle} icon={icon} onClose={close}>
       <View style={{ gap: spacing.md }}>
+        {before}
         {file ? (
           <Card>
             <SectionHeader title={file.name} subtitle={file.size ? formatBytes(file.size) : undefined} icon="file-excel-outline" tone="success" />
           </Card>
         ) : null}
 
-        <DropZone label={file ? 'اختيار ملف آخر' : 'اختيار ملف'} hint={`Excel أو CSV، حتى ${formatBytes(rules.maxBytes)}.`} onPress={() => void choose()} disabled={uploading} />
+        <DropZone label={file ? 'اختيار ملف آخر' : pickLabel} hint={`Excel أو CSV، حتى ${formatBytes(rules.maxBytes)}.`} onPress={() => void choose()} disabled={uploading} />
 
         {file && renameable ? (
           <TextField
@@ -154,6 +169,7 @@ export function UploadSheet({
         ) : (
           <Button
             label={duplicate ? 'تغيير اسم الملف وإعادة الرفع' : submitLabel}
+            icon={submitIcon}
             onPress={() => void submit()}
             disabled={!file || !canSubmit}
             fullWidth

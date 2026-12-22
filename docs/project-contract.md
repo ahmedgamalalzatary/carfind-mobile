@@ -251,12 +251,14 @@ Two tabs: **Sorting** and **Referral history**.
   **Duplicate name** → offer "تغيير اسم الملف وإعادة الرفع" with a new name.
 - Append rows to own file (`POST .../{id}/append`), download own file, delete own file (confirm).
 
-**8.2 Check files (ملفات التشييك)** — page reachable from sorting and live check
+**8.2 Check files (ملفات التشييك)** — inside a card on the live check page, and on a page of its own from sorting
 - List with search, filter all / active / disabled; card: name, total plates, uploader, upload time.
-- Set as active reference / deactivate (`PATCH .../{id}/toggle-active`). Warning when none is active.
-- Upload (`canManageCheckFiles`): Excel or CSV, not empty, max 50 MB, progress + cancel.
+- Set as active reference / deactivate (`PATCH .../{id}/toggle-active`). Warning when none is active. A running live check
+  keeps the file it started with; that file cannot be deleted from this phone while the session runs.
+- Upload (`canManageCheckFiles`): Excel or CSV, not empty, max 47 MB, progress + cancel. (The server's limit is
+  50,000,000 bytes for the whole request, and 200,000,000 for data files: 190 MB here.)
 - **Replace one bank's plates** in the active file: choose the bank (from `GET /api/check-files/banks`, with plate
-  counts, or type a name) + an Excel/CSV file → result: deleted, inserted, duplicates skipped, columns detected
+  counts, type a name, or let the file's name say it; a name spelt another way means the same bank) + an Excel/CSV file → result: deleted, inserted, duplicates skipped, columns detected
   (plate, vehicle type, chassis).
 - Download / share (`GET .../{id}/export`), delete (confirm).
 

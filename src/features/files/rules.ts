@@ -114,10 +114,10 @@ export function dropIndex(heights: number[], gap: number, from: number, dy: numb
 export type UploadRules = { maxBytes: number; extensions: string[] };
 
 const SPREADSHEETS = ['.xlsx', '.xlsm', '.xltx', '.xltm', '.xlsb', '.xls', '.csv'];
-/** Backend DataFileService: 200 MB. */
-export const DATA_FILE_RULES: UploadRules = { maxBytes: 200 * 1024 * 1024, extensions: SPREADSHEETS };
-/** Backend CheckFileService: 50 MB. */
-export const CHECK_FILE_RULES: UploadRules = { maxBytes: 50 * 1024 * 1024, extensions: SPREADSHEETS };
+/** The server takes requests up to 200,000,000 bytes (DataFilesController), a little under 191 of these megabytes. */
+export const DATA_FILE_RULES: UploadRules = { maxBytes: 190 * 1024 * 1024, extensions: SPREADSHEETS };
+/** Up to 50,000,000 bytes (CheckFilesController), a little under 48. */
+export const CHECK_FILE_RULES: UploadRules = { maxBytes: 47 * 1024 * 1024, extensions: SPREADSHEETS };
 
 const extensionOf = (name: string) => {
   const dot = name.lastIndexOf('.');
@@ -156,6 +156,30 @@ export function filterCheckFiles(files: CheckFile[], search: string, filter: Che
       (filter === 'all' || (filter === 'active' ? f.isActive : !f.isActive)) &&
       (!term || f.fileName.toLowerCase().includes(term) || f.uploaderName.toLowerCase().includes(term)),
   );
+}
+
+type NamedBank = { name: string; plateCount: number };
+
+/** A bank's name without what people write differently: spaces, dashes, hamza, taa marbuta. */
+const plainName = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[\s_\-\u0640\u064B-\u065F]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+
+/** The bank in the list that a typed name means, or null for a new one. The server compares names letter by letter. */
+export function knownBank<T extends NamedBank>(typed: string, banks: T[]): T | null {
+  const wanted = plainName(typed);
+  if (!wanted) return null;
+  return banks.find((b) => b.name === typed.trim()) ?? banks.find((b) => plainName(b.name) === wanted) ?? null;
+}
+
+/** The bank a file is about, by its name; of several, the longest name ("البنك الأهلي" before "الأهلي"). */
+export function bankInFileName<T extends NamedBank>(fileName: string, banks: T[]): T | null {
+  const name = plainName(baseName(fileName));
+  return [...banks].sort((a, b) => b.name.length - a.name.length).find((b) => plainName(b.name) && name.includes(plainName(b.name))) ?? null;
 }
 
 export const activeCheckFile = (files: CheckFile[]) => files.find((f) => f.isActive) ?? null;

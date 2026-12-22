@@ -6,7 +6,7 @@ import { useAudioStream } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { afterPopup, AvoidKeyboard, Button, ThemedRefreshControl, useToast } from '@/components/ui';
 import { CheckResultSheet } from '@/features/checks/CheckResultSheet';
@@ -75,7 +75,7 @@ export function useLiveSession(depsOverride?: LiveDeps): LiveSession {
 }
 
 type Sheet = { kind: 'network' } | { kind: 'convert' } | { kind: 'edit' | 'details'; row: LiveRow };
-type Section = 'info' | 'manual';
+type Section = 'info' | 'manual' | 'files';
 
 /** `focused`: the page is the one on the screen (the network is measured only then, or while listening). */
 export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focused?: boolean }) {
@@ -101,13 +101,16 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
   const [pulling, setPulling] = useState(false);
   const page = useRef<ScrollViewInstance>(null);
   const tableY = useRef(0);
+  const filesY = useRef(0);
 
   const reference = checkFiles.data ? activeCheckFile(checkFiles.data) : null;
   const noReference = checkFiles.isSuccess && !reference;
   const idle = status === 'idle';
   const counts = countPlates(totals.data?.sessions ?? [], totals.data?.askedAt ?? null, plates);
   const found = alarmShown ? wanted.at(-1) : undefined;
-  const sheetOpen = sheet !== null;
+  // iOS shows one popup at a time, and the files card may have one of its own open.
+  const filesInTheWay = open === 'files' && Platform.OS === 'ios';
+  const sheetOpen = sheet !== null || filesInTheWay;
 
   useEffect(() => {
     if (userId) useLiveStore.getState().belongTo(userId);
@@ -120,6 +123,7 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
           // A found car comes before anything else that is open.
           Keyboard.dismiss();
           setSheet(null);
+          if (filesInTheWay) setOpen(null);
           if (sheetOpen) afterPopup(() => setAlarmShown(true));
           else setAlarmShown(true);
         }
@@ -131,7 +135,7 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
         }
         if (before.status !== 'idle' && now.status === 'idle') void refreshChecks(queryClient);
       }),
-    [queryClient, sheetOpen, spacing.sm],
+    [filesInTheWay, queryClient, sheetOpen, spacing.sm],
   );
 
   const start = async () => {
@@ -163,7 +167,10 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
 
   const toggle = (section: Section) => () => setOpen((current) => (current === section ? null : section));
   const close = () => setSheet(null);
-  const openFiles = () => router.push('/check-files');
+  const openFiles = () => {
+    setOpen('files');
+    setTimeout(() => page.current?.scrollTo({ y: filesY.current - spacing.sm, animated: true }), 100);
+  };
   const showNetwork = () => setSheet({ kind: 'network' });
   const details = sheet?.kind === 'details' ? sheet.row : null;
 
@@ -180,7 +187,9 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
         <LiveStrip running={!idle} gps={gps.state} />
         <LiveGpsBanner gps={gps} />
         <ManualCheckCard open={open === 'manual'} onToggle={toggle('manual')} info={info} gps={gps} />
-        <CheckFilesCard activeFile={reference?.fileName ?? null} missing={noReference} />
+        <View onLayout={({ nativeEvent }) => (filesY.current = nativeEvent.layout.y)}>
+          <CheckFilesCard open={open === 'files'} onToggle={toggle('files')} activeFile={reference?.fileName ?? null} missing={noReference} />
+        </View>
         <View onLayout={({ nativeEvent }) => (tableY.current = nativeEvent.layout.y)}>
           <LivePlates
             search={search}
