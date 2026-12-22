@@ -1,6 +1,7 @@
 import {
   accountProblem,
   atTime,
+  broadcastFrom,
   exactDateProblem,
   filterGroups,
   filterUsers,
@@ -11,6 +12,7 @@ import {
   subscriptionPreview,
   subscriptionState,
   subscriptionText,
+  userGroups,
   userKpis,
   type GroupRow,
   type UserRow,
@@ -44,6 +46,30 @@ const group = (overrides: Partial<GroupRow> = {}): GroupRow => ({
   createdAt: '2026-11-01T00:00:00Z',
   maxDataFileRows: null,
   ...overrides,
+});
+
+describe('broadcastFrom', () => {
+  it('needs a message, and leaves an empty title to the server', () => {
+    expect(broadcastFrom('عنوان', '  \n ')).toEqual({ problem: 'اكتب نص الإشعار.' });
+    expect(broadcastFrom('  ', ' صيانة الليلة ')).toEqual({ body: { message: 'صيانة الليلة' } });
+    expect(broadcastFrom(' تنبيه ', 'صيانة')).toEqual({ body: { title: 'تنبيه', message: 'صيانة' } });
+  });
+
+  it("keeps to the server's lengths", () => {
+    expect(broadcastFrom('ع'.repeat(200), 'ن'.repeat(1000))).toHaveProperty('body');
+    expect(broadcastFrom('ع'.repeat(201), 'ن')).toEqual({ problem: 'عنوان الإشعار لا يزيد عن 200 حرف.' });
+    expect(broadcastFrom('', 'ن'.repeat(1001))).toEqual({ problem: 'نص الإشعار لا يزيد عن 1000 حرف.' });
+  });
+});
+
+describe('userGroups', () => {
+  it('names each group the users are in once, the largest first', () => {
+    const inJeddah = { groupId: 'g2', groupName: 'جدة' };
+    expect(userGroups([user(), user(inJeddah), user(inJeddah), user({ groupId: null, groupName: null })])).toEqual([
+      { id: 'g2', name: 'جدة', count: 2 },
+      { id: 'g1', name: 'الرياض', count: 1 },
+    ]);
+  });
 });
 
 describe('super admin rules', () => {

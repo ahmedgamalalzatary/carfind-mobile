@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
-import { AppText, Badge, Button, Card, Icon, IconTile, PersonHero, ThemedRefreshControl, type IconName } from '@/components/ui';
+import { AppText, Badge, Button, Card, Icon, IconTile, OverviewTile, PersonHero, ThemedRefreshControl, type IconName } from '@/components/ui';
 import { CardHead } from '@/features/account/CardHead';
 import { useMyGroup } from '@/features/auth/queries';
 import { ROLE_LABELS } from '@/features/auth/types';
@@ -51,8 +51,8 @@ export function AdminOverviewScreen() {
       </PersonHero>
 
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <Tile icon="account-group" color="teal" value={count.isSuccess ? formatNumber(count.data) : count.isError ? '—' : '…'} label="الباحثون في المجموعة" />
-        <Tile icon={link.icon} color={link.color} value={link.text} label="الاتصال بالخادم" />
+        <OverviewTile icon="account-group" color="teal" value={count.isSuccess ? formatNumber(count.data) : count.isError ? '—' : '…'} label="الباحثون في المجموعة" />
+        <OverviewTile icon={link.icon} color={link.color} value={link.text} label="الاتصال بالخادم" />
       </View>
       {group.isError || count.isError ? (
         <View style={{ gap: spacing.sm }}>
@@ -82,20 +82,5 @@ export function AdminOverviewScreen() {
 
       <Button label="تسجيل الخروج من الحساب" icon="logout" variant="dangerOutline" onPress={askLogout} fullWidth style={{ backgroundColor: colors.dangerSoft }} />
     </ScrollView>
-  );
-}
-
-function Tile({ icon, color, value, label }: { icon: IconName; color: keyof ColorTokens; value: string; label: string }) {
-  const { spacing } = useTheme();
-  return (
-    <Card style={{ flex: 1, gap: spacing.xs }}>
-      <Icon name={icon} size={26} color={color} />
-      <AppText variant="headline" weight="bold">
-        {value}
-      </AppText>
-      <AppText variant="caption" color="textMuted">
-        {label}
-      </AppText>
-    </Card>
   );
 }

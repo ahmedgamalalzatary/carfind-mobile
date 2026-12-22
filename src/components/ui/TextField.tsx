@@ -23,9 +23,11 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> &
   icon?: IconName;
   /** At the end of the box: a clear button. */
   trailing?: ReactNode;
+  /** A tall box for a message, written from its top. */
+  boxHeight?: number;
 };
 
-export function TextField({ label, hideLabel = false, hint, error, secure = false, ltr = false, editable = true, icon, trailing, ...input }: TextFieldProps) {
+export function TextField({ label, hideLabel = false, hint, error, secure = false, ltr = false, editable = true, icon, trailing, boxHeight, ...input }: TextFieldProps) {
   const { colors, radius, spacing, type, fontFamily, touchTarget } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -81,6 +83,7 @@ export function TextField({ label, hideLabel = false, hint, error, secure = fals
               writingDirection: ltr ? 'ltr' : 'rtl',
               textAlign: ltr ? 'left' : 'right',
             },
+            boxHeight ? { minHeight: boxHeight, textAlignVertical: 'top' } : null,
           ]}
         />
         {secure ? (

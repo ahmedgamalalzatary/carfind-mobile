@@ -1,5 +1,5 @@
 // What the super admin does to a group or an account after a question (contract 13): turn it on or off, reset
-// its phone, take it out of a group, delete it. Used from the cards and from the sheets, which close first.
+// its phone, take it out of a group, make it an admin, delete it. Used from the cards and from the sheets, which close first.
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/api';
@@ -8,7 +8,7 @@ import { useConfirm, useToast } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { useSession } from '@/stores/session';
 
-import { deleteAccount, deleteGroup, removeFromGroup, resetDevice, toggleAccount, toggleGroup, type AccountKind } from './api';
+import { deleteAccount, deleteGroup, promoteUser, removeFromGroup, resetDevice, toggleAccount, toggleGroup, type AccountKind } from './api';
 import { refreshAll } from './queries';
 import type { AdminRow, GroupRow, UserRow } from './rules';
 
@@ -94,13 +94,27 @@ export function useSuperActions() {
       const yes = await confirm({
         title: 'إزالة من المجموعة',
         itemName: u.fullName,
-        message: `هل أنت متأكد من إزالة هذا الباحث من «${groupName}»؟`,
+        message: `هل أنت متأكد من إزالة هذا الباحث من «${groupName}»؟ تنتقل ملفاته في المجموعة إلى مشرفها.`,
         icon: 'account-remove',
         confirmIcon: 'account-remove',
         confirmLabel: 'تأكيد الإزالة',
         destructive: true,
       });
       if (yes) await run(() => removeFromGroup(api(), u.id), 'أُزيل المستخدم من المجموعة.');
+    },
+
+    /** Only someone outside any group; the server signs them out. */
+    async promote(u: Pick<Account, 'id' | 'fullName' | 'isActive'>) {
+      const yes = await confirm({
+        title: 'ترقية المستخدم إلى مشرف',
+        itemName: u.fullName,
+        message: `ينتقل الحساب من قائمة الباحثين إلى قائمة المشرفين، ويستطيع إدارة مجموعة بعد تعيينه عليها. يسجّل الدخول من جديد.${u.isActive ? '' : ' الحساب معطل الآن، ويبقى معطلاً بعد الترقية.'}`,
+        icon: 'shield-crown',
+        confirmIcon: 'shield-crown',
+        tone: 'violet',
+        confirmLabel: 'تأكيد الترقية',
+      });
+      if (yes) await run(() => promoteUser(api(), u.id), `أصبح ${u.fullName} مشرفاً. تجده في تبويب «المشرفين».`);
     },
 
     async deleteAccount(kind: AccountKind, a: Account) {

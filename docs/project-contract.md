@@ -112,7 +112,7 @@ dashboard**: section 13 (record/check open from the side menu).
 
 **Side drawer** (all roles): profile, change password, guidelines, settings, logout.
 Admin adds: team members, member locations map, group matched plates, admin & group overview.
-Super admin adds: recording, check.
+Super admin adds: recording, check, a notification to everyone.
 
 **Global**:
 - No-internet page with tips (Wi-Fi/data on, airplane mode off, coverage) and a retry button: after 3 seconds without
@@ -373,7 +373,9 @@ backend's certificate routes stay for other clients; the app calls none of them.
 
 Tabs: Groups, Admins, Users, System & account.
 
-- **Overview**: counts of groups (active of total), admins (active), users (active); refresh; logout.
+- **Overview**: counts of groups, admins and users with how many are active; what needs a look (groups without admin,
+  users without group, expired subscriptions, disabled accounts); whether the server answers; a notification to
+  everyone (section 14); refresh; logout.
 - **Admins** (`/api/super-admin/admins`): search, list (group managed, record/check chips, subscription), create (name,
   email valid, password min 8), edit (name, email, optional new password), activate/deactivate (confirm; cannot
   deactivate yourself), reset device, subscription, features (record / check switches).
@@ -381,11 +383,13 @@ Tabs: Groups, Admins, Users, System & account.
   .../{id}/demote-to-user`), and delete (`DELETE /api/super-admin/users/{id}`, which also removes their own files,
   recordings and checks).
 - **Users** (`/api/super-admin/users`): search (name, email, group), filters all / active / disabled / without group /
-  expired subscription + by group; KPIs. Create (name, email, password, optional group via lookup, permissions: manage
+  expired subscription + by group; KPIs. Create (name, email, password, optional group, permissions: manage
   check files, upload data files, sort). Edit (name, email, optional new password). Activate/deactivate (confirm).
   Reset device. Subscription. Features (record / check). Permissions + sortable data files. Assign to group / move /
   remove from group. Data row limit (number ≥ 0 or unlimited; "set at group level" note). Delete (confirm; the server
-  moves the user's data and check files to the group admin and reports how many).
+  moves the user's data and check files to the group admin and reports how many). Leaving a group hands the files to
+  its admin too; a disabled group takes nobody. Only for a user in no group: become an admin (`POST
+  .../{id}/promote-to-admin`; they sign in again).
 - **Groups** (`/api/super-admin/groups`): search (name/admin), filters all / active / disabled / without admin; KPIs.
   Create (name, admin: required by the server), edit (name), activate/deactivate (confirm; disabling blocks members),
   data row limit, delete (only when empty). An admin leads one group. To change who leads: hand it to an active member
@@ -398,7 +402,7 @@ Tabs: Groups, Admins, Users, System & account.
 - **Subscription sheet** (users and admins): current status; three modes: quick months (+1, +2, +3, +6, +12;
   extends from the current expiry if still valid, else from now; live preview of the new date), exact date + time
   (must be in the future), unlimited. `PUT .../{id}/subscription`.
-- Lookups for pickers: `GET /api/LookUp/{groups|users|admins}?searchTerm=` (search-as-you-type dialog).
+- Pickers search the lists already loaded, as they need more than a name (disabled, already leading a group).
 
 ## 14. Push notifications
 
@@ -406,6 +410,9 @@ Tabs: Groups, Admins, Users, System & account.
   (`POST .../device-token/remove`). Android 13+ asks for notification permission. Failures never block the user.
 - Known pushes: subscription reminders, broadcast messages from the super admin. The backend also sends "new
   certificates" alerts; they show like any other push, with nothing to open in the app.
+- The super admin's broadcast (`POST /api/Notifications/broadcast`): message up to 1000 characters, optional title up to
+  200 (the server puts "CarFind" without one); looked at once more before it goes. The server queues it (202) for every
+  phone with a token and never retries, so after a timeout the app warns before sending again.
 - In foreground: show an in-app toast; in background: system notification (channel "تنبيهات CARFIND").
 
 ## 15. Errors and messages

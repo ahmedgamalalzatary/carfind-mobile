@@ -1,8 +1,8 @@
 // The backend's super admin endpoints: SuperAdminAdminsController, SuperAdminUsersController,
-// SuperAdminGroupsController, SuperAdminFilesController and LookUpController.
+// SuperAdminGroupsController, SuperAdminFilesController, and the broadcast of NotificationsController.
 import type { ApiClient } from '@/api/client';
 
-import type { AdminRow, DeleteResult, GroupRow, Lookup, LookupKind, ScopeFiles, TransferResult, UserPermissions, UserRow } from './rules';
+import type { AdminRow, Broadcast, DeleteResult, GroupRow, ScopeFiles, TransferResult, UserPermissions, UserRow } from './rules';
 
 type Page<T> = { items: T[]; totalCount: number };
 
@@ -64,6 +64,8 @@ export const setSubscription = (
 
 export const setUserRowLimit = (client: ApiClient, id: string, maxRows: number | null) => client.put<number | null>(`${USERS}/${id}/data-row-limit`, { maxRows });
 
+/** A user without a group becomes an admin, who can then be given one. */
+export const promoteUser = (client: ApiClient, id: string) => client.post<AdminRow>(`${USERS}/${id}/promote-to-admin`);
 /** An admin without a group becomes a plain user, with these permissions. */
 export const demoteAdmin = (client: ApiClient, id: string, permissions: UserPermissions) => client.post<UserRow>(`${ADMINS}/${id}/demote-to-user`, permissions);
 
@@ -83,5 +85,5 @@ export const scopeFiles = (client: ApiClient, scope: FilesScope, signal?: AbortS
 export const downloadScopeFile = (client: ApiClient, kind: 'data-files' | 'check-files', id: string, target: string, signal?: AbortSignal) =>
   client.download(`/super-admin/${kind}/${id}/download`, { destination: target, signal });
 
-export const lookup = (client: ApiClient, kind: LookupKind, searchTerm: string, signal?: AbortSignal) =>
-  client.get<Lookup[]>(`/LookUp/${kind}`, { query: { searchTerm: searchTerm.trim() || undefined }, signal });
+/** Queued by the server for every phone with notifications on. */
+export const broadcast = (client: ApiClient, body: Broadcast) => client.post<unknown>('/Notifications/broadcast', body);

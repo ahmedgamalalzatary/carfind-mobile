@@ -1,19 +1,20 @@
-// Pieces the super admin's sheets share (contract 13): saving with the problem shown inside the sheet, the lookup
+// Pieces the super admin's sheets share (contract 13): saving with the problem shown inside the sheet, the group
 // picker, the data row limit, and the three permissions.
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Card, Chip, DetailsBox, Divider, Field, LabeledSwitch, LoadingState, SearchBox, SectionHeader, SelectRow, TextField, type IconName, useToast } from '@/components/ui';
+import { Banner, Button, Chip, DetailsBox, ErrorState, Field, LabeledSwitch, LoadingState, TextField, type IconName, useToast } from '@/components/ui';
 import { PermissionCard } from '@/features/account/PermissionCard';
 import { formatNumber } from '@/lib/format';
-import { useTheme, type Tone } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { setGroupRowLimit, setUserRowLimit, type FilesScope } from './api';
-import { refreshAll, useLookup } from './queries';
-import { rowLimitFrom, rowLimitText, type Lookup, type LookupKind } from './rules';
+import { PickList } from './PickList';
+import { refreshAll, useGroups } from './queries';
+import { rowLimitFrom, rowLimitText, type GroupPick } from './rules';
 
 /**
  * Saves from inside a sheet: what goes wrong is said there (a message would be behind it); when done, `after`
@@ -44,30 +45,20 @@ export function useSave() {
   return { busy, problem, setProblem, save };
 }
 
-/** Search-as-you-type over `GET /api/LookUp/{kind}`; a row picks. */
-export function LookupPanel({ kind, onPick, onCancel }: { kind: LookupKind; onPick: (item: Lookup) => void; onCancel: () => void }) {
-  const { spacing } = useTheme();
-  const [term, setTerm] = useState('');
-  const items = useLookup(kind, term);
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <SearchBox placeholder="ابحث بالاسم" onSearch={setTerm} delayMs={250} />
-      {items.isPending ? (
-        <LoadingState />
-      ) : items.isError ? (
-        <Banner tone="danger" message={items.error.message} />
-      ) : items.data.length ? (
-        <View style={{ gap: spacing.xs }}>
-          {items.data.map((item) => (
-            <SelectRow key={item.id} role="button" label={item.name} icon={kind === 'groups' ? 'account-group-outline' : 'account-outline'} selected={false} onPress={() => onPick(item)} />
-          ))}
-        </View>
-      ) : (
-        <AppText color="textMuted">لا توجد نتائج.</AppText>
-      )}
-      <Button label="رجوع" variant="ghost" onPress={onCancel} fullWidth />
-    </View>
-  );
+/** The groups to put someone in. The one they are in is shown but cannot be picked, nor a disabled one: the server refuses it. */
+export function GroupPicker({ current, picked, onPick }: { current?: string | null; picked: string | null; onPick: (group: GroupPick) => void }) {
+  const groups = useGroups();
+  if (groups.isPending) return <LoadingState label="جارٍ تحميل المجموعات" />;
+  if (groups.isError) return <ErrorState message={groups.error.message} onRetry={() => void groups.refetch()} />;
+  const items = groups.data
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      note: g.id === current ? 'مجموعته الحالية' : g.isActive ? `${formatNumber(g.membersCount)} عضو` : 'مجموعة معطلة',
+      disabled: g.id === current || !g.isActive,
+    }))
+    .sort((a, b) => Number(a.disabled) - Number(b.disabled));
+  return <PickList items={items} picked={picked} onPick={onPick} icon="account-group-outline" empty="لا توجد مجموعات بعد." />;
 }
 
 const ROW_PRESETS = [50_000, 100_000, 250_000, 500_000, 1_000_000];
@@ -115,6 +106,7 @@ export function SheetButtons({
   label,
   icon,
   variant = 'primary',
+  cancelLabel = 'إلغاء',
   busy,
   disabled,
   onSave,
@@ -123,6 +115,7 @@ export function SheetButtons({
   label: string;
   icon: IconName;
   variant?: 'primary' | 'teal' | 'warning';
+  cancelLabel?: string;
   busy: boolean;
   disabled?: boolean;
   onSave: () => void;
@@ -131,7 +124,7 @@ export function SheetButtons({
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-      <Button label="إلغاء" variant="quiet" onPress={onCancel} disabled={busy} style={{ flex: 1, paddingHorizontal: spacing.sm }} />
+      <Button label={cancelLabel} variant="quiet" onPress={onCancel} disabled={busy} style={{ flex: 1, paddingHorizontal: spacing.sm }} />
       <Button label={label} icon={icon} variant={variant} onPress={onSave} loading={busy} disabled={disabled} style={{ flex: 2, paddingHorizontal: spacing.sm }} />
     </View>
   );
@@ -149,16 +142,5 @@ export function PermissionSwitches({ value, onChange }: { value: Perms; onChange
         <PermissionCard key={k} permission={k} on={value[k]} onChange={(v) => onChange({ ...value, [k]: v })} />
       ))}
     </>
-  );
-}
-
-/** A labelled card section. */
-export function Section({ title, icon, tone, children }: { title: string; icon: IconName; tone?: Tone; children: ReactNode }) {
-  return (
-    <Card>
-      <SectionHeader title={title} icon={icon} tone={tone} />
-      <Divider />
-      {children}
-    </Card>
   );
 }

@@ -55,7 +55,8 @@ describe('drawerSectionsFor', () => {
 
   it('adds the team tools for the admin and the field work for the super admin', () => {
     expect(keys('Admin')).toEqual(expect.arrayContaining(['team', 'member-locations', 'matched-plates', 'overview']));
-    expect(keys('SuperAdmin')).toEqual(expect.arrayContaining(['recording', 'check']));
+    expect(keys('SuperAdmin')).toEqual(expect.arrayContaining(['recording', 'check', 'broadcast']));
+    expect(keys('Admin')).not.toContain('broadcast');
     expect(keys('User')).not.toContain('team');
   });
 });

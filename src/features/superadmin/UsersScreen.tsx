@@ -1,63 +1,102 @@
-// Users (contract 13): counts, filters (all / active / disabled / without group / expired), by
-// group, search (name, email, group), create; a card opens the account sheet.
+// Users (contract 13), in the first app's look: counters that filter (all / active / disabled / without group /
+// expired), by group, search (name, email, group), create; a card has every action on it and opens the account.
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, FilterChips, InfoChips, LoadingState, PaginationBar, SearchBox, Sheet, StatGrid, StatTile, ThemedRefreshControl } from '@/components/ui';
-import { PERMISSION_INFO } from '@/features/account/permissions';
+import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, FilterChips, Icon, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { AccountSheet, CreateAccountSheet } from './AccountSheets';
-import { LookupPanel } from './panels';
+import { AccountHead, AllowedBadge } from './AccountHead';
+import { AccountSheet, CreateAccountSheet, type AccountView } from './AccountSheets';
+import { KpiTiles } from './KpiTiles';
 import { useUsers } from './queries';
-import { filterUsers, isExpired, subscriptionText, USER_FILTERS, userKpis, type Lookup, type UserFilter, type UserRow } from './rules';
+import { filterUsers, isExpired, rowLimitText, userGroups, userKpis, type UserFilter, type UserRow } from './rules';
+import { useSuperActions } from './useSuperActions';
 
 const PAGE_SIZE = 20;
+const EVERY_GROUP = '';
 
 export function UsersScreen() {
   const { spacing } = useTheme();
   const users = useUsers();
   const [filter, setFilter] = useState<UserFilter>('all');
-  const [group, setGroup] = useState<Lookup | null>(null);
+  const [picked, setPicked] = useState(EVERY_GROUP);
   const [search, setSearch] = useState('');
+  /** A new number empties the search box, which keeps its own text. */
+  const [round, setRound] = useState(0);
   const [page, setPage] = useState(1);
-  const [opened, setOpened] = useState<UserRow | null>(null);
-  const [sheet, setSheet] = useState<'create' | 'group' | null>(null);
-  const now = new Date();
+  const [opened, setOpened] = useState<{ user: UserRow; view: AccountView } | null>(null);
+  const [creating, setCreating] = useState(false);
 
   let body;
-  if (users.isPending) body = <LoadingState />;
+  if (users.isPending) body = <LoadingState label="جارٍ تحميل الباحثين" />;
   else if (users.isError) body = <ErrorState message={users.error.message} onRetry={() => void users.refetch()} />;
   else {
+    const now = new Date();
     const k = userKpis(users.data, now);
-    const shown = filterUsers(users.data, { filter, groupId: group?.id ?? null, search }, now);
+    const groups = userGroups(users.data);
+    // The last one may have left the group since it was picked.
+    const group = groups.some((g) => g.id === picked) ? picked : EVERY_GROUP;
+    const shown = filterUsers(users.data, { filter, groupId: group || null, search }, now);
+    const narrowed = filter !== 'all' || group !== EVERY_GROUP || search !== '';
     const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
     const current = Math.min(page, pages);
     body = (
       <>
-        <StatGrid>
-          <StatTile label="الكل" value={k.total} icon="account-multiple-outline" tone="info" />
-          <StatTile label="نشط" value={k.active} icon="check-circle-outline" tone="success" />
-          <StatTile label="موقوف" value={k.disabled} icon="cancel" tone="danger" />
-          <StatTile label="بدون مجموعة" value={k.noGroup} icon="account-question-outline" tone="warning" />
-          <StatTile label="اشتراك منتهٍ" value={k.expired} icon="calendar-alert" tone="violet" />
-        </StatGrid>
-        <FilterChips
-          options={USER_FILTERS.map(([value, label]) => ({ value, label }))}
+        <KpiTiles<UserFilter>
+          items={[
+            { value: 'all', label: 'الإجمالي', about: 'مسجلون بالنظام', count: k.total, icon: 'account-multiple', tone: 'teal' },
+            { value: 'active', label: 'النشطون', about: 'حسابات مفعلة', count: k.active, icon: 'check-circle-outline', tone: 'success' },
+            { value: 'disabled', label: 'المعطلون', about: 'موقوفون مؤقتاً', count: k.disabled, icon: 'pause-circle-outline', tone: 'danger' },
+            { value: 'noGroup', label: 'بدون مجموعة', about: k.noGroup ? 'بحاجة لمجموعة' : 'الكل في مجموعات', count: k.noGroup, icon: 'alert-outline', tone: 'warning' },
+            { value: 'expired', label: 'اشتراك منتهٍ', about: k.expired ? 'بحاجة لتمديد' : 'كل الاشتراكات سارية', count: k.expired, icon: 'timer-sand', tone: 'danger' },
+          ]}
           value={filter}
           onChange={(v) => {
             setFilter(v);
             setPage(1);
           }}
         />
-        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-          <Button label={group ? `المجموعة: ${group.name}` : 'كل المجموعات'} icon="account-group-outline" size="sm" variant="secondary" onPress={() => setSheet('group')} />
-          {group ? <Button label="كل المجموعات" size="sm" variant="ghost" onPress={() => setGroup(null)} /> : null}
-        </View>
+        {groups.length ? (
+          <FilterChips
+            role="radio"
+            tone="teal"
+            options={[{ value: EVERY_GROUP, label: 'جميع المجموعات' }, ...groups.map((g) => ({ value: g.id, label: g.name, count: g.count }))]}
+            value={group}
+            onChange={(v) => {
+              setPicked(v);
+              setPage(1);
+            }}
+          />
+        ) : null}
+        {narrowed && shown.length ? (
+          <AppText variant="caption" color="textMuted">
+            {`${formatNumber(shown.length)} من ${formatNumber(k.total)} باحث`}
+          </AppText>
+        ) : null}
         {shown.length ? (
-          shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((u) => <UserCard key={u.id} user={u} now={now} onPress={() => setOpened(u)} />)
+          shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((u) => <UserCard key={u.id} user={u} onView={(view) => setOpened({ user: u, view })} />)
         ) : (
-          <EmptyState title="لا يوجد مستخدمون" hint="غيّر الفلتر أو كلمة البحث." />
+          <EmptyState
+            icon="account-multiple-outline"
+            title={narrowed ? 'لا يوجد باحثون يطابقون البحث' : 'لا يوجد مستخدمون مسجلون حالياً'}
+            hint={narrowed ? 'جرّب اسماً آخر أو اعرض الكل.' : 'اضغط «مستخدم جديد» للبدء.'}
+            action={
+              narrowed
+                ? {
+                    label: 'عرض كل الباحثين',
+                    onPress: () => {
+                      setFilter('all');
+                      setPicked(EVERY_GROUP);
+                      setSearch('');
+                      setRound((n) => n + 1);
+                      setPage(1);
+                    },
+                  }
+                : undefined
+            }
+          />
         )}
         <PaginationBar page={current} totalPages={pages} totalCount={shown.length} onChange={setPage} />
       </>
@@ -65,66 +104,75 @@ export function UsersScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<ThemedRefreshControl refreshing={users.isRefetching} onRefresh={() => void users.refetch()} />}
-    >
-      <Button label="مستخدم جديد" icon="account-plus-outline" onPress={() => setSheet('create')} fullWidth />
-      <SearchBox
-        placeholder="بحث بالاسم أو البريد أو المجموعة"
-        onSearch={(v) => {
-          setSearch(v);
-          setPage(1);
-        }}
-      />
-      {body}
-      {opened ? <AccountSheet key={opened.id} kind="users" account={opened} onClose={() => setOpened(null)} /> : null}
-      {sheet === 'create' ? <CreateAccountSheet kind="users" onClose={() => setSheet(null)} /> : null}
-      <Sheet visible={sheet === 'group'} title="اختيار مجموعة" icon="account-group-outline" onClose={() => setSheet(null)}>
-        <LookupPanel
-          kind="groups"
-          onCancel={() => setSheet(null)}
-          onPick={(g) => {
-            setGroup(g);
+    <>
+      <ScrollView
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<ThemedRefreshControl refreshing={users.isRefetching} onRefresh={() => void users.refetch()} />}
+      >
+        <Button label="مستخدم جديد" icon="account-plus" variant="teal" onPress={() => setCreating(true)} fullWidth />
+        <SearchBox
+          key={round}
+          placeholder="بحث بالاسم أو البريد أو المجموعة"
+          onSearch={(v) => {
+            setSearch(v);
             setPage(1);
-            setSheet(null);
           }}
+          delayMs={150}
         />
-      </Sheet>
-    </ScrollView>
+        {body}
+      </ScrollView>
+      {opened ? <AccountSheet key={`${opened.user.id}-${opened.view}`} kind="users" account={opened.user} startAt={opened.view} onClose={() => setOpened(null)} /> : null}
+      {creating ? <CreateAccountSheet kind="users" onClose={() => setCreating(false)} /> : null}
+    </>
   );
 }
 
-function UserCard({ user: u, now, onPress }: { user: UserRow; now: Date; onPress: () => void }) {
-  const { spacing } = useTheme();
-  const granted = (Object.keys(u.permissions) as (keyof UserRow['permissions'])[]).filter((k) => u.permissions[k]);
+function UserCard({ user: u, onView }: { user: UserRow; onView: (view: AccountView) => void }) {
+  const { colors, radius, spacing } = useTheme();
+  const actions = useSuperActions();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`المستخدم ${u.fullName}`} onPress={onPress}>
-      <Card tone={isExpired(u.subscriptionExpiresAt, now) ? 'warning' : 'default'}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar active={u.isActive} />
-          <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText weight="bold" numberOfLines={1}>
-              {u.fullName}
-            </AppText>
-            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
-              {u.email}
-            </AppText>
-          </View>
-          <Badge text={u.isActive ? 'نشط' : 'موقوف'} tone={u.isActive ? 'success' : 'danger'} />
+    <Card style={{ borderColor: `${u.isActive ? colors.teal : colors.danger}59` }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`المستخدم ${u.fullName}`} onPress={() => onView('details')} style={({ pressed }) => ({ gap: spacing.md, opacity: pressed ? 0.7 : 1 })}>
+        <AccountHead account={u} icon="account" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 }}>
+          <AllowedBadge label="فرز ومطابقة" on={u.permissions.canSort} />
+          <AllowedBadge label="ملفات التشييك" on={u.permissions.canManageCheckFiles} />
+          <AllowedBadge label="ملفات البيانات" on={u.permissions.canUploadDataFiles} />
+          <AllowedBadge label="التسجيل" on={u.canRecord} />
+          <AllowedBadge label="التشييك" on={u.canCheck} />
+          {u.groupId ? null : <Badge text={`الصفوف: ${rowLimitText(u.maxDataFileRows)}`} tone="info" icon="database" />}
         </View>
-        <Divider />
-        <Badge text={u.groupName ?? 'بدون مجموعة'} tone={u.groupName ? 'teal' : 'warning'} icon="account-group-outline" />
-        {granted.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-            {granted.map((k) => (
-              <Badge key={k} text={PERMISSION_INFO[k].label} tone="success" icon="check-circle" />
-            ))}
-          </View>
-        ) : null}
-        <InfoChips items={[{ icon: 'calendar-clock', text: subscriptionText(u.subscriptionExpiresAt, now), tone: isExpired(u.subscriptionExpiresAt, now) ? 'danger' : 'warning' }]} />
-      </Card>
-    </Pressable>
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingStart: spacing.sm + 2, borderRadius: radius.sm, backgroundColor: colors.inset }}>
+        <Icon name={u.groupId ? 'office-building' : 'alert-outline'} size={18} color={u.groupId ? 'teal' : 'warning'} />
+        <AppText variant="label" weight="semibold" color={u.groupId ? 'text' : 'warning'} numberOfLines={2} style={{ flex: 1 }}>
+          {u.groupId ? `المجموعة: ${u.groupName}` : 'غير منضم لمجموعة عمل'}
+        </AppText>
+        <Button label={u.groupId ? 'نقل' : 'تعيين مجموعة'} accessibilityLabel={u.groupId ? `نقل ${u.fullName} إلى مجموعة` : `تعيين مجموعة ${u.fullName}`} size="sm" variant="ghost" onPress={() => onView('group')} />
+      </View>
+      <Divider />
+      <AppText variant="caption" color="textMuted">
+        {`تاريخ الإنشاء: ${formatDateTime(u.createdAt)}`}
+      </AppText>
+      <ActionBar
+        actions={[
+          { label: 'الملفات', accessibilityLabel: `ملفات واستهلاك ${u.fullName}`, icon: 'chart-box-outline', tone: 'teal', onPress: () => onView('files') },
+          { label: 'الاشتراك', accessibilityLabel: `اشتراك ${u.fullName}`, icon: 'timer-sand', tone: isExpired(u.subscriptionExpiresAt, new Date()) ? 'danger' : 'primary', onPress: () => onView('subscription') },
+          { label: 'تعديل', accessibilityLabel: `تعديل ${u.fullName}`, icon: 'playlist-edit', tone: 'info', onPress: () => onView('edit') },
+          {
+            label: u.isActive ? 'تعطيل' : 'تنشيط',
+            accessibilityLabel: `${u.isActive ? 'تعطيل' : 'تنشيط'} ${u.fullName}`,
+            icon: u.isActive ? 'toggle-switch' : 'toggle-switch-off-outline',
+            tone: u.isActive ? 'primary' : 'neutral',
+            onPress: () => void actions.toggleAccount('users', u),
+          },
+          // In a group, the rows count on the group, and the server promotes nobody.
+          !u.groupId && { label: 'حد الصفوف', accessibilityLabel: `حد صفوف ${u.fullName}`, icon: 'database-cog-outline', tone: 'info', onPress: () => onView('limit') },
+          !u.groupId && { label: 'لمشرف', accessibilityLabel: `ترقية ${u.fullName} إلى مشرف`, icon: 'shield-crown', tone: 'violet', onPress: () => void actions.promote(u) },
+          { label: 'حذف', accessibilityLabel: `حذف ${u.fullName}`, icon: 'trash-can-outline', tone: 'danger', onPress: () => void actions.deleteAccount('users', u) },
+        ]}
+      />
+    </Card>
   );
 }

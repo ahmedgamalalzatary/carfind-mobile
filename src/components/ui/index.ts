@@ -24,5 +24,5 @@ export { Badge, type BadgeTone } from './Badge';
 export { Choices, Field, LabeledSwitch } from './Choices';
 export { Icon, IconButton, IconTile, SectionHeader, type IconName } from './Icon';
 export { RoundButton, type RoundButtonProps } from './RoundButton';
-export { Avatar, PersonHero, StatGrid, StatTile } from './Stats';
+export { Avatar, OverviewTile, PersonHero, StatGrid, StatTile } from './Stats';
 export { PlateTag, type PlateTagProps } from './PlateTag';

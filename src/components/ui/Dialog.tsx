@@ -25,8 +25,8 @@ export type DialogProps = {
   mark?: IconName;
   /** Red confirm without the delete look (sign out). */
   danger?: boolean;
-  /** Amber edge, icon and confirm: something to know and act on, nothing lost. */
-  tone?: 'warning';
+  /** Its edge, icon and confirm. warning: something to know and act on, nothing lost. violet: giving someone a role. */
+  tone?: 'warning' | 'violet';
   /** The icon on the confirm button (a tick or a bin by default). */
   confirmIcon?: IconName;
   onConfirm: () => void;
@@ -58,7 +58,7 @@ export function Dialog({
 }: DialogProps) {
   const { colors, radius, spacing, shadows } = useTheme();
   const red = destructive || danger;
-  const amber = tone === 'warning' && !red;
+  const accent = red ? 'danger' : tone;
 
   useEffect(() => {
     if (visible && destructive) tick.medium();
@@ -84,7 +84,7 @@ export function Dialog({
             styles.box,
             {
               backgroundColor: colors.surface,
-              borderColor: red ? `${colors.danger}4D` : amber ? `${colors.warning}4D` : colors.border,
+              borderColor: accent ? `${colors[accent]}4D` : colors.border,
               borderRadius: radius.xl,
               paddingHorizontal: spacing.xl,
               paddingTop: spacing.xl,
@@ -115,7 +115,7 @@ export function Dialog({
             </>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              {icon ? <IconTile name={icon} tone={red ? 'danger' : amber ? 'warning' : 'primary'} size={44} /> : null}
+              {icon ? <IconTile name={icon} tone={accent ?? 'primary'} size={44} /> : null}
               <AppText variant="title" weight="bold" accessibilityRole="header" style={{ flex: 1 }}>
                 {title}
               </AppText>
@@ -153,7 +153,7 @@ export function Dialog({
               label={label}
               icon={confirmIcon ?? (destructive ? 'trash-can-outline' : 'check')}
               onPress={confirm}
-              variant={red ? 'danger' : amber ? 'warning' : 'primary'}
+              variant={accent ?? 'primary'}
               style={{ flex: 3 }}
             />
           </View>

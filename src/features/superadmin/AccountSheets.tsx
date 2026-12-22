@@ -1,6 +1,6 @@
 // An admin's or a user's account (contract 13), in the first app's look: create, details with record/check, edit,
 // subscription, files and usage, row limit; for an admin without a group, back to a plain user; for a user, the
-// group. One sheet that changes its content, as iOS shows one popup at a time; questions open once it is closed.
+// group, and becoming an admin. One sheet that changes its content, as iOS shows one popup at a time; questions open once it is closed.
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -12,8 +12,8 @@ import { useTheme, type Tone } from '@/theme';
 
 import { assignGroup, createAdmin, createUser, demoteAdmin, setFeatures, updateAdmin, updateUser, type AccountKind, type FilesScope } from './api';
 import { FILES_ABOUT, FilesPanel } from './FilesPanel';
-import { ALL_PERMS, LookupPanel, NO_PERMS, PermissionSwitches, RowLimitPanel, SheetButtons, useSave, type Perms } from './panels';
-import { accountProblem, rowLimitText, subscriptionText, type AdminRow, type Lookup, type UserRow } from './rules';
+import { ALL_PERMS, GroupPicker, NO_PERMS, PermissionSwitches, RowLimitPanel, SheetButtons, useSave, type Perms } from './panels';
+import { accountProblem, rowLimitText, subscriptionText, type AdminRow, type GroupPick, type UserRow } from './rules';
 import { SubscriptionPanel } from './SubscriptionPanel';
 import { useSuperActions } from './useSuperActions';
 import { useTakeFile } from './useTakeFile';
@@ -21,10 +21,10 @@ import { useTakeFile } from './useTakeFile';
 type Account = AdminRow | UserRow;
 
 /** Create (no account) or edit an account. Creating a user also takes a group and permissions. */
-export function AccountForm({ kind, account, inGroup, onDone }: { kind: AccountKind; account?: Account; inGroup?: Lookup; onDone: () => void }) {
+export function AccountForm({ kind, account, inGroup, onDone }: { kind: AccountKind; account?: Account; inGroup?: GroupPick; onDone: () => void }) {
   const { busy, problem, setProblem, save } = useSave();
   const [form, setForm] = useState({ fullName: account?.fullName ?? '', email: account?.email ?? '', password: '' });
-  const [group, setGroup] = useState<Lookup | null>(inGroup ?? null);
+  const [group, setGroup] = useState<GroupPick | null>(inGroup ?? null);
   const [picking, setPicking] = useState(false);
   const [perms, setPerms] = useState<Perms>(NO_PERMS);
   const creating = !account;
@@ -32,14 +32,17 @@ export function AccountForm({ kind, account, inGroup, onDone }: { kind: AccountK
 
   if (picking)
     return (
-      <LookupPanel
-        kind="groups"
-        onPick={(g) => {
-          setGroup(g);
-          setPicking(false);
-        }}
-        onCancel={() => setPicking(false)}
-      />
+      <>
+        <ListHeading title="اختر المجموعة" />
+        <GroupPicker
+          picked={group?.id ?? null}
+          onPick={(g) => {
+            setGroup(g);
+            setPicking(false);
+          }}
+        />
+        <Button label="رجوع" variant="ghost" onPress={() => setPicking(false)} fullWidth />
+      </>
     );
 
   const submit = () => {
@@ -90,7 +93,7 @@ export function AccountForm({ kind, account, inGroup, onDone }: { kind: AccountK
   );
 }
 
-export function CreateAccountSheet({ kind, inGroup, onClose }: { kind: AccountKind; inGroup?: Lookup; onClose: () => void }) {
+export function CreateAccountSheet({ kind, inGroup, onClose }: { kind: AccountKind; inGroup?: GroupPick; onClose: () => void }) {
   return (
     <Sheet
       visible
@@ -130,7 +133,7 @@ export function AccountSheet({ kind, account, startAt = 'details', onClose }: { 
     files: { title: groupId ? 'ملفات واستهلاك المجموعة' : `ملفات واستهلاك ${who}`, subtitle: groupName ? `${account.fullName} • ${groupName}` : `${account.fullName} • ${FILES_ABOUT}`, icon: 'chart-box-outline', tone: 'teal' },
     limit: { title: 'حد صفوف البيانات', subtitle: groupName ?? account.fullName, icon: 'database', tone: 'teal' },
     demote: { title: 'تحويل المشرف إلى مستخدم', subtitle: `${account.fullName} (${account.email})`, icon: 'account-convert', tone: 'warning' },
-    group: { title: 'اختيار مجموعة', subtitle: account.fullName, icon: 'account-group', tone: 'teal' },
+    group: { title: groupId ? 'نقل إلى مجموعة أخرى' : 'تعيين مجموعة', subtitle: account.fullName, icon: 'account-multiple-plus', tone: 'teal' },
   };
   const head = heads[view];
 
@@ -160,6 +163,7 @@ export function AccountSheet({ kind, account, startAt = 'details', onClose }: { 
         onToggle={() => leave(() => void actions.toggleAccount(kind, account))}
         onResetDevice={() => leave(() => void actions.resetDevice(kind, account))}
         onLeaveGroup={() => leave(() => void actions.leaveGroup(account, groupName ?? ''))}
+        onPromote={() => leave(() => void actions.promote(account))}
         onDelete={() => leave(() => void actions.deleteAccount(kind, account))}
       />
     );
@@ -178,6 +182,7 @@ function DetailsPanel({
   onToggle,
   onResetDevice,
   onLeaveGroup,
+  onPromote,
   onDelete,
 }: {
   kind: AccountKind;
@@ -186,6 +191,7 @@ function DetailsPanel({
   onToggle: () => void;
   onResetDevice: () => void;
   onLeaveGroup: () => void;
+  onPromote: () => void;
   onDelete: () => void;
 }) {
   const { spacing } = useTheme();
@@ -263,6 +269,14 @@ function DetailsPanel({
             ) : (
               <Row label="حد صفوف البيانات" about={rowLimitText(user.maxDataFileRows)} icon="database-cog-outline" tone="info" onPress={() => onView('limit')} />
             )}
+            <Row
+              label="ترقية إلى مشرف"
+              about={user.groupId ? 'أزله من مجموعته أولاً، أو انقل إليه إشرافها من صفحتها' : 'ينتقل إلى المشرفين ويستطيع إدارة مجموعة'}
+              icon="shield-crown"
+              tone="violet"
+              disabled={Boolean(user.groupId)}
+              onPress={onPromote}
+            />
           </>
         ) : null}
         {admin ? (
@@ -303,11 +317,22 @@ function DemotePanel({ admin, onDone }: { admin: AdminRow; onDone: () => void })
 }
 
 function GroupPanel({ user, onDone }: { user: UserRow; onDone: () => void }) {
-  const { problem, save } = useSave();
+  const { busy, problem, save } = useSave();
+  const [group, setGroup] = useState<GroupPick | null>(null);
   return (
     <>
+      {user.groupId ? <Banner tone="info" message={`ينتقل من «${user.groupName}» إلى المجموعة التي تختارها. ملفاته التي رفعها تبقى في مجموعته الحالية.`} /> : null}
+      <GroupPicker current={user.groupId} picked={group?.id ?? null} onPick={setGroup} />
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <LookupPanel kind="groups" onCancel={onDone} onPick={(g) => void save(() => assignGroup(api(), user.id, g.id), `تم نقل المستخدم إلى «${g.name}».`, onDone)} />
+      <SheetButtons
+        label={user.groupId ? 'تأكيد النقل' : 'تأكيد التعيين'}
+        icon="account-check"
+        variant="teal"
+        busy={busy}
+        disabled={!group}
+        onSave={() => void save(() => assignGroup(api(), user.id, group!.id), `أصبح ${user.fullName} في مجموعة «${group!.name}».`, onDone)}
+        onCancel={onDone}
+      />
     </>
   );
 }

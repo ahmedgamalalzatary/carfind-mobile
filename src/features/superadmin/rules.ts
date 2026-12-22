@@ -1,5 +1,5 @@
 // The super admin's control panel (contract 13): the shapes SuperAdmin{Admins,Users,Groups}
-// Controller and LookUpController send, the form checks (the same limits as the DTOs), the
+// Controller send, the form checks (the same limits as the DTOs), the
 // subscription preview, and the list filters and counts.
 import { WARN_BEFORE_MS } from '@/features/account/subscription';
 import type { CheckFile, DataFile, DataFilesHeader } from '@/features/files/rules';
@@ -49,9 +49,8 @@ export type GroupRow = {
   maxDataFileRows: number | null;
 };
 
-/** GroupLookupDto / UserLookupDto */
-export type Lookup = { id: string; name: string };
-export type LookupKind = 'groups' | 'users' | 'admins';
+/** A group picked for someone. */
+export type GroupPick = { id: string; name: string };
 
 /** DeleteUserResultDto */
 export type DeleteResult = { transferredDataFiles: number; transferredCheckFiles: number; transferredToAdminName: string | null };
@@ -135,13 +134,6 @@ export const atTime = (day: Date, { hour, minute, pm }: ClockTime) => new Date(d
 export const exactDateProblem = (date: Date, now: Date) => (date.getTime() <= now.getTime() ? 'تاريخ الانتهاء لازم يكون في المستقبل.' : null);
 
 export type UserFilter = 'all' | 'active' | 'disabled' | 'noGroup' | 'expired';
-export const USER_FILTERS: [UserFilter, string][] = [
-  ['all', 'الكل'],
-  ['active', 'النشطون'],
-  ['disabled', 'الموقوفون'],
-  ['noGroup', 'بدون مجموعة'],
-  ['expired', 'اشتراك منتهٍ'],
-];
 
 const has = (value: string | null | undefined, term: string) => (value ?? '').toLowerCase().includes(term);
 
@@ -164,6 +156,18 @@ export const userKpis = (users: UserRow[], now: Date) => ({
   noGroup: users.filter((u) => !u.groupId).length,
   expired: users.filter((u) => isExpired(u.subscriptionExpiresAt, now)).length,
 });
+
+/** The groups the users are in, the largest first, to filter by. */
+export function userGroups(users: UserRow[]): (GroupPick & { count: number })[] {
+  const groups = new Map<string, GroupPick & { count: number }>();
+  for (const u of users) {
+    if (!u.groupId) continue;
+    const seen = groups.get(u.groupId);
+    if (seen) seen.count++;
+    else groups.set(u.groupId, { id: u.groupId, name: u.groupName ?? 'مجموعة', count: 1 });
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
+}
 
 export type GroupFilter = 'all' | 'active' | 'disabled' | 'noAdmin';
 export function filterGroups(groups: GroupRow[], filter: GroupFilter, search: string): GroupRow[] {
@@ -198,3 +202,17 @@ export function rowLimitFrom(text: string, unlimited: boolean): { value: number 
 }
 
 export const rowLimitText = (limit: number | null) => (limit === null ? 'غير محدود' : `${limit.toLocaleString('en-US')} صف`);
+
+export const BROADCAST_TITLE = 200;
+export const BROADCAST_MESSAGE = 1000;
+/** BroadcastNotificationDto: without a title the server puts the app's name. */
+export type Broadcast = { title?: string; message: string };
+
+export function broadcastFrom(title: string, message: string): { body: Broadcast } | { problem: string } {
+  const t = title.trim();
+  const m = message.trim();
+  if (!m) return { problem: 'اكتب نص الإشعار.' };
+  if (t.length > BROADCAST_TITLE) return { problem: `عنوان الإشعار لا يزيد عن ${BROADCAST_TITLE} حرف.` };
+  if (m.length > BROADCAST_MESSAGE) return { problem: `نص الإشعار لا يزيد عن ${BROADCAST_MESSAGE} حرف.` };
+  return { body: t ? { title: t, message: m } : { message: m } };
+}

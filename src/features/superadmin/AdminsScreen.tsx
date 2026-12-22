@@ -3,14 +3,15 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, LoadingState, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, LoadingState, SearchBox, ThemedRefreshControl } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
+import { AccountHead, AllowedBadge } from './AccountHead';
 import { AccountSheet, CreateAccountSheet, type AccountView } from './AccountSheets';
 import { useAdmins } from './queries';
-import { filterAdmins, subscriptionState, type AdminRow } from './rules';
+import { filterAdmins, isExpired, type AdminRow } from './rules';
 import { useSuperActions } from './useSuperActions';
 
 export function AdminsScreen() {
@@ -56,47 +57,25 @@ export function AdminsScreen() {
   );
 }
 
-const SUBSCRIPTION_TONES = { unlimited: 'success', active: 'default', endingSoon: 'warning', expired: 'danger' } as const;
-
 function AdminCard({ admin: a, onView }: { admin: AdminRow; onView: (view: AccountView) => void }) {
   const { colors, spacing } = useTheme();
   const actions = useSuperActions();
   const isMe = useSession((s) => s.session?.user.id === a.id);
-  const subscription = subscriptionState(a.subscriptionExpiresAt, new Date());
-  const feature = (label: string, on: boolean) => (
-    <View accessible accessibilityLabel={`${label}: ${on ? 'مفعّل' : 'غير مفعّل'}`}>
-      <Badge text={label} tone={on ? 'primary' : 'default'} icon={on ? 'check-circle' : 'close-circle-outline'} />
-    </View>
-  );
   return (
     <Card style={{ borderColor: `${a.isActive ? colors.primary : colors.danger}40` }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`المشرف ${a.fullName}`} onPress={() => onView('details')} style={({ pressed }) => ({ gap: spacing.md, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar active={a.isActive} size={46} icon="shield" />
-          <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText weight="bold" numberOfLines={1} style={{ textDecorationLine: a.isActive ? 'none' : 'line-through' }}>
-              {a.fullName}
-            </AppText>
-            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
-              {a.email}
-            </AppText>
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
-            <Badge text={a.isActive ? 'نشط' : 'معطل'} tone={a.isActive ? 'primary' : 'danger'} />
-            <Badge text={subscription.text} tone={SUBSCRIPTION_TONES[subscription.kind]} icon="timer-sand" />
-          </View>
-        </View>
+        <AccountHead account={a} icon="shield" />
         <Divider />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 }}>
           <Badge text={a.administeredGroupId ? `يدير: ${a.administeredGroupName}` : 'لم تُعيّن مجموعة بعد'} tone={a.administeredGroupId ? 'teal' : 'warning'} icon={a.administeredGroupId ? 'hub' : 'alert-outline'} />
-          {feature('التسجيل', a.canRecord)}
-          {feature('التشييك', a.canCheck)}
+          <AllowedBadge label="التسجيل" on={a.canRecord} />
+          <AllowedBadge label="التشييك" on={a.canCheck} />
         </View>
       </Pressable>
       <ActionBar
         actions={[
           { label: 'الملفات', accessibilityLabel: `ملفات واستهلاك ${a.fullName}`, icon: 'chart-box-outline', tone: 'teal', onPress: () => onView('files') },
-          { label: 'الاشتراك', accessibilityLabel: `اشتراك ${a.fullName}`, icon: 'timer-sand', tone: subscription.kind === 'expired' ? 'danger' : 'primary', onPress: () => onView('subscription') },
+          { label: 'الاشتراك', accessibilityLabel: `اشتراك ${a.fullName}`, icon: 'timer-sand', tone: isExpired(a.subscriptionExpiresAt, new Date()) ? 'danger' : 'primary', onPress: () => onView('subscription') },
           { label: 'تعديل', accessibilityLabel: `تعديل ${a.fullName}`, icon: 'playlist-edit', tone: 'info', onPress: () => onView('edit') },
           {
             label: a.isActive ? 'تعطيل' : 'تنشيط',

@@ -2,10 +2,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
 import { formatNumber } from '@/lib/format';
-import { toneColors, useTheme, type Tone } from '@/theme';
+import { toneColors, useTheme, type ColorTokens, type Tone } from '@/theme';
 
 import { AppText } from './AppText';
-import type { IconName } from './Icon';
+import { Card } from './Card';
+import { Icon, type IconName } from './Icon';
 
 /**
  * A count with its label and icon, as the first app's KPI tiles. Read as one item: "label: value".
@@ -62,6 +63,27 @@ export function StatTile({
         {label}
       </AppText>
     </View>
+  );
+}
+
+/** A large number (or a word) on its own card, two in a row: an overview page. */
+export function OverviewTile({ icon, color, value, label, about }: { icon: IconName; color: keyof ColorTokens; value: string; label: string; about?: string }) {
+  const { spacing } = useTheme();
+  return (
+    <Card accessible accessibilityLabel={about ? `${label}: ${value}، ${about}` : `${label}: ${value}`} style={{ flex: 1, gap: spacing.xs }}>
+      <Icon name={icon} size={26} color={color} />
+      <AppText variant="headline" weight="bold">
+        {value}
+      </AppText>
+      <AppText variant={about ? 'label' : 'caption'} weight={about ? 'semibold' : 'regular'} color={about ? 'text' : 'textMuted'}>
+        {label}
+      </AppText>
+      {about ? (
+        <AppText variant="caption" color="textMuted">
+          {about}
+        </AppText>
+      ) : null}
+    </Card>
   );
 }
 

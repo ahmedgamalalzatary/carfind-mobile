@@ -121,6 +121,10 @@ const SECTIONS: Record<Role, DrawerSection[]> = {
   SuperAdmin: [
     { title: 'الحساب والملف الشخصي', items: [profile('الملف الشخصي للحساب', 'بيانات الحساب الإداري والصلاحيات'), PASSWORD] },
     {
+      title: 'الإشعارات والتواصل',
+      items: [{ key: 'broadcast', label: 'إرسال إشعار عام للجميع', about: 'رسالة فورية لكل مستخدمي التطبيق', icon: 'bullhorn', popup: 'broadcast' }],
+    },
+    {
       title: 'العمل الميداني',
       items: [
         { key: 'recording', label: 'التسجيل', about: 'جلسات التسجيل والرصد الميداني', icon: 'microphone', href: '/super-admin/recording' },

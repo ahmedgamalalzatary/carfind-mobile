@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { MESSAGES } from '@/api/errors';
+import { AccountPopups } from '@/features/account/AccountPopups';
 import { AdminsScreen } from '@/features/superadmin/AdminsScreen';
 import { GroupScreen } from '@/features/superadmin/GroupScreen';
 import { GroupsScreen } from '@/features/superadmin/GroupsScreen';
@@ -211,33 +213,32 @@ describe('UsersScreen', () => {
   it('counts and filters users', async () => {
     routeFetch({ 'GET /super-admin/users': () => page(users) });
     await renderSignedIn(<UsersScreen />);
-    expect(await screen.findByLabelText('الكل: 3')).toBeOnTheScreen();
-    expect(screen.getByLabelText('بدون مجموعة: 1')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'اشتراك منتهٍ' }));
+    expect(await screen.findByRole('tab', { name: 'الإجمالي: 3' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'بدون مجموعة: 1' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'اشتراك منتهٍ: 1' }));
     expect(screen.getByRole('button', { name: 'المستخدم منى' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'المستخدم سارة' })).toBeNull();
-    await fireEvent.press(screen.getByRole('tab', { name: 'الكل' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'الإجمالي: 3' }));
     await fireEvent.changeText(screen.getByPlaceholderText('بحث بالاسم أو البريد أو المجموعة'), 'جدة');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'المستخدم سارة' })).toBeNull());
     expect(screen.getByRole('button', { name: 'المستخدم منى' })).toBeOnTheScreen();
   });
 
-  it('filters by a group picked from the lookup', async () => {
-    routeFetch({
-      'GET /super-admin/users': () => page(users),
-      'GET /LookUp/groups': () => ok([{ id: 'g2', name: 'جدة' }]),
-    });
+  it('filters by a group, and shows everyone again when nobody is left', async () => {
+    routeFetch({ 'GET /super-admin/users': () => page(users) });
     await renderSignedIn(<UsersScreen />);
-    await press('كل المجموعات');
-    await press('جدة');
-    expect(await screen.findByRole('button', { name: 'المستخدم منى' })).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('radio', { name: 'جدة (1)' }));
+    expect(screen.getByRole('button', { name: 'المستخدم منى' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'المستخدم سارة' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'المعطلون: 1' }));
+    await press('عرض كل الباحثين');
+    expect(screen.getByRole('button', { name: 'المستخدم سارة' })).toBeOnTheScreen();
   });
 
   it('creates a user in a group with permissions', async () => {
     const fetchMock = routeFetch({
       'GET /super-admin/users': () => page(users),
-      'GET /LookUp/groups': () => ok([{ id: 'g2', name: 'جدة' }]),
+      'GET /super-admin/groups': () => page([group(), group({ id: 'g2', name: 'جدة' }), group({ id: 'g3', name: 'تبوك', isActive: false })]),
       'POST /super-admin/users': ({ body }) => ok(user({ id: 'u9', ...(body as object) })),
     });
     await renderSignedIn(<UsersScreen />);
@@ -246,7 +247,7 @@ describe('UsersScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('البريد الإلكتروني'), 'reem@x.com');
     await fireEvent.changeText(screen.getByLabelText('كلمة المرور'), '12345678');
     await press('اختيار مجموعة');
-    await press('جدة');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'جدة' }));
     await fireEvent(screen.getByRole('switch', { name: 'رفع ملفات البيانات' }), 'valueChange', true);
     await press('إنشاء الحساب');
     expect(await screen.findByText('تم إنشاء الحساب.')).toBeOnTheScreen();
@@ -262,15 +263,20 @@ describe('UsersScreen', () => {
   it('moves a user to another group and removes them from it', async () => {
     const fetchMock = routeFetch({
       'GET /super-admin/users': () => page(users),
-      'GET /LookUp/groups': () => ok([{ id: 'g2', name: 'جدة' }]),
+      'GET /super-admin/groups': () => page([group(), group({ id: 'g2', name: 'جدة' }), group({ id: 'g3', name: 'تبوك', isActive: false })]),
       'PATCH /super-admin/users/u5/assign-group': () => ok(true),
       'DELETE /super-admin/users/u5/group': () => ok(true),
     });
     await renderSignedIn(<UsersScreen />);
     await press('المستخدم سارة');
     await press('نقل إلى مجموعة');
-    await press('جدة');
-    expect(await screen.findByText('تم نقل المستخدم إلى «جدة».')).toBeOnTheScreen();
+    // The one they are in, and a disabled one, which the server refuses.
+    expect(await screen.findByRole('radio', { name: 'الرياض' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'تبوك' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تأكيد النقل' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'جدة' }));
+    await press('تأكيد النقل');
+    expect(await screen.findByText('أصبح سارة في مجموعة «جدة».')).toBeOnTheScreen();
     expect(calls(fetchMock).find((r) => r.path === '/super-admin/users/u5/assign-group')!.body).toEqual({ groupId: 'g2' });
 
     await press('المستخدم سارة');
@@ -297,6 +303,26 @@ describe('UsersScreen', () => {
     await press('حفظ الحد');
     expect(await screen.findByText('تم تحديث الحد.')).toBeOnTheScreen();
     expect(calls(fetchMock).find((r) => r.method === 'PUT')!.body).toEqual({ maxRows: 5000 });
+  });
+
+  it('makes a user without a group an admin after confirming', async () => {
+    const fetchMock = routeFetch({
+      'GET /super-admin/users': () => page(users),
+      'POST /super-admin/users/u2/promote-to-admin': () => ok(freeAdmin({ id: 'u2', fullName: 'خالد', isActive: false })),
+    });
+    await renderSignedIn(<UsersScreen />);
+    await screen.findByRole('button', { name: 'المستخدم سارة' });
+    // The server refuses whoever is in a group.
+    expect(screen.queryByRole('button', { name: 'ترقية سارة إلى مشرف' })).toBeNull();
+    await press('المستخدم سارة');
+    expect(await screen.findByRole('button', { name: 'ترقية إلى مشرف' })).toBeDisabled();
+    await press('إغلاق');
+
+    await press('ترقية خالد إلى مشرف');
+    expect(await screen.findByText(/الحساب معطل الآن/)).toBeOnTheScreen();
+    expect(calls(fetchMock).some((r) => r.method === 'POST')).toBe(false);
+    await press('تأكيد الترقية');
+    expect(await screen.findByText('أصبح خالد مشرفاً. تجده في تبويب «المشرفين».')).toBeOnTheScreen();
   });
 
   it('deletes a user after confirming and reports the transfer', async () => {
@@ -445,9 +471,68 @@ describe('SystemScreen', () => {
       'GET /super-admin/users': () => page([user(), user({ id: 'u2', isActive: false })]),
     });
     await renderSignedIn(<SystemScreen />);
-    expect(await screen.findByText('1 نشطة من 2')).toBeOnTheScreen();
-    expect(screen.getByText('1 نشط من 1')).toBeOnTheScreen();
-    expect(screen.getByText('1 نشط من 2')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeOnTheScreen();
+    expect(await screen.findByLabelText('مجموعات العمل: 2، 1 نشطة')).toBeOnTheScreen();
+    expect(screen.getByLabelText('مشرفو المجموعات: 1، 1 نشط')).toBeOnTheScreen();
+    expect(screen.getByLabelText('الباحثون الميدانيون: 2، 1 نشط')).toBeOnTheScreen();
+    expect(screen.getByLabelText('حسابات معطلة: 1')).toBeOnTheScreen();
+    expect(screen.getByText('متصل')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'تسجيل الخروج من الحساب' })).toBeOnTheScreen();
+  });
+
+  it('says so when the server answers with an error', async () => {
+    routeFetch({
+      'GET /super-admin/groups': () => fail(500, 'خطأ في الخادم.'),
+      'GET /super-admin/admins': () => page([admin()]),
+      'GET /super-admin/users': () => page([user()]),
+    });
+    await renderSignedIn(<SystemScreen />);
+    expect(await screen.findByText(MESSAGES.server)).toBeOnTheScreen();
+    expect(screen.getByText('متعثر')).toBeOnTheScreen();
+  });
+});
+
+describe('broadcast', () => {
+  const open = async (send: Parameters<typeof routeFetch>[0][string]) => {
+    const fetchMock = routeFetch({
+      'GET /super-admin/groups': () => page([group()]),
+      'GET /super-admin/admins': () => page([admin()]),
+      'GET /super-admin/users': () => page([user()]),
+      'POST /Notifications/broadcast': send,
+    });
+    await renderSignedIn(
+      <>
+        <SystemScreen />
+        <AccountPopups />
+      </>,
+    );
+    await press('إرسال إشعار عام للجميع');
+    return fetchMock;
+  };
+
+  it('sends only after a second look at the message', async () => {
+    const fetchMock = await open(() => ok(null, 'تمت جدولة إرسال الإشعار لجميع المستخدمين.'));
+    await press('إرسال الإشعار للجميع');
+    expect(await screen.findByText('اكتب نص الإشعار.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('نص الإشعار'), ' صيانة الليلة ');
+    await press('إرسال الإشعار للجميع');
+    expect(await screen.findByText('صيانة الليلة')).toBeOnTheScreen();
+    expect(calls(fetchMock).some((r) => r.method === 'POST')).toBe(false);
+
+    // Going back keeps what was written.
+    await press('مراجعة');
+    expect(screen.getByLabelText('نص الإشعار')).toHaveDisplayValue(' صيانة الليلة ');
+    await press('إرسال الإشعار للجميع');
+    await press('إرسال الآن');
+    expect(await screen.findByText('الإشعار في طريقه إلى المستخدمين.')).toBeOnTheScreen();
+    expect(calls(fetchMock).filter((r) => r.method === 'POST').map((r) => r.body)).toEqual([{ message: 'صيانة الليلة' }]);
+  });
+
+  it('keeps the message when the server could not take it', async () => {
+    await open(() => fail(503, 'تعذر جدولة الإشعار.'));
+    await fireEvent.changeText(await screen.findByLabelText('نص الإشعار'), 'صيانة');
+    await press('إرسال الإشعار للجميع');
+    await press('إرسال الآن');
+    expect(await screen.findByText(MESSAGES.server)).toBeOnTheScreen();
+    expect(screen.getByText('صيانة')).toBeOnTheScreen();
   });
 });
