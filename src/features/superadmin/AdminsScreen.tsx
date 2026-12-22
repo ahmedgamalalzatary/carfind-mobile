@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, LoadingState, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, LoadingState, Paged, SearchBox, ThemedRefreshControl } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
@@ -31,9 +31,7 @@ export function AdminsScreen() {
         <AppText variant="caption" color="textMuted">
           {search ? `${formatNumber(shown.length)} من ${formatNumber(admins.data.length)} مشرف` : `${formatNumber(shown.length)} مشرف`}
         </AppText>
-        {shown.map((a) => (
-          <AdminCard key={a.id} admin={a} onView={(view) => setOpened({ admin: a, view })} />
-        ))}
+        <Paged key={search} items={shown} itemLabel="مشرف" render={(a) => <AdminCard key={a.id} admin={a} onView={(view) => setOpened({ admin: a, view })} />} />
       </>
     ) : (
       <EmptyState icon="shield-outline" title={search ? 'لا يوجد مشرف يطابق البحث' : 'لا يوجد مشرفون بعد'} hint={search ? 'جرّب اسماً أو بريداً آخر.' : 'اضغط «مشرف جديد» للبدء.'} />

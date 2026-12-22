@@ -4,7 +4,6 @@ import {
   formatDateTime,
   formatDuration,
   formatNumber,
-  formatPercent,
   parseServerDate,
 } from '@/lib/format';
 
@@ -78,13 +77,6 @@ describe('formatNumber', () => {
   it('returns a dash for a missing value', () => {
     expect(formatNumber(null)).toBe('—');
     expect(formatNumber(Number.NaN)).toBe('—');
-  });
-});
-
-describe('formatPercent', () => {
-  it('rounds to a whole percent', () => {
-    expect(formatPercent(0.456)).toBe('46%');
-    expect(formatPercent(1)).toBe('100%');
   });
 });
 

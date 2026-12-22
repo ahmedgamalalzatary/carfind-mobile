@@ -9,7 +9,7 @@ What the app does is in [docs/project-contract.md](docs/project-contract.md); th
 ```sh
 pnpm install
 cp .env.example .env      # set EXPO_PUBLIC_API_URL to the server's origin
-pnpm start                # Expo Go is enough until the native phases
+pnpm start                # needs a build with the app's native parts (maps, microphone), not Expo Go
 ```
 
 ## Commands (all through turbo)

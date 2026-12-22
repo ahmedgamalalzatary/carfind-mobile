@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ActionBar, Badge, Button, Card, Choices, EmptyState, ErrorState, InfoChips, LoadingState, ProgressBar, SearchBox, SectionHeader, StatGrid, StatTile } from '@/components/ui';
+import { ActionBar, Badge, Button, Card, Choices, EmptyState, ErrorState, InfoChips, LoadingState, Paged, ProgressBar, SearchBox, SectionHeader, StatGrid, StatTile } from '@/components/ui';
 import { IMPORT_STATUS_LABELS, quotaInfo, type CheckFile, type DataFile } from '@/features/files/rules';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme, type Tone } from '@/theme';
@@ -75,9 +75,9 @@ export function FilesPanel({ scope, onLimit, onTake }: { scope: FilesScope; onLi
       {none ? (
         <EmptyState icon="file-outline" title={term ? 'لا توجد ملفات تطابق البحث' : shownTab === 'data' ? 'لا توجد ملفات بيانات' : 'لا توجد ملفات تشييك'} />
       ) : shownTab === 'data' ? (
-        dataShown.map((f) => <DataFileCard key={f.id} file={f} onTake={(share) => onTake({ kind: 'data-files', id: f.id, fileName: f.fileName }, share)} />)
+        <Paged key={`data|${term}`} items={dataShown} itemLabel="ملف" render={(f) => <DataFileCard key={f.id} file={f} onTake={(share) => onTake({ kind: 'data-files', id: f.id, fileName: f.fileName }, share)} />} />
       ) : (
-        checksShown.map((f) => <CheckFileCard key={f.id} file={f} onTake={(share) => onTake({ kind: 'check-files', id: f.id, fileName: f.fileName }, share)} />)
+        <Paged key={`check|${term}`} items={checksShown} itemLabel="ملف" render={(f) => <CheckFileCard key={f.id} file={f} onTake={(share) => onTake({ kind: 'check-files', id: f.id, fileName: f.fileName }, share)} />} />
       )}
     </>
   );

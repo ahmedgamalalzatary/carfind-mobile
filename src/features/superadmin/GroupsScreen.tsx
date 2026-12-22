@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, InfoChips, LoadingState, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, InfoChips, LoadingState, Paged, SearchBox, ThemedRefreshControl } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { toneColors, useTheme } from '@/theme';
 
@@ -44,7 +44,7 @@ export function GroupsScreen() {
           onChange={setFilter}
         />
         {shown.length ? (
-          shown.map((g) => <GroupCard key={g.id} group={g} onView={(view) => setOpened({ group: g, view })} />)
+          <Paged key={`${filter}|${search}`} items={shown} itemLabel="مجموعة" render={(g) => <GroupCard key={g.id} group={g} onView={(view) => setOpened({ group: g, view })} />} />
         ) : (
           <EmptyState
             icon="account-group-outline"

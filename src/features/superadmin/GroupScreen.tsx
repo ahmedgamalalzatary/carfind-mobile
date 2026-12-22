@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, IconTile, LoadingState, SearchBox, StatTile, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, IconTile, LoadingState, Paged, SearchBox, StatTile, ThemedRefreshControl } from '@/components/ui';
 import { MEMBER_PERMISSIONS, PERMISSION_SHORT } from '@/features/team/rules';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -122,9 +122,12 @@ function GroupPage({ group: g, members }: { group: GroupRow; members: ReturnType
       ) : members.isError ? (
         <ErrorState message={members.error.message} onRetry={() => void members.refetch()} />
       ) : shown.length ? (
-        shown.map((m) => (
-          <MemberCard key={m.id} member={m} groupName={g.name} onView={(view) => setAccount({ user: m, view })} onLead={() => setPopup({ view: 'transfer', member: m.id })} />
-        ))
+        <Paged
+          key={term}
+          items={shown}
+          itemLabel="باحث"
+          render={(m) => <MemberCard key={m.id} member={m} groupName={g.name} onView={(view) => setAccount({ user: m, view })} onLead={() => setPopup({ view: 'transfer', member: m.id })} />}
+        />
       ) : (
         <EmptyState icon="account-multiple-outline" title={term ? 'لا يوجد عضو يطابق البحث' : 'لا يوجد باحثون في هذه المجموعة'} hint={term ? undefined : 'أضف باحثاً مسجلاً أو أنشئ حساباً جديداً.'} />
       )}

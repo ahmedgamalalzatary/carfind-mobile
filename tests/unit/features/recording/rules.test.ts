@@ -7,7 +7,6 @@ import {
   countdownBuzz,
   missingInfo,
   RECORDING_STATUS,
-  recordingInfoProblem,
   timerCue,
   uploadDoneMessage,
   type RecordedPlate,
@@ -42,22 +41,6 @@ const plate = (overrides: Partial<RecordedPlate> = {}): RecordedPlate => ({
   bankName: null,
   vehicleTypeInCheckFile: null,
   ...overrides,
-});
-
-describe('recordingInfoProblem', () => {
-  const info = { recorderName: 'خالد', district: 'السليمانية', street: 'التحلية', excelSheetName: '' };
-
-  it('needs the recorder, the district and the street', () => {
-    expect(recordingInfoProblem(info)).toBeNull();
-    expect(recordingInfoProblem({ ...info, recorderName: ' ' })).toBe('اكتب اسم المسجل.');
-    expect(recordingInfoProblem({ ...info, district: '' })).toBe('اكتب الحي.');
-    expect(recordingInfoProblem({ ...info, street: '' })).toBe('اكتب الشارع الحالي.');
-  });
-
-  it('keeps to the lengths the server stores', () => {
-    expect(recordingInfoProblem({ ...info, street: 'ش'.repeat(151) })).toBe('الشارع أطول من 150 حرفاً.');
-    expect(recordingInfoProblem({ ...info, excelSheetName: 'ب'.repeat(151) })).toBe('اسم ورقة Excel أطول من 150 حرفاً.');
-  });
 });
 
 describe('statuses', () => {

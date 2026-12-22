@@ -43,14 +43,12 @@ export function WaitingDialog({
   message,
   title,
   icon = 'cloud-sync',
-  actionLabel = 'إلغاء',
   onAction,
 }: {
   visible: boolean;
   message: string;
   title?: string;
   icon?: IconName;
-  actionLabel?: string;
   onAction: () => void;
 }) {
   const { colors, radius, spacing, shadows } = useTheme();
@@ -84,7 +82,7 @@ export function WaitingDialog({
             {message}
           </AppText>
           <RunningBar />
-          <Button label={actionLabel} onPress={onAction} variant="ghost" size="sm" />
+          <Button label="إلغاء" onPress={onAction} variant="ghost" size="sm" />
         </View>
       </View>
     </Modal>

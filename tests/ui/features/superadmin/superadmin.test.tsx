@@ -378,6 +378,18 @@ describe('GroupsScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/group-details', params: { id: 'g1' } });
   });
 
+  it('shows a long list a page at a time, and a search from its first page', async () => {
+    const many = Array.from({ length: 45 }, (_, i) => group({ id: `g${i + 1}`, name: `فريق ${i + 1}` }));
+    routeFetch({ 'GET /super-admin/groups': () => page(many) });
+    await renderSignedIn(<GroupsScreen />);
+    expect(await screen.findByRole('button', { name: 'المجموعة فريق 20' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'المجموعة فريق 21' })).toBeNull();
+    await press('الصفحة 3');
+    expect(screen.getByRole('button', { name: 'المجموعة فريق 45' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByPlaceholderText('بحث باسم المجموعة أو المشرف'), 'فريق');
+    expect(await screen.findByRole('button', { name: 'المجموعة فريق 1' })).toBeOnTheScreen();
+  });
+
   it('keeps a group that still has members, and shows why the server refused to delete an empty one', async () => {
     const fetchMock = routeFetch({
       'GET /super-admin/groups': () => page([group(), group({ id: 'g2', name: 'جدة', membersCount: 0 })]),

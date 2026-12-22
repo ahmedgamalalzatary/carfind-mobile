@@ -17,6 +17,7 @@ export { SelectField, type SelectFieldProps } from './SelectField';
 export { AvoidKeyboard } from './AvoidKeyboard';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
 export { Banner, type BannerProps } from './Banner';
+export { Paged } from './Paged';
 export { PaginationBar, ThemedRefreshControl, type PaginationBarProps } from './PaginationBar';
 export { SearchBox, type SearchBoxProps } from './SearchBox';
 export { ActionBar, CheckMark, Chip, CollapsibleCard, DetailsBox, Divider, DropZone, FilterChips, InfoChips, ListHeading, MetricStrip, SelectionBar, SelectRow, type Action } from './Layout';

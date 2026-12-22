@@ -89,23 +89,6 @@ export const AUDIO_EXTENSIONS = ['m4a', 'aac', 'mp3', 'wav', 'ogg'] as const;
 export const ONE_MINUTE_LEFT = 'تبقى دقيقة واحدة على نهاية التسجيل';
 export const HALF_MINUTE_LEFT = 'تبقى 30 ثانية فقط على نهاية التسجيل';
 
-const LIMITS: [keyof RecordingInfo, number, string][] = [
-  ['recorderName', 200, 'اسم المسجل'],
-  ['district', 150, 'الحي'],
-  ['street', 150, 'الشارع'],
-  ['excelSheetName', 150, 'اسم ورقة Excel'],
-];
-
-export function recordingInfoProblem(info: RecordingInfo): string | null {
-  if (!info.recorderName.trim()) return 'اكتب اسم المسجل.';
-  if (!info.district.trim()) return 'اكتب الحي.';
-  if (!info.street.trim()) return 'اكتب الشارع الحالي.';
-  for (const [key, max, label] of LIMITS) {
-    if (info[key].trim().length > max) return `${label} أطول من ${max} حرفاً.`;
-  }
-  return null;
-}
-
 const REQUIRED: [keyof RecordingInfo, string][] = [
   ['recorderName', 'اسم المسجل'],
   ['district', 'الحي'],

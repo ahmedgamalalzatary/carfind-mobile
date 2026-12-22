@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, FilterChips, Icon, LoadingState, PaginationBar, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Badge, Button, Card, Divider, EmptyState, ErrorState, FilterChips, Icon, LoadingState, Paged, SearchBox, ThemedRefreshControl } from '@/components/ui';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -14,7 +14,6 @@ import { useUsers } from './queries';
 import { filterUsers, isExpired, rowLimitText, userGroups, userKpis, type UserFilter, type UserRow } from './rules';
 import { useSuperActions } from './useSuperActions';
 
-const PAGE_SIZE = 20;
 const EVERY_GROUP = '';
 
 export function UsersScreen() {
@@ -25,7 +24,6 @@ export function UsersScreen() {
   const [search, setSearch] = useState('');
   /** A new number empties the search box, which keeps its own text. */
   const [round, setRound] = useState(0);
-  const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<{ user: UserRow; view: AccountView } | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -40,8 +38,6 @@ export function UsersScreen() {
     const group = groups.some((g) => g.id === picked) ? picked : EVERY_GROUP;
     const shown = filterUsers(users.data, { filter, groupId: group || null, search }, now);
     const narrowed = filter !== 'all' || group !== EVERY_GROUP || search !== '';
-    const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-    const current = Math.min(page, pages);
     body = (
       <>
         <KpiTiles<UserFilter>
@@ -53,10 +49,7 @@ export function UsersScreen() {
             { value: 'expired', label: 'اشتراك منتهٍ', about: k.expired ? 'بحاجة لتمديد' : 'كل الاشتراكات سارية', count: k.expired, icon: 'timer-sand', tone: 'danger' },
           ]}
           value={filter}
-          onChange={(v) => {
-            setFilter(v);
-            setPage(1);
-          }}
+          onChange={setFilter}
         />
         {groups.length ? (
           <FilterChips
@@ -64,10 +57,7 @@ export function UsersScreen() {
             tone="teal"
             options={[{ value: EVERY_GROUP, label: 'جميع المجموعات' }, ...groups.map((g) => ({ value: g.id, label: g.name, count: g.count }))]}
             value={group}
-            onChange={(v) => {
-              setPicked(v);
-              setPage(1);
-            }}
+            onChange={setPicked}
           />
         ) : null}
         {narrowed && shown.length ? (
@@ -76,7 +66,7 @@ export function UsersScreen() {
           </AppText>
         ) : null}
         {shown.length ? (
-          shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((u) => <UserCard key={u.id} user={u} onView={(view) => setOpened({ user: u, view })} />)
+          <Paged key={`${filter}|${group}|${search}`} items={shown} itemLabel="باحث" render={(u) => <UserCard key={u.id} user={u} onView={(view) => setOpened({ user: u, view })} />} />
         ) : (
           <EmptyState
             icon="account-multiple-outline"
@@ -91,14 +81,12 @@ export function UsersScreen() {
                       setPicked(EVERY_GROUP);
                       setSearch('');
                       setRound((n) => n + 1);
-                      setPage(1);
                     },
                   }
                 : undefined
             }
           />
         )}
-        <PaginationBar page={current} totalPages={pages} totalCount={shown.length} onChange={setPage} />
       </>
     );
   }
@@ -114,10 +102,7 @@ export function UsersScreen() {
         <SearchBox
           key={round}
           placeholder="بحث بالاسم أو البريد أو المجموعة"
-          onSearch={(v) => {
-            setSearch(v);
-            setPage(1);
-          }}
+          onSearch={setSearch}
           delayMs={150}
         />
         {body}

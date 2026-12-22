@@ -61,12 +61,6 @@ export function formatNumber(value: number | null | undefined, decimals = 0): st
   return `${value < 0 && rounded !== 0 ? '-' : ''}${grouped}${fraction ? `.${fraction}` : ''}`;
 }
 
-/** 0.456 → `46%` */
-export function formatPercent(fraction: number | null | undefined): string {
-  if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return EMPTY;
-  return `${formatNumber(fraction * 100)}%`;
-}
-
 const UNITS = ['بايت', 'ك.ب', 'م.ب', 'ج.ب'] as const;
 
 /** File sizes: `512 بايت`, `1.5 ك.ب`, `50 م.ب`. */

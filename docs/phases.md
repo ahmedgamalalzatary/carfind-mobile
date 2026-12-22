@@ -2,7 +2,8 @@
 
 The plan for building everything in `project-contract.md`, one phase at a time. Each phase: TDD, green tests + lint
 before its one commit, then the owner's OK before the next phase starts. Sections in brackets point to the contract.
-The backend (its local `main`, 68b7ccb since 2026-12-22; `upstream/main` 8ae1854 before) is the only reference for API shapes; the old app is never read.
+The backend (its local `main`, 68b7ccb since 2026-12-22; `upstream/main` 8ae1854 before) is the only reference for API shapes. The
+old app was not read for these phases; its look came later ("The first app's look", at the end).
 
 **Stack (decided in phase 0, kept for all phases):** Expo SDK 58, TypeScript (strict), pnpm, turbo, Expo Router
 (file-based navigation), TanStack Query (server data, caching, polling), Zustand (small app state: session,
@@ -15,7 +16,7 @@ background audio) need a real build, not Expo Go.
 
 **Done means, for every phase:** tests for the phase's logic and behaviour pass; lint and the full test suite pass;
 the screens work on an Android device or emulator against the real backend where the phase talks to the
-server; no old-app code or design used.
+server; no old-app code used.
 
 ---
 
@@ -53,7 +54,7 @@ Contract: 2, 4, 16.
 - Done. Colours changed to black, white and green (owner, 2026-12-05); red only for wanted / destructive, amber for
   warnings. Plate rules copied from the backend's `PlateNormalizer` (including English plate letters). The admin's
   tabs are the four work areas (team and profile in the menu); the super admin's are groups, admins, users, system
-  (recording and check in the menu) (changed 2026-12-21, as in the first app). Every area is a placeholder naming its phase.
+  (recording and check in the menu) (changed 2026-12-21, as in the first app).
 
 ## Phase 3: Check files and data files
 Contract: 8.1, 8.2, 2 (row limits).
@@ -62,11 +63,11 @@ Contract: 8.1, 8.2, 2 (row limits).
 - Data files: list, on/off, drag to reorder, read-only / not-allowed badges, capacity usage, upload (password,
   ≤ 200 MB, progress, cancel, import-status polling, duplicate name → rename and re-upload), append, download, delete.
 - These come early because live check, recording and sorting all depend on them.
-- Done, following the backend: data files are reordered with up/down buttons (no drag); "mine" is matched by the
+- (Since 2026-12-22 check files are on the live-check page and data files on the sorting page, reordered by dragging.)
+- Done, following the backend: "mine" is matched by the
   owner's name, since the list sends no owner id; an append keeps the file "Completed", so its end is seen by the row
   count or a new import error; a new check file becomes the active reference by itself (server rule); any member may
-  switch the active reference (the route has no permission policy). Both pages open from the sorting tab, check files
-  also from the live-check tab, until those tabs are built.
+  switch the active reference (the route has no permission policy).
 
 ## Phase 4: Manual check and live-check history
 Contract: 5 (manual check, history).
@@ -216,14 +217,16 @@ Contract: 13.
   KPIs, create with permissions, edit, activate/deactivate, reset device, features, permissions + sortable files, group
   assign/move/remove, data row limit, delete with transfer report); groups (filters, KPIs, create, edit, activate /
   deactivate, assign admin, row limit, delete when empty, group details and members).
-- Subscription sheet (quick months with preview, exact date+time, unlimited); lookup search dialogs.
+- Subscription sheet (quick months with preview, exact date+time, unlimited).
 - Built 2026-12-05, screen-tested; not yet seen on a phone. Where the backend differs from the contract, the backend wins:
   passwords need 8 characters (not 6); a new group needs an admin (not optional); user search covers name, email and
   group on the phone. The super admin sets a user's permissions only when creating them: the permission and
   sortable-file routes (`/api/admin/users/{id}/...`) are for Admin only, so editing them later and the sortable files are
   not in this phase. The lists have no server filters or counts, so each tab loads its whole list (pages of 100) and
   filters, counts and pages on the phone; the System page counts from the same lists. The exact subscription date is
-  typed (year-month-day and hour:minute, phone time); there is no date picker in the app.
+  picked from the app's own calendar and clock (phone time).
+- Since 2026-12-22, from the backend's `main`: hand a group to a member, admin to user and user to admin, files and usage
+  of a group or account, delete an admin without a group, a notification to everyone.
 
 ## Phase 14: Profile, settings, guidelines, push
 Contract: 12, 14.
@@ -251,6 +254,17 @@ Contract: 0, 18.
   production base URL over HTTPS, production builds from the AAB / iOS workflows, submission to Google Play and the App Store.
 
 ---
+
+## The first app's look (2026-12-21 and 22)
+
+The owner asked for the first app's whole interface on this app's logic. 16 steps, one commit each: certificates removed,
+map engine, shared parts, shell and login, sorting, results and history, recording, recordings and archive, live check,
+check files, maps, account, group admin, super admin (two steps), final pass.
+- Layout, words, icons, colours, sounds and vibrations follow the first app; its faults and its API calls do not.
+- Wanted plates are green and clean ones grey (owner); on the map wanted stays red.
+- Final pass: every text colour reaches 4.5:1 on every background it is used on, in both themes, except the brand
+  green in light (about 3:1), which the owner chose for buttons, icons and big text. Lists of cards are paged; long tables draw only the rows in view.
+- Still to do: see every page on a phone, in light and dark. Nothing of this has run on a device yet.
 
 ## Order and dependencies
 

@@ -111,7 +111,6 @@ export function CollapsibleCard({
   badge,
   open,
   onToggle,
-  toggleLabel,
   children,
   ...card
 }: Omit<CardProps, 'tone'> & {
@@ -122,14 +121,12 @@ export function CollapsibleCard({
   badge?: ReactNode;
   open: boolean;
   onToggle: () => void;
-  /** What the header is called for screen readers, if not its title. */
-  toggleLabel?: string;
 }) {
   const { colors, spacing } = useTheme();
   const { strong } = toneColors(colors, tone);
   return (
     <Card {...card} style={[open ? { borderColor: `${strong}70` } : null, card.style]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={toggleLabel ?? title} accessibilityState={{ expanded: open }} onPress={onToggle} hitSlop={spacing.sm}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} hitSlop={spacing.sm}>
         <SectionHeader
           title={title}
           subtitle={subtitle}

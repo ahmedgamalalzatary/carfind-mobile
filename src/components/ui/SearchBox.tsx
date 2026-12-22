@@ -8,15 +8,14 @@ export type SearchBoxProps = {
   /** Called after typing pauses, with the trimmed text. */
   onSearch: (text: string) => void;
   placeholder?: string;
-  initialValue?: string;
   delayMs?: number;
   ltr?: boolean;
 };
 
 /** A search field that waits for the user to pause before searching, with a clear button. */
-export function SearchBox({ onSearch, placeholder = 'بحث', initialValue = '', delayMs = 400, ltr = false }: SearchBoxProps) {
+export function SearchBox({ onSearch, placeholder = 'بحث', delayMs = 400, ltr = false }: SearchBoxProps) {
   const { colors, radius, spacing, type, fontFamily, touchTarget } = useTheme();
-  const [text, setText] = useState(initialValue);
+  const [text, setText] = useState('');
   const latest = useRef(onSearch);
   useEffect(() => {
     latest.current = onSearch;

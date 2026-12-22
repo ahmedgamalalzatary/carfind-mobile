@@ -51,9 +51,6 @@ export const pasteReferralJob = (client: ApiClient, platesText: string, filterTy
 /** Sorts the plates of the active check file (always a full sort on the server). */
 export const sortActiveCheckFile = (client: ApiClient) => client.post<string>('/referral-jobs/from-check-file');
 
-export const jobStatus = (client: ApiClient, id: string, signal?: AbortSignal) =>
-  client.get<ReferralJob>(`/referral-jobs/${id}`, { signal });
-
 export const listJobs = (client: ApiClient, page: number, pageSize: number, signal?: AbortSignal) =>
   client.get<JobsPage>('/referral-jobs', { query: { page, pageSize }, signal });
 
