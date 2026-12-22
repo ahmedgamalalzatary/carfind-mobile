@@ -1,13 +1,14 @@
 // Small shared pieces: a row of tabs or radio choices, a label/value line,
 // and a switch with its label.
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { tick } from '@/lib/haptics';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { AppText } from './AppText';
 import type { IconName } from './Icon';
+import { Toggle } from './Toggle';
 
 /**
  * Tabs are a segmented control (the chosen one raised on a soft track, as in the first app); radio
@@ -100,7 +101,7 @@ export function Field({ label, value, color }: { label: string; value: string | 
       <AppText variant="label" color="textMuted">
         {label}
       </AppText>
-      <AppText weight="semibold" color={color} style={{ flexShrink: 1, textAlign: 'left' }}>
+      <AppText weight="semibold" color={color} align="end" style={{ flexShrink: 1 }}>
         {String(value)}
       </AppText>
     </View>
@@ -123,7 +124,7 @@ export function LabeledSwitch({
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
       <View style={{ flex: 1, gap: spacing.xxs }}>
@@ -134,14 +135,11 @@ export function LabeledSwitch({
           </AppText>
         ) : null}
       </View>
-      <Switch
+      <Toggle
         accessibilityLabel={accessibilityLabel ?? label}
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ true: colors.primarySoft, false: colors.border }}
-        thumbColor={value ? colors.primary : colors.textSubtle}
-        ios_backgroundColor={colors.border}
       />
     </View>
   );

@@ -19,7 +19,7 @@ export function AccountHead({ account: a, icon }: { account: AdminRow | UserRow;
         <AppText weight="bold" numberOfLines={1} style={{ textDecorationLine: a.isActive ? 'none' : 'line-through' }}>
           {a.fullName}
         </AppText>
-        <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+        <AppText variant="caption" color="textMuted" numberOfLines={1}>
           {a.email}
         </AppText>
       </View>

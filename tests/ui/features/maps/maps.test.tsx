@@ -10,6 +10,7 @@ import { fail, ok, routeFetch, transfers, uploadReply } from '../../../utils/api
 import { signedInAs } from '../../../utils/auth';
 import { renderSignedIn } from '../../../utils/render';
 
+jest.mock('expo-router', () => ({ useFocusEffect: jest.requireActual('react').useEffect }));
 jest.mock('@/lib/location', () => ({ ...jest.requireActual('@/lib/location'), getFreshFix: jest.fn() }));
 jest.mock('@/features/files/pick', () => ({
   pickSpreadsheet: jest.fn(),

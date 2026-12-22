@@ -29,7 +29,7 @@ function FileLine({ icon, tone, label, value }: { icon: IconName; tone: Tone; la
       <AppText variant="label" weight="bold">
         {label}
       </AppText>
-      <AppText weight="heavy" color={tone === 'primary' ? 'primary' : 'text'} style={{ flex: 1, textAlign: 'left' }}>
+      <AppText weight="heavy" color={tone === 'primary' ? 'primary' : 'text'} align="end" style={{ flex: 1 }}>
         {value}
       </AppText>
     </View>
@@ -45,7 +45,7 @@ function Detail({ icon, label, value }: { icon: IconName; label: string; value: 
       <AppText variant="caption" color="textMuted">
         {label}
       </AppText>
-      <AppText variant="label" weight="bold" style={{ flex: 1, textAlign: 'left' }}>
+      <AppText variant="label" weight="bold" align="end" style={{ flex: 1 }}>
         {value}
       </AppText>
     </View>

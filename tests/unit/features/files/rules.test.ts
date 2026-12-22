@@ -5,6 +5,7 @@ import {
   CHECK_FILE_RULES,
   dataFileAccess,
   DATA_FILE_RULES,
+  dragShifts,
   dropIndex,
   filterCheckFiles,
   importOutcome,
@@ -104,6 +105,23 @@ describe('moveFileTo', () => {
     expect(moveFileTo(list, 'a', 2)?.map((i) => i.id)).toEqual(['b', 'c', 'a']);
   });
 
+  it('keeps the places the files already hold, so nobody jumps over a colleague', () => {
+    const mine = [file({ id: 'a', sortOrder: 4 }), file({ id: 'b', sortOrder: 6 }), file({ id: 'c', sortOrder: 9 })];
+    expect(moveFileTo(mine, 'c', 0)).toEqual([
+      { id: 'c', sortOrder: 4 },
+      { id: 'a', sortOrder: 6 },
+      { id: 'b', sortOrder: 9 },
+    ]);
+  });
+
+  it('gives files that share a place different ones', () => {
+    const tied = [file({ id: 'a', sortOrder: 2 }), file({ id: 'b', sortOrder: 2 })];
+    expect(moveFileTo(tied, 'b', 0)).toEqual([
+      { id: 'b', sortOrder: 2 },
+      { id: 'a', sortOrder: 3 },
+    ]);
+  });
+
   it('does nothing past the ends, in the same place, or for an unknown file', () => {
     expect(moveFileTo(list, 'a', -1)).toBeNull();
     expect(moveFileTo(list, 'c', 3)).toBeNull();
@@ -113,19 +131,23 @@ describe('moveFileTo', () => {
 });
 
 describe('dropIndex', () => {
-  const heights = [100, 200, 100];
+  const heights = [
+    { top: 0, height: 100 },
+    { top: 110, height: 200 },
+    { top: 320, height: 100 },
+  ];
 
   it('moves past a neighbour once half of it is crossed', () => {
-    expect(dropIndex(heights, 10, 0, 90)).toBe(0);
-    expect(dropIndex(heights, 10, 0, 120)).toBe(1);
-    expect(dropIndex(heights, 10, 0, 300)).toBe(2);
-    expect(dropIndex(heights, 10, 2, -120)).toBe(1);
-    expect(dropIndex(heights, 10, 2, -300)).toBe(0);
+    expect(dropIndex(heights, 0, 90)).toBe(0);
+    expect(dropIndex(heights, 0, 120)).toBe(1);
+    expect(dropIndex(heights, 0, 300)).toBe(2);
+    expect(dropIndex(heights, 2, -120)).toBe(1);
+    expect(dropIndex(heights, 2, -300)).toBe(0);
   });
 
   it('stays within the list', () => {
-    expect(dropIndex(heights, 10, 1, 9999)).toBe(2);
-    expect(dropIndex(heights, 10, 1, -9999)).toBe(0);
+    expect(dropIndex(heights, 1, 9999)).toBe(2);
+    expect(dropIndex(heights, 1, -9999)).toBe(0);
   });
 });
 
@@ -233,5 +255,22 @@ describe('importOutcome', () => {
     });
     const hadError = { ...append, before: { rowCount: 100, importError: 'قديم' } };
     expect(importOutcome(hadError, { status: 'Completed', rowCount: 100, importError: 'قديم' })).toEqual({ done: false });
+  });
+});
+
+describe('dragShifts', () => {
+  const cards = [
+    { id: 'mine1', height: 100 },
+    { id: 'theirs', height: 50 },
+    { id: 'mine2', height: 80 },
+  ];
+
+  it('sends the passed card to the free place and leaves the fixed one between them', () => {
+    // After: mine2 (0-80), theirs (90-140), mine1.
+    expect(dragShifts(cards, ['mine1', 'mine2'], 10, 0, 1)).toEqual({ mine1: 150, theirs: -20, mine2: -170 });
+  });
+
+  it('moves nothing while the card is still over its own place', () => {
+    expect(dragShifts(cards, ['mine1', 'mine2'], 10, 0, 0)).toEqual({ mine1: 0, theirs: 0, mine2: 0 });
   });
 });

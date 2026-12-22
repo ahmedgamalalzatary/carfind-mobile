@@ -146,7 +146,7 @@ export function GuidelinesScreen() {
                 قائمة الإرشادات
               </AppText>
               <Badge text={formatNumber(shown.length)} tone={look.tone} />
-              <AppText variant="caption" color="textMuted" style={{ flex: 1, textAlign: 'left' }}>
+              <AppText variant="caption" color="textMuted" align="end" style={{ flex: 1 }}>
                 اضغط للتفاصيل
               </AppText>
             </View>

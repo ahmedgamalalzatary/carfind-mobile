@@ -178,7 +178,8 @@ function BoxGroup({
         autoComplete="off"
         caretHidden
         selection={{ start: value.length, end: value.length }}
-        style={[StyleSheet.absoluteFill, { color: 'transparent', backgroundColor: 'transparent' }]}
+        // Not 'transparent': Android draws that text in its own colour, over the boxes.
+        style={[StyleSheet.absoluteFill, { color: '#00000001', backgroundColor: 'transparent' }]}
       />
     </View>
   );

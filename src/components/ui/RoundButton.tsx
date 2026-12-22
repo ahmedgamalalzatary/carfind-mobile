@@ -62,6 +62,7 @@ export function RoundButton({ label, accessibilityLabel, icon, onPress, tone = '
       style={({ pressed }) => ({ alignItems: 'center', gap: spacing.sm, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <Animated.View
+        collapsable={false}
         style={{
           width: size + 20,
           height: size + 20,

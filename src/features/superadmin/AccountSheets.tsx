@@ -219,7 +219,7 @@ function DetailsPanel({
           <AppText variant="title" weight="bold">
             {a.fullName}
           </AppText>
-          <AppText variant="label" color="textMuted" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+          <AppText variant="label" color="textMuted">
             {a.email}
           </AppText>
         </View>

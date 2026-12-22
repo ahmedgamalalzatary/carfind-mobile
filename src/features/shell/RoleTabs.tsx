@@ -89,6 +89,7 @@ function FloatingTabBar({ state, emitter, navigateToTab, insets, tabs }: BottomT
               style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: pressed ? 0.7 : 1 })}
             >
               <View
+                collapsable={false}
                 style={{
                   paddingHorizontal: focused ? spacing.md : spacing.xs,
                   paddingVertical: focused ? 4 : 2,

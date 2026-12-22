@@ -13,7 +13,7 @@ import { fail, ok, requestOf, routeFetch } from '../../../utils/api';
 import { dataFile, dataFilesReply, signedInAs } from '../../../utils/auth';
 import { renderSignedIn } from '../../../utils/render';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})), useFocusEffect: jest.requireActual('react').useEffect }));
 
 const member = (overrides: Record<string, unknown> = {}) => ({
   id: 'u1',

@@ -55,7 +55,8 @@ export function ActionBar({ actions }: { actions: (Action | null | false | undef
             onPress={a.onPress}
             style={({ pressed }) => ({
               flexGrow: 1,
-              flexBasis: shown.length > 5 ? '22%' : 64,
+              // Up to five share one row; more go in rows of four.
+              flexBasis: shown.length > 5 ? '22%' : 0,
               alignItems: 'center',
               justifyContent: 'center',
               gap: spacing.xxs,
@@ -176,6 +177,8 @@ export function FilterChips<T extends string | number>({
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       accessibilityRole={role === 'tab' ? 'tablist' : 'radiogroup'}
+      // A scrolling row shrinks by itself: over a long list the chips would be cut in half.
+      style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ gap: spacing.sm, flexGrow: 1 }}
     >
       {options.map((o) => (

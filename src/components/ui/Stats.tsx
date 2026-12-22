@@ -154,7 +154,7 @@ export function PersonHero({ name, email, active, icon, children }: { name: stri
           {name}
         </AppText>
         {email ? (
-          <AppText variant="label" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+          <AppText variant="label" color="textMuted" numberOfLines={1}>
             {email}
           </AppText>
         ) : null}

@@ -103,7 +103,7 @@ export function JobsHistory() {
     const yes = await confirm({
       title: 'حذف كافة سجلات الإحالة',
       message: `تُحذف كل عمليات الفرز والإحالة الخاصة بحسابك (${formatNumber(totalCount)} عملية) ونتائجها نهائياً.`,
-      cancelLabel: 'إلغاء وتراجع',
+      cancelLabel: 'إلغاء',
       icon: 'delete-sweep',
       destructive: true,
     });
@@ -388,7 +388,9 @@ function CombinedBar({ count, onShare, onDownload, onClose }: { count: number; o
         boxShadow: `0px -3px 12px 0px ${colors.shadow}`,
       }}
     >
-      <Badge text={`${formatNumber(count)} محددة`} tone="primary" icon="check-circle" />
+      <View>
+        <Badge text={`${formatNumber(count)} محددة`} tone="primary" icon="check-circle" />
+      </View>
       <Button label="مشاركة الإكسل" accessibilityLabel="مشاركة الإكسل المجمّع" icon="share-variant" size="sm" disabled={!count} onPress={onShare} style={{ flex: 1, minHeight: 46 }} />
       <CardButton icon="download-outline" label="تنزيل الإكسل المجمّع" tone="primary" size={46} disabled={!count} onPress={onDownload} />
       <CardButton icon="close" label="إلغاء التحديد" size={46} onPress={onClose} />

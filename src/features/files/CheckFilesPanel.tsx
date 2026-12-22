@@ -3,11 +3,11 @@
 // own page (from sorting); the page around it scrolls.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { afterPopup, AppText, Badge, Banner, Button, EmptyState, ErrorState, FilterChips, Icon, IconTile, LoadingState, SearchBox, Sheet, StatTile, useConfirm, useToast, type IconName } from '@/components/ui';
+import { afterPopup, AppText, Badge, Banner, Button, EmptyState, ErrorState, FilterChips, Icon, IconTile, LoadingState, SearchBox, Sheet, StatTile, Toggle, useConfirm, useToast, type IconName } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { useLiveStore } from '@/features/live/store';
 import { exportFileName, MIME } from '@/lib/files';
@@ -210,14 +210,11 @@ function CheckFileCard({ file, canManage, busy, actions, onOpen }: { file: Check
           </AppText>
         </Pressable>
         <View style={{ alignItems: 'center' }}>
-          <Switch
+          <Toggle
             accessibilityLabel={`المرجع النشط: ${file.fileName}`}
             value={file.isActive}
             onValueChange={actions.toggle}
             disabled={busy}
-            trackColor={{ true: colors.primary, false: colors.border }}
-            thumbColor={colors.surface}
-            ios_backgroundColor={colors.border}
           />
           <AppText variant="caption" weight="semibold" color={file.isActive ? 'primaryText' : 'textMuted'}>
             {file.isActive ? 'مرجع نشط' : 'معطّل'}
@@ -297,7 +294,7 @@ function DetailsSheet({ file, canManage, busy, actions, onClose }: { file: Check
       <AppText variant="label" color="textMuted">
         {label}
       </AppText>
-      <AppText variant="label" weight="bold" style={{ flex: 1, textAlign: 'left' }}>
+      <AppText variant="label" weight="bold" align="end" style={{ flex: 1 }}>
         {value}
       </AppText>
     </View>

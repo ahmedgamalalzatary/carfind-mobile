@@ -13,6 +13,7 @@ import type { PingLevel } from './rules';
 import { useLiveForm } from './store';
 
 const NETWORK: Record<PingLevel, { tone: Tone; icon: IconName; explains: string }> = {
+  checking: { tone: 'neutral', icon: 'signal', explains: 'نقيس الآن سرعة الاتصال بالخادم.' },
   excellent: { tone: 'primary', icon: 'signal-cellular-3', explains: 'الاتصال سريع وممتاز (أقل من 100 م.ث). تصل نتيجة كل لوحة فوراً.' },
   ok: { tone: 'warning', icon: 'signal-cellular-2', explains: 'الاتصال مقبول (أقل من 250 م.ث). قد تلاحظ تأخيراً بسيطاً بين نطق اللوحة وظهورها.' },
   weak: {
@@ -23,7 +24,7 @@ const NETWORK: Record<PingLevel, { tone: Tone; icon: IconName; explains: string 
   offline: { tone: 'danger', icon: 'signal-off', explains: 'لا يصل الهاتف إلى الخادم الآن. تأكد من بيانات الهاتف أو الواي فاي.' },
 };
 
-const milliseconds = ({ ms }: NetworkQuality) => (ms === null ? null : `${formatNumber(ms)} ms`);
+const milliseconds = ({ ms }: NetworkQuality) => (typeof ms !== 'number' ? null : `${formatNumber(ms)} ms`);
 
 /** How fast the server answers, in the colour of its quality; opens the explanation. */
 export function NetworkPill({ network, onPress }: { network: NetworkQuality; onPress: () => void }) {
@@ -82,7 +83,7 @@ export function NetworkPopup({ network, onClose }: { network: NetworkQuality; on
         </AppText>
       </View>
       <View style={{ flexDirection: 'row', padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.inset }}>
-        {fact('زمن الاستجابة', milliseconds(network) ?? 'لا يوجد رد', look.tone)}
+        {fact('زمن الاستجابة', milliseconds(network) ?? (network.level === 'checking' ? '…' : 'لا يوجد رد'), look.tone)}
         <View style={{ width: 1, backgroundColor: colors.border }} />
         {fact('نوع الاتصال', network.type)}
       </View>

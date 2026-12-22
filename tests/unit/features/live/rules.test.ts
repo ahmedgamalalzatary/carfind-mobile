@@ -32,6 +32,8 @@ describe('pingQuality', () => {
     expect(pingQuality(249)).toEqual({ level: 'ok', label: 'جيد' });
     expect(pingQuality(250)).toMatchObject({ level: 'weak', label: 'ضعيف' });
     expect(pingQuality(null)).toEqual({ level: 'offline', label: 'غير متصل' });
+    // Nothing measured yet is not a lost connection.
+    expect(pingQuality(undefined)).toEqual({ level: 'checking', label: 'جارٍ القياس' });
   });
 });
 

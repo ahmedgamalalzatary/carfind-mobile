@@ -3,10 +3,11 @@
 import type { CheckRow, CheckSessionSummary, PlateResult } from '@/features/checks/rules';
 import { parseServerDate } from '@/lib/format';
 
-export type PingLevel = 'excellent' | 'ok' | 'weak' | 'offline';
+export type PingLevel = 'checking' | 'excellent' | 'ok' | 'weak' | 'offline';
 
-/** < 100 ms excellent, < 250 ms OK, otherwise weak (plates may arrive late). */
-export function pingQuality(ms: number | null): { level: PingLevel; label: string } {
+/** < 100 ms excellent, < 250 ms OK, otherwise weak (plates may arrive late). null: no answer; undefined: not measured yet. */
+export function pingQuality(ms: number | null | undefined): { level: PingLevel; label: string } {
+  if (ms === undefined) return { level: 'checking', label: 'جارٍ القياس' };
   if (ms === null) return { level: 'offline', label: 'غير متصل' };
   if (ms < 100) return { level: 'excellent', label: 'ممتاز' };
   if (ms < 250) return { level: 'ok', label: 'جيد' };

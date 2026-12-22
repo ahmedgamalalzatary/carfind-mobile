@@ -158,10 +158,11 @@ export function ArchiveTab() {
       <Card style={{ padding: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Icon name="table-large" color="primary" />
-          <AppText weight="bold" accessibilityRole="header">
-            جدول البيانات
-          </AppText>
-          <View style={{ flex: 1 }}>
+          {/* The count goes under the title when the tools leave no room beside it. */}
+          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, rowGap: spacing.xxs }}>
+            <AppText weight="bold" accessibilityRole="header">
+              جدول البيانات
+            </AppText>
             <Badge text={`${formatNumber(items.totalCount)} لوحة`} tone="primary" />
           </View>
           {rows.length * 40 > HEIGHT.normal ? (

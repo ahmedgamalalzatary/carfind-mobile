@@ -6,7 +6,8 @@ export type AppTextProps = TextProps & {
   variant?: TypeVariant;
   color?: keyof ColorTokens;
   weight?: FontWeightName;
-  align?: 'auto' | 'center' | 'left' | 'right';
+  /** `end`: the far side of the line, for a value across from its label. */
+  align?: 'center' | 'end';
 };
 
 /** Sizes up to body read as small text: green ones take the deeper text green. */
@@ -27,7 +28,8 @@ export function AppText({ variant = 'body', color = 'text', weight = 'regular', 
           fontWeight: 'normal',
           color: theme.colors[shown],
           writingDirection: 'rtl',
-          textAlign: align,
+          // React Native swaps left and right in a right-to-left app: 'right' is the far side.
+          textAlign: align === 'end' ? 'right' : align,
         },
         style,
       ]}

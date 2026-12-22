@@ -1,8 +1,8 @@
 // One permission as the first app drew it: PermissionTile tells the user on the profile whether they have
 // it and what that means; PermissionCard is a switch for whoever manages the account.
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, Badge, SectionHeader, type IconName } from '@/components/ui';
+import { AppText, Badge, SectionHeader, Toggle, type IconName } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
@@ -72,16 +72,13 @@ export function PermissionCard({ permission, on, onChange }: { permission: Permi
         trailing={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <Badge text={on ? 'مفعّلة' : 'غير مفعّلة'} tone={on ? 'success' : 'default'} icon={on ? 'check-circle' : 'minus-circle-outline'} />
-            <Switch
+            <Toggle
               accessibilityLabel={label}
               value={on}
               onValueChange={(value) => {
                 tick.selection();
                 onChange(value);
               }}
-              trackColor={{ true: `${colors.primary}66`, false: colors.border }}
-              thumbColor={on ? colors.primary : colors.textSubtle}
-              ios_backgroundColor={colors.border}
             />
           </View>
         }

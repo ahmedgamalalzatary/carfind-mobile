@@ -197,7 +197,8 @@ function Clock({ value, onChange }: { value: ClockTime; onChange: (time: ClockTi
   );
   return (
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.inset }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-around', gap: spacing.sm }}>
+      {/* A clock reads hour first from the left, in Arabic too. */}
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-around', gap: spacing.sm }}>
         {part('الساعة', pad(value.hour), hour)}
         {part('الدقيقة', pad(value.minute), minute)}
       </View>

@@ -2,7 +2,7 @@
 // the uploaded map file; a tapped marker opens its card over the map; the panel at the foot switches the source,
 // shows everything, refreshes, manages the file, and opens the list or the nearest cars.
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
@@ -13,6 +13,7 @@ import { useLocationGuard } from '@/features/location/LocationGuard';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { formatPlate } from '@/lib/plate';
+import { useBackCloses } from '@/lib/useBackCloses';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -40,6 +41,7 @@ export function MapsScreen() {
   const [source, setSource] = useState<Source>('latest');
   const [mine, setMine] = useState(false);
   const [selected, setSelected] = useState<MapCar[] | null>(null);
+  useBackCloses(selected !== null, useCallback(() => setSelected(null), []));
   const [list, setList] = useState<{ nearest: boolean; tab: CarsTab } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [distances, setDistances] = useState<Map<string, Distance> | null>(null);

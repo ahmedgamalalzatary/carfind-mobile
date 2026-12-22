@@ -109,7 +109,7 @@ function DetailsView({ member: m, onView, onPlates, onResetDevice, onRemove }: {
           <AppText variant="title" weight="bold">
             {m.fullName}
           </AppText>
-          <AppText variant="label" color="textMuted" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+          <AppText variant="label" color="textMuted">
             {m.email}
           </AppText>
         </View>
@@ -235,7 +235,9 @@ function FilesView({ member, onClose }: { member: Member; onClose: () => void })
     <>
       {!member.permissions.canSort ? <Banner tone="warning" message="صلاحية الفرز مغلقة لهذا العضو؛ لن تُستخدم هذه الملفات حتى تفعّلها." /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
-        <Badge text={`${formatNumber(selected.length)} من ${formatNumber(all.length)} ملف مصرح به`} tone={selected.length ? 'primary' : 'default'} />
+        <View>
+          <Badge text={`${formatNumber(selected.length)} من ${formatNumber(all.length)} ملف مصرح به`} tone={selected.length ? 'primary' : 'default'} />
+        </View>
         {all.length ? (
           <View style={{ flexDirection: 'row' }}>
             <Button label="تحديد الكل" icon="check-all" size="sm" variant="ghost" onPress={() => pick([...new Set([...selected, ...shownIds])])} />

@@ -23,6 +23,7 @@ export { SearchBox, type SearchBoxProps } from './SearchBox';
 export { ActionBar, CheckMark, Chip, CollapsibleCard, DetailsBox, Divider, DropZone, FilterChips, InfoChips, ListHeading, MetricStrip, SelectionBar, SelectRow, type Action } from './Layout';
 export { Badge, type BadgeTone } from './Badge';
 export { Choices, Field, LabeledSwitch } from './Choices';
+export { Toggle } from './Toggle';
 export { Icon, IconButton, IconTile, SectionHeader, type IconName } from './Icon';
 export { RoundButton, type RoundButtonProps } from './RoundButton';
 export { Avatar, OverviewTile, PersonHero, StatGrid, StatTile } from './Stats';

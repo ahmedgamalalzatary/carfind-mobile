@@ -87,28 +87,60 @@ export function quotaInfo(header: Pick<DataFilesHeader, 'groupTotalRows' | 'maxR
   };
 }
 
-/** The new order after moving one file to place `to` (from 0), numbered from 1; null when nothing moves. */
+/**
+ * The new order after moving one file to place `to` (from 0); null when nothing moves. The files share out the
+ * places they already hold: a user's own files must not jump over the ones of others between them.
+ */
 export function moveFileTo(files: Pick<DataFile, 'id' | 'sortOrder'>[], id: string, to: number): { id: string; sortOrder: number }[] | null {
   const ordered = [...files].sort((a, b) => a.sortOrder - b.sortOrder);
   const from = ordered.findIndex((f) => f.id === id);
   if (from < 0 || to < 0 || to >= ordered.length || to === from) return null;
   const [moved] = ordered.splice(from, 1);
   ordered.splice(to, 0, moved!);
-  return ordered.map((f, i) => ({ id: f.id, sortOrder: i + 1 }));
+  let last = -Infinity;
+  const places = files
+    .map((f) => f.sortOrder)
+    .sort((a, b) => a - b)
+    .map((place) => (last = Math.max(place, last + 1)));
+  return ordered.map((f, i) => ({ id: f.id, sortOrder: places[i]! }));
 }
 
-/** Where a card dragged by `dy` lands: it passes a neighbour once its middle is crossed. */
-export function dropIndex(heights: number[], gap: number, from: number, dy: number): number {
+/** Where a card dragged by `dy` lands among the cards it may trade places with: it passes one once its middle is crossed. */
+export function dropIndex(cards: { top: number; height: number }[], from: number, dy: number): number {
+  const held = cards[from];
+  if (!held) return from;
   const step = dy > 0 ? 1 : -1;
-  let left = Math.abs(dy);
   let index = from;
-  while (index + step >= 0 && index + step < heights.length) {
-    const next = heights[index + step]! + gap;
-    if (left <= next / 2) break;
-    left -= next;
+  for (let next = cards[index + step]; next; next = cards[index + step]) {
+    const middle = next.top + next.height / 2;
+    const passed = dy > 0 ? held.top + held.height + dy > middle : held.top + dy < middle;
+    if (!passed) break;
     index += step;
   }
   return index;
+}
+
+/** The top of every card in a column. */
+export function cardTops(heights: number[], gap: number): number[] {
+  let top = 0;
+  return heights.map((height) => {
+    const at = top;
+    top += height + gap;
+    return at;
+  });
+}
+
+/** How far each card steps aside while one of the `movable` cards (in order) is held over another's place. */
+export function dragShifts(cards: { id: string; height: number }[], movable: string[], gap: number, from: number, to: number): Record<string, number> {
+  const order = [...movable];
+  order.splice(to, 0, ...order.splice(from, 1));
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  let place = 0;
+  // The fixed cards keep their turn; the movable ones share out the rest.
+  const after = cards.map((c) => (movable.includes(c.id) ? byId.get(order[place++]!)! : c));
+  const before = cardTops(cards.map((c) => c.height), gap);
+  const tops = cardTops(after.map((c) => c.height), gap);
+  return Object.fromEntries(cards.map((c, i) => [c.id, tops[after.indexOf(c)]! - before[i]!]));
 }
 
 export type UploadRules = { maxBytes: number; extensions: string[] };

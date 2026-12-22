@@ -3,11 +3,11 @@
 // download, add rows. What the user may do follows the server's rules (dataFileAccess).
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Animated, Pressable, Switch, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Badge, Banner, Button, CollapsibleCard, ErrorState, Icon, IconButton, LoadingState, useConfirm, useToast, type IconName } from '@/components/ui';
+import { AppText, Badge, Banner, Button, CollapsibleCard, ErrorState, Icon, IconButton, LoadingState, Toggle, useConfirm, useToast, type IconName } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { exportFileName, MIME } from '@/lib/files';
 import { formatNumber } from '@/lib/format';
@@ -22,8 +22,10 @@ import type { DataFileImports } from './imports';
 import { fileKeys, useDataFiles } from './queries';
 import {
   baseName,
+  cardTops,
   DATA_FILE_RULES,
   dataFileAccess,
+  dragShifts,
   dropIndex,
   IMPORT_STATUS_LABELS,
   isImporting,
@@ -131,16 +133,11 @@ function FilesBody({ list, imports, refreshing, onRefresh }: { list: DataFilesLi
     });
   };
 
-  const movableHeights = movable.map((f) => heights[f.id] ?? 0);
-  /** How far the cards passed by the dragged one step aside. */
-  const shiftOf = (file: DataFile): number => {
-    if (!drag || file.id === drag.id) return 0;
-    const at = movable.indexOf(file);
-    const by = (heights[drag.id] ?? 0) + GAP;
-    if (at > drag.from && at <= drag.to) return -by;
-    if (at < drag.from && at >= drag.to && at >= 0) return by;
-    return 0;
-  };
+  const cards = ordered.map((f) => ({ id: f.id, height: heights[f.id] ?? 0 }));
+  const tops = cardTops(cards.map((c) => c.height), GAP);
+  const movableCards = cards.map((c, i) => ({ ...c, top: tops[i]! })).filter((c) => movable.some((f) => f.id === c.id));
+  /** How far the other cards step aside for the held one. */
+  const shifts = drag ? dragShifts(cards, movableCards.map((c) => c.id), GAP, drag.from, drag.to) : {};
 
   return (
     <>
@@ -172,7 +169,7 @@ function FilesBody({ list, imports, refreshing, onRefresh }: { list: DataFilesLi
       {ordered.length ? (
         <>
           <AppText variant="caption" color="textSubtle">
-            اسحب = للترتيب • المفتاح يفعّل/يوقف الفرز • الأزرار تحت كل ملف
+            {movable.length > 1 ? 'اسحب = للترتيب • ' : ''}المفتاح يفعّل/يوقف الفرز • الأزرار تحت كل ملف
           </AppText>
           <View style={{ gap: GAP }}>
             {ordered.map((file) => {
@@ -185,7 +182,7 @@ function FilesBody({ list, imports, refreshing, onRefresh }: { list: DataFilesLi
                     const { height } = nativeEvent.layout;
                     setHeights((h) => (h[file.id] === height ? h : { ...h, [file.id]: height }));
                   }}
-                  style={{ zIndex: held ? 1 : 0, opacity: held ? 0.92 : 1, transform: [{ translateY: held ? dragY : shiftOf(file) }] }}
+                  style={{ zIndex: held ? 1 : 0, opacity: held ? 0.92 : 1, transform: [{ translateY: held ? dragY : (shifts[file.id] ?? 0) }] }}
                 >
                   <DataFileCard
                     file={file}
@@ -204,7 +201,7 @@ function FilesBody({ list, imports, refreshing, onRefresh }: { list: DataFilesLi
                           }}
                           onMove={(dy) => {
                             dragY.setValue(dy);
-                            const to = dropIndex(movableHeights, GAP, place, dy);
+                            const to = dropIndex(movableCards, place, dy);
                             if (drag && to !== drag.to) {
                               tick.selection();
                               setDrag({ ...drag, to });
@@ -212,7 +209,7 @@ function FilesBody({ list, imports, refreshing, onRefresh }: { list: DataFilesLi
                           }}
                           onEnd={(dy) => {
                             setDrag(null);
-                            if (dy !== null) moveTo(file, dropIndex(movableHeights, GAP, place, dy));
+                            if (dy !== null) moveTo(file, dropIndex(movableCards, place, dy));
                           }}
                         />
                       ) : null
@@ -354,14 +351,11 @@ function DataFileCard({
           ) : null}
         </View>
         <View style={{ alignItems: 'center' }}>
-          <Switch
+          <Toggle
             accessibilityLabel={`يدخل في الفرز: ${file.fileName}`}
             value={file.isActiveForFiltering && !access.sortBlocked}
             onValueChange={onToggle}
             disabled={!access.canManage || !ready || busy}
-            trackColor={{ true: colors.primary, false: colors.border }}
-            thumbColor={colors.surface}
-            ios_backgroundColor={colors.border}
           />
           <AppText variant="caption" weight="semibold" color={access.sortBlocked ? 'danger' : 'textMuted'}>
             {access.sortBlocked ? 'غير مصرح' : 'فرز'}

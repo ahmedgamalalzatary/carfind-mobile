@@ -132,7 +132,7 @@ function MemberCard({ member: m, onOpen, onRemove }: { member: Member; onOpen: (
             <AppText weight="bold" numberOfLines={1}>
               {m.fullName}
             </AppText>
-            <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+            <AppText variant="caption" color="textMuted" numberOfLines={1}>
               {m.email}
             </AppText>
           </View>

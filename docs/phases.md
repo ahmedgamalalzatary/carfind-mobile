@@ -264,7 +264,19 @@ check files, maps, account, group admin, super admin (two steps), final pass.
 - Wanted plates are green and clean ones grey (owner); on the map wanted stays red.
 - Final pass: every text colour reaches 4.5:1 on every background it is used on, in both themes, except the brand
   green in light (about 3:1), which the owner chose for buttons, icons and big text. Lists of cards are paged; long tables draw only the rows in view.
-- Still to do: see every page on a phone, in light and dark. Nothing of this has run on a device yet.
+- Seen on a phone (2026-12-22, Android 13, debug build 43 "CarFind Dev", made-up data): the main pages and popups of
+  the field user, group admin and super admin in light, beside the first app's photos; dark as a sample.
+  - Worked there: typing and the keyboard, the plate boxes, sideways tables, dragging files, the player, recording with the
+    live wave, a live check with its wanted popups, location, the nearest car, the map, team locations, the calendar.
+  - Fixed there: the chosen tab's highlight turned square after coming back to a tab (same guard on the round record button); Android's
+    small switch became the first app's wide one; typed letters showed over the plate boxes; filter chips were cut in half over a
+    long list; emails and some values sat on the wrong side; the plate count in the archive was squeezed; card actions broke
+    onto a second row; raised badges; the "delete all" cancel label wrapped; the hour stood on the right of the minutes; back
+    left the map instead of closing the open card; "not connected" showed before the first measurement; the hint offered
+    dragging with one file; a dragged card slid over a file that cannot move.
+  - Fixed in the logic: reordering your own files numbered them from 1, ahead of colleagues' files; they now share out the places they already hold.
+- Not checked yet: iOS, the offline screen, the feel of the vibrations and the sound of the alarms, opening a file from
+  another app, uploads from the phone's file picker, push, a locked screen, and the real server and AI.
 
 ## Order and dependencies
 

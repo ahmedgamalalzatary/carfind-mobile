@@ -2,7 +2,7 @@
 // page with a named mark for each member who answered; a tapped one opens its card; the panel at the foot counts
 // who answered and who did not, and opens into the list.
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api';
@@ -14,6 +14,7 @@ import { MapCanvas, MemberPin, type MapCanvasRef } from '@/features/maps/MapCanv
 import { fitBounds, googleMapsLink } from '@/features/maps/rules';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
+import { useBackCloses } from '@/lib/useBackCloses';
 import { useTheme } from '@/theme';
 
 import { requestMemberLocations } from './api';
@@ -31,6 +32,7 @@ export function MemberLocationsScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [selected, setSelected] = useState<Located | null>(null);
+  useBackCloses(selected !== null, useCallback(() => setSelected(null), []));
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -173,7 +175,7 @@ export function MemberLocationsScreen() {
           >
             <Badge text={`${formatNumber(located.length)} متاح`} tone="success" icon="map-marker" />
             <Badge text={`${formatNumber(missing.length)} غير متاح`} tone="danger" icon="map-marker-off" />
-            <AppText variant="caption" weight="semibold" color="textMuted" numberOfLines={1} style={{ flex: 1, textAlign: 'left' }}>
+            <AppText variant="caption" weight="semibold" color="textMuted" numberOfLines={1} align="end" style={{ flex: 1 }}>
               {open ? 'إخفاء القائمة' : 'قائمة الأعضاء'}
             </AppText>
             <Icon name={open ? 'chevron-down' : 'chevron-up'} color="textMuted" />
