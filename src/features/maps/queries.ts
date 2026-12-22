@@ -9,10 +9,10 @@ export const mapKeys = {
   uploaded: ['maps', 'uploaded-file'] as const,
 };
 
-export function useLatestMap(enabled: boolean) {
-  return useQuery({ queryKey: mapKeys.latest, queryFn: ({ signal }) => latestMap(api(), signal), enabled });
+export function useLatestMap() {
+  return useQuery({ queryKey: mapKeys.latest, queryFn: ({ signal }) => latestMap(api(), signal) });
 }
 
-export function useUploadedMap(enabled: boolean) {
-  return useQuery({ queryKey: mapKeys.uploaded, queryFn: ({ signal }) => uploadedMap(api(), signal), enabled });
+export function useUploadedMap() {
+  return useQuery({ queryKey: mapKeys.uploaded, queryFn: ({ signal }) => uploadedMap(api(), signal) });
 }

@@ -1,7 +1,7 @@
 // Maps (contract 9): the cars of the latest sort or of an uploaded file, grouped by spot, searched,
 // and sorted by distance from the user (MapsController, MapService).
 import { matchesPlate } from '@/features/checks/rules';
-import { formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 
 /** MapResultRowDto / MapUploadedFileRowDto */
 export type MapRow = {
@@ -81,6 +81,16 @@ export function filterCars(cars: MapCar[], search: string): MapCar[] {
   return cars.filter((c) => matchesPlate(c.plate, term) || contains(c.street, term) || contains(c.district, term));
 }
 
+/** When a car was recorded: the data file's own text, or a readable date where it holds a machine's. */
+export function recordedText(value: string | null): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? formatDateTime(text) : text;
+}
+
+/** Where a car stands, to about a metre: cars with the same key share a marker and a distance. */
+export const spotKey = (p: Point) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`;
+
 export type Spot = { key: string; latitude: number; longitude: number; cars: MapCar[] };
 
 /** Cars at the same spot (about a metre apart) share one marker with a count. */
@@ -88,7 +98,7 @@ export function groupBySpot(cars: MapCar[]): Spot[] {
   const spots = new Map<string, Spot>();
   for (const car of cars) {
     if (!onMap(car)) continue;
-    const key = `${car.latitude.toFixed(5)},${car.longitude.toFixed(5)}`;
+    const key = spotKey(car);
     const spot = spots.get(key);
     if (spot) spot.cars.push(car);
     else spots.set(key, { key, latitude: car.latitude, longitude: car.longitude, cars: [car] });

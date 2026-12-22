@@ -17,10 +17,12 @@ export type SheetProps = {
   /** A line under the title. */
   subtitle?: string;
   iconTone?: Tone;
+  /** false: the content brings its own list and takes care of scrolling. */
+  scroll?: boolean;
 };
 
 /** A panel that slides up from the bottom; tapping outside or the close button closes it. */
-export function Sheet({ visible, title, onClose, children, icon, subtitle, iconTone = 'primary' }: SheetProps) {
+export function Sheet({ visible, title, onClose, children, icon, subtitle, iconTone = 'primary', scroll = true }: SheetProps) {
   const { colors, radius, spacing, shadows } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -65,9 +67,13 @@ export function Sheet({ visible, title, onClose, children, icon, subtitle, iconT
             </View>
             <IconButton icon="close" label="إغلاق" onPress={onClose} />
           </View>
-          <ScrollView style={styles.body} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xs }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
+          {scroll ? (
+            <ScrollView style={styles.body} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xs }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {children}
+            </ScrollView>
+          ) : (
+            children
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>

@@ -5,6 +5,7 @@ import { Linking } from 'react-native';
 
 import { AdminOverviewScreen } from '@/features/team/AdminOverviewScreen';
 import { MatchedPlatesScreen } from '@/features/team/MatchedPlatesScreen';
+import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { MemberLocationsScreen } from '@/features/team/MemberLocationsScreen';
 import { TeamScreen } from '@/features/team/TeamScreen';
 
@@ -183,6 +184,13 @@ describe('MatchedPlatesScreen', () => {
   });
 });
 
+const renderLocations = () =>
+  renderSignedIn(
+    <LocationGuardProvider>
+      <MemberLocationsScreen />
+    </LocationGuardProvider>,
+  );
+
 describe('MemberLocationsScreen', () => {
   it('requests the locations, maps the available ones and lists the rest', async () => {
     routeFetch({
@@ -192,29 +200,32 @@ describe('MemberLocationsScreen', () => {
           { fullName: 'خالد', latitude: null, longitude: null, isAvailable: false },
         ]),
     });
-    await renderSignedIn(<MemberLocationsScreen />);
+    await renderLocations();
     await fireEvent.press(screen.getByRole('button', { name: 'طلب المواقع' }));
     expect(await screen.findByText('1 غير متاح')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'موقع سارة أحمد' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'عرض قائمة الأعضاء' }));
     expect(screen.getByText('الجهاز مقفل أو خدمة الموقع غير مفعلة')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'تركيز على سارة أحمد' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'موقع سارة أحمد' }));
 
     await fireEvent.press(screen.getByRole('button', { name: 'نسخ إحداثيات سارة أحمد' }));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('24.700000, 46.600000');
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await fireEvent.press(screen.getByRole('button', { name: 'خرائط Google لـ سارة أحمد' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'خرائط Google' }));
     expect(open).toHaveBeenCalledWith('https://www.google.com/maps/search/?api=1&query=24.7,46.6');
   });
 
   it('shows the seconds left when asked again too soon', async () => {
     routeFetch({ 'POST /member-locations/request': () => fail(429, 'استنى 4 ثواني قبل ما تطلب تاني.') });
-    await renderSignedIn(<MemberLocationsScreen />);
+    await renderLocations();
     await fireEvent.press(screen.getByRole('button', { name: 'طلب المواقع' }));
     expect(await screen.findByRole('button', { name: 'انتظر 4 ث' })).toBeDisabled();
   });
 
   it('says when the group has no members', async () => {
     routeFetch({ 'POST /member-locations/request': () => ok([]) });
-    await renderSignedIn(<MemberLocationsScreen />);
+    await renderLocations();
     await fireEvent.press(screen.getByRole('button', { name: 'طلب المواقع' }));
     expect(await screen.findByText('لا يوجد أعضاء في مجموعتك')).toBeOnTheScreen();
   });

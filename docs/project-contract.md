@@ -304,16 +304,18 @@ Two tabs: **Sorting** and **Referral history**.
 
 ## 9. Maps (الخرائط)
 
-- Three sources: **Latest** (latest sort results, `GET /api/maps/latest`), **My pins** (latest results filtered to
-  cars recorded by me), **Uploaded file** (`GET /api/maps/uploaded-file`).
+- Two sources: **Latest** (latest sort results, `GET /api/maps/latest`), with a "سياراتي فقط" switch for the cars
+  recorded by me, and **Uploaded file** (`GET /api/maps/uploaded-file`). The map fills the page, a panel at its foot.
 - Upload / replace / delete a map file (Excel, choose sheet; admins and users without a group only):
   `POST` / `DELETE /api/maps/uploaded-file`.
 - Map with car markers (clusters when several cars share a spot), my location marker, zoom, fit all. OpenStreetMap
   tiles drawn by MapLibre (no key), with the "© OpenStreetMap" credit on the map.
 - Car card: plate (copy), make, model, colour, year, vehicle type, district, street, recorder, recorded time, notes,
-  source; copy coordinates; open in Google Maps / navigation.
+  source; copy coordinates; open the way in Google Maps. It opens over the map; cars sharing a spot are in one card.
+- A dismissible notice counts the cars without coordinates and opens their list.
 - Results list: search (plate/street/district), tabs "on the map" / "without coordinates"; **sort by nearest by road**:
-  driving distance and time from my location (routing service; fall back to straight-line estimate when it fails);
+  driving distance and time from my location (routing service for the nearest 200 places; straight-line estimate for
+  the rest, and for all that remain once a request fails);
   show "2.3 كم • 5 د".
 - Location permission / GPS-off dialogs with buttons to open settings.
 
@@ -335,7 +337,8 @@ backend's certificate routes stay for other clients; the app calls none of them.
   (plate, vehicle, member), table + details (raw plate, recorder, type, district/street, time, notes, map link), copy.
 - **Member locations** (one-shot snapshot, no continuous tracking): button "طلب المواقع" → `POST /api/member-locations/request`
   (cooldown between requests, show seconds left) → members' phones answer over hub `/hubs/member-location`.
-  Map with available members, list of unavailable ones ("الجهاز مقفل أو خدمة الموقع غير مفعلة"), focus member,
+  Map (the whole page) with available members by name, a panel with the counts that opens into the list, the
+  unavailable ones last ("الجهاز مقفل أو خدمة الموقع غير مفعلة"), focus member,
   fit all, copy coordinates, open in Google Maps, snapshot time.
 - **Every logged-in phone** keeps `/hubs/member-location` connected quietly: on `LocationRequested(requestId)` it takes
   one GPS reading and calls `ReportLocation(requestId, lat, lng)`, or `ReportUnavailable(requestId)` if it can't.

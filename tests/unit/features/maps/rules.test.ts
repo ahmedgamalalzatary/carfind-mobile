@@ -6,6 +6,7 @@ import {
   formatDistance,
   groupBySpot,
   mineOnly,
+  recordedText,
   straightKm,
   toCars,
   type MapRow,
@@ -58,6 +59,13 @@ describe('map cars', () => {
     expect(formatDistance({ km: 12.6, minutes: 0.2, byRoad: false })).toBe('13 كم • 1 د (تقريباً)');
   });
 
+  it('shows when a car was recorded, as written or as a date', () => {
+    expect(recordedText('2026-12-17 09:57')).toBe('2026-12-17 09:57');
+    expect(recordedText('2026-12-21T03:55:10.883Z')).toMatch(/^الاثنين، 2026\/12\/21 - \d\d:55:10 [صم]$/);
+    expect(recordedText(' ')).toBeNull();
+    expect(recordedText(null)).toBeNull();
+  });
+
   it('fits every point in a box with a margin, west-south-east-north', () => {
     expect(fitBounds([])).toBeNull();
     const box = fitBounds([{ latitude: 24, longitude: 46 }, { latitude: 25, longitude: 47 }])!;
@@ -87,7 +95,8 @@ describe('distancesFrom', () => {
     const fetchImpl = jest.fn(async (_url: string) =>
       new Response(JSON.stringify({ code: 'Ok', distances: [[0, 2300, null]], durations: [[0, 300, null]] }), { status: 200 }),
     );
-    const result = await distancesFrom(origin, targets, fetchImpl as unknown as typeof fetch);
+    const { distances: result, failed } = await distancesFrom(origin, targets, fetchImpl as unknown as typeof fetch);
+    expect(failed).toBe(false);
     expect(String(fetchImpl.mock.calls[0]![0])).toBe(
       `${OSRM_URL}/table/v1/driving/46.700000,24.700000;46.700000,24.710000;46.700000,24.720000?sources=0&annotations=distance,duration`,
     );
@@ -99,8 +108,33 @@ describe('distancesFrom', () => {
     const fetchImpl = jest.fn(async () => {
       throw new TypeError('Network request failed');
     });
-    const result = await distancesFrom(origin, targets, fetchImpl as unknown as typeof fetch);
+    const { distances: result, failed } = await distancesFrom(origin, targets, fetchImpl as unknown as typeof fetch);
+    expect(failed).toBe(true);
     expect(result.get('a')).toMatchObject({ byRoad: false });
     expect(result.get('a')!.km).toBeCloseTo(1.45, 1);
+  });
+
+  const line = (count: number) => Array.from({ length: count }, (_, i) => ({ key: String(i), latitude: 24.7 + (count - i) * 0.001, longitude: 46.7 }));
+
+  it('stops asking after a failure, so the list does not wait for every request to time out', async () => {
+    const fetchImpl = jest.fn(async () => {
+      throw new TypeError('Network request failed');
+    });
+    const { distances } = await distancesFrom(origin, line(180), fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(distances.size).toBe(180);
+  });
+
+  it('asks for the nearest 200 places only; the far ones are estimated', async () => {
+    const fetchImpl = jest.fn(async (url: string) => {
+      const count = url.split('?')[0]!.split(';').length;
+      return new Response(JSON.stringify({ code: 'Ok', distances: [Array(count).fill(1000)], durations: [Array(count).fill(60)] }), { status: 200 });
+    });
+    const { distances, failed } = await distancesFrom(origin, line(260), fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    expect(failed).toBe(false);
+    // The last ones are the nearest here.
+    expect(distances.get('259')).toMatchObject({ byRoad: true });
+    expect(distances.get('0')).toMatchObject({ byRoad: false });
   });
 });

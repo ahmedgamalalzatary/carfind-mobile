@@ -1,32 +1,40 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import type { IconName } from '@/components/ui';
+import { Icon, type IconName } from '@/components/ui';
+import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
-/** A square button floating on the map: my location, zoom, show all. */
-export function MapButton({ icon, label, onPress, disabled = false }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
+type Action = { icon: IconName; label: string; onPress: () => void; disabled?: boolean };
+
+/** Square buttons floating on the map (my location, show all); several in one box for zoom in and out. */
+export function MapButtons({ actions, tone = 'text' }: { actions: Action[]; tone?: 'text' | 'primary' | 'info' }) {
   const { colors, radius, shadows } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 48,
-        height: 48,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: pressed ? colors.primarySoft : colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: shadows.float,
-      })}
-    >
-      <MaterialCommunityIcons name={icon} size={24} color={disabled ? colors.textSubtle : colors.primary} />
-    </Pressable>
+    <View style={{ borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, boxShadow: shadows.float, overflow: 'hidden' }}>
+      {actions.map(({ icon, label, onPress, disabled = false }, i) => (
+        <Pressable
+          key={label}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={() => {
+            tick.light();
+            onPress();
+          }}
+          style={({ pressed }) => ({
+            width: 48,
+            height: 48,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderTopWidth: i ? 1 : 0,
+            borderTopColor: colors.border,
+            backgroundColor: pressed ? colors.primarySoft : undefined,
+          })}
+        >
+          <Icon name={icon} size={24} color={disabled ? 'textSubtle' : tone} />
+        </Pressable>
+      ))}
+    </View>
   );
 }

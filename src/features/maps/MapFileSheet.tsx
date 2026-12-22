@@ -1,29 +1,28 @@
-// The uploaded map file (contract 9): upload or replace it (choosing the sheet when the file has
-// several), or delete it. Only group admins and users without a group may.
+// Upload or replace the map file (contract 9): pick an Excel file, choose the sheet when it has several, and
+// it is on the map. Only group admins and users without a group may.
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { ActionBar, AppText, Banner, Card, ProgressBar, SectionHeader, SelectRow, useConfirm, useToast } from '@/components/ui';
+import { AppText, Banner, DropZone, LoadingState, ProgressBar, SectionHeader, SelectRow, Sheet, useToast } from '@/components/ui';
 import { pickSpreadsheet, stageForUpload } from '@/features/files/pick';
 import { inspectReferralFile } from '@/features/sorting/api';
 import type { SheetInfo } from '@/features/sorting/rules';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { deleteMapFile, uploadMapFile } from './api';
+import { uploadMapFile } from './api';
 import { mapKeys } from './queries';
 import type { UploadedMap } from './rules';
 
 /** The server's limit for a map file. */
 const MAX_BYTES = 20_000_000;
 
-export function MapFileCard({ file }: { file: UploadedMap | null }) {
-  const { spacing } = useTheme();
+export function MapFileSheet({ file, onClose, onUploaded }: { file: UploadedMap | null; onClose: () => void; onUploaded: () => void }) {
+  const { colors, radius, spacing } = useTheme();
   const toast = useToast();
-  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [staged, setStaged] = useState<{ uri: string; name: string } | null>(null);
   const [sheets, setSheets] = useState<SheetInfo[] | null>(null);
@@ -32,7 +31,10 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
   const [problem, setProblem] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: mapKeys.uploaded });
+  const close = () => {
+    controller.current?.abort();
+    onClose();
+  };
 
   const upload = async (target: { uri: string; name: string }, sheetIndex: number) => {
     setBusy('uploading');
@@ -45,9 +47,8 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
         signal: controller.current.signal,
       });
       toast.show(`تم رفع ملف الخريطة: ${formatNumber(result.carCount)} سيارة على الخريطة.`, 'success');
-      setStaged(null);
-      setSheets(null);
-      refresh();
+      void queryClient.invalidateQueries({ queryKey: mapKeys.uploaded });
+      onUploaded();
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind !== 'cancelled') setProblem(apiError.message);
@@ -59,12 +60,13 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
   const pick = async () => {
     const picked = await pickSpreadsheet();
     if (!picked) return;
+    setSheets(null);
     if (picked.size !== null && picked.size > MAX_BYTES) return setProblem('ملف الخريطة أكبر من 20 ميجابايت.');
-    const target = { uri: await stageForUpload(picked, picked.name), name: picked.name };
-    setStaged(target);
     setBusy('reading');
     setProblem(null);
     try {
+      const target = { uri: await stageForUpload(picked, picked.name), name: picked.name };
+      setStaged(target);
       const found = (await inspectReferralFile(api(), target.uri, undefined)).sheets;
       setBusy(null);
       // One sheet: no question to ask.
@@ -76,31 +78,24 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
     }
   };
 
-  const remove = () =>
-    void confirm({ title: 'حذف ملف الخريطة؟', message: 'تختفي سياراته من مصدر «الملف المرفوع».', confirmLabel: 'حذف', destructive: true }).then(
-      async (yes) => {
-        if (!yes) return;
-        try {
-          await deleteMapFile(api());
-          toast.show('تم حذف ملف الخريطة.', 'success');
-          refresh();
-        } catch (error) {
-          toast.show(toApiError(error).message, 'error');
-        }
-      },
-    );
-
   return (
-    <Card>
-      <SectionHeader
-        title="ملف الخريطة"
-        subtitle={file ? `${file.fileName} • ${formatNumber(file.rowCount)} صف • ${formatDateTime(file.uploadedAt)}` : 'لا يوجد ملف مرفوع.'}
-        icon="file-marker-outline"
-        tone="teal"
-      />
-      {sheets && staged ? (
+    <Sheet visible title={file ? 'استبدال ملف الخريطة' : 'رفع ملف خريطة'} subtitle="ملف Excel فيه السيارات ومواقعها" icon="file-marker-outline" iconTone="teal" onClose={close}>
+      {file ? (
+        <View style={{ padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.inset }}>
+          <SectionHeader
+            plain
+            title={file.fileName}
+            subtitle={`${formatNumber(file.rowCount)} سجل • ${formatNumber(file.carCount)} على الخريطة • ${formatDateTime(file.uploadedAt)}`}
+            icon="table-large"
+          />
+        </View>
+      ) : null}
+      {busy === null ? (
+        <DropZone label={staged ? 'اختيار ملف آخر' : 'اختيار ملف إكسل'} hint={file ? 'يحل مكان الملف الحالي. حتى 20 م.ب.' : 'حتى 20 م.ب.'} icon="file-upload-outline" onPress={() => void pick()} />
+      ) : null}
+      {sheets && staged && busy === null ? (
         <View style={{ gap: spacing.xs }}>
-          <AppText variant="label" color="textMuted">
+          <AppText variant="label" weight="bold">
             اختر الورقة التي فيها السيارات
           </AppText>
           {sheets.map((s) => (
@@ -112,21 +107,14 @@ export function MapFileCard({ file }: { file: UploadedMap | null }) {
               subtitle={`${formatNumber(s.rowCount)} صف`}
               accessibilityLabel={`${s.name} (${formatNumber(s.rowCount)} صف)`}
               selected={false}
-              disabled={busy !== null}
               onPress={() => void upload(staged, s.index)}
             />
           ))}
         </View>
       ) : null}
-      {busy === 'reading' ? <AppText color="textMuted">جارٍ قراءة الملف…</AppText> : null}
+      {busy === 'reading' ? <LoadingState label="جارٍ قراءة الملف" /> : null}
       {busy === 'uploading' ? <ProgressBar label="جارٍ رفع ملف الخريطة…" fraction={progress} onCancel={() => controller.current?.abort()} /> : null}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <ActionBar
-        actions={[
-          { label: file ? 'استبدال الملف' : 'رفع ملف', icon: 'cloud-upload-outline', disabled: busy !== null, onPress: () => void pick() },
-          file && { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: busy !== null, onPress: remove },
-        ]}
-      />
-    </Card>
+    </Sheet>
   );
 }

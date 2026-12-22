@@ -40,6 +40,13 @@ const OSM_STYLE: StyleSpecification = {
 const RIYADH: Point = { latitude: 24.7136, longitude: 46.6753 };
 const MOVE_MS = 600;
 
+const PIN_TAP_MS = 400;
+let pinPressedAt = 0;
+const pinPress = (onPress: () => void) => () => {
+  pinPressedAt = Date.now();
+  onPress();
+};
+
 // OpenStreetMap's tile rules ask every app to name itself in the User-Agent.
 let named = false;
 function nameTheApp() {
@@ -61,7 +68,8 @@ export type MapCanvasRef = {
   zoomBy: (step: 1 | -1) => Promise<void>;
 };
 
-export function MapCanvas({ initial, children, ref }: { initial: LngLatBounds | null; children?: ReactNode; ref?: Ref<MapCanvasRef> }) {
+/** `onPress`: the map itself was tapped, not a pin on it. */
+export function MapCanvas({ initial, onPress, children, ref }: { initial: LngLatBounds | null; onPress?: () => void; children?: ReactNode; ref?: Ref<MapCanvasRef> }) {
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const [userShown, setUserShown] = useState(false);
@@ -105,6 +113,10 @@ export function MapCanvas({ initial, children, ref }: { initial: LngLatBounds | 
       attributionPosition={{ bottom: 8, right: 8 }}
       compass={false}
       touchPitch={false}
+      onPress={() => {
+        // A tap on a pin may reach the map too.
+        if (Date.now() - pinPressedAt > PIN_TAP_MS) onPress?.();
+      }}
     >
       <Camera
         ref={camera}
@@ -118,33 +130,84 @@ export function MapCanvas({ initial, children, ref }: { initial: LngLatBounds | 
   );
 }
 
-/** A pin in its colour (red: a car); amber with the count when several share the spot. */
-export function MapPin({
-  point,
-  count = 1,
-  color = 'danger',
-  label,
-  onPress,
-}: {
-  point: Point;
-  count?: number;
-  color?: 'danger' | 'primary';
-  label: string;
-  onPress: () => void;
-}) {
+/** The first app's red pin; larger with a count when several cars share the spot, lit when chosen. */
+export function MapPin({ point, count = 1, selected = false, label, onPress }: { point: Point; count?: number; selected?: boolean; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   const many = count > 1;
+  const size = many ? 48 : 40;
   return (
-    <Marker lngLat={[point.longitude, point.latitude]} anchor="bottom" accessibilityLabel={label} onPress={onPress}>
-      <View style={{ alignItems: 'center' }}>
+    <Marker lngLat={[point.longitude, point.latitude]} anchor="bottom" accessibilityLabel={label} onPress={pinPress(onPress)}>
+      <View style={{ width: size + 12, height: size + 6, alignItems: 'center', justifyContent: 'flex-end' }}>
+        {selected ? <View style={{ position: 'absolute', bottom: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: `${colors.danger}59` }} /> : null}
+        {/* The hole of the pin, white over any map. */}
+        <View style={{ position: 'absolute', bottom: size * 0.44, width: size * 0.34, height: size * 0.34, borderRadius: size, backgroundColor: '#FFFFFF' }} />
+        <MaterialCommunityIcons name="map-marker" size={size} color={colors.danger} />
         {many ? (
-          <View style={{ minWidth: 22, paddingHorizontal: 4, borderRadius: 11, backgroundColor: colors.warning, marginBottom: -6, zIndex: 1 }}>
-            <AppText variant="caption" weight="bold" color="textOnPrimary" align="center">
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              end: 0,
+              minWidth: 24,
+              height: 24,
+              paddingHorizontal: 4,
+              borderRadius: 12,
+              borderWidth: 1.5,
+              borderColor: '#FFFFFF',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.teal,
+            }}
+          >
+            <AppText variant="caption" weight="bold" color="textOnPrimary" style={{ lineHeight: 18 }}>
               {formatNumber(count)}
             </AppText>
           </View>
         ) : null}
-        <MaterialCommunityIcons name="map-marker" size={40} color={many ? colors.warning : colors[color]} />
+      </View>
+    </Marker>
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('');
+
+/** A member of the team: the name over a round mark with its first letters. */
+export function MemberPin({ point, name, selected, onPress }: { point: Point; name: string; selected: boolean; onPress: () => void }) {
+  const { colors, radius, spacing, shadows } = useTheme();
+  const edge = selected ? colors.primary : colors.teal;
+  return (
+    <Marker lngLat={[point.longitude, point.latitude]} anchor="bottom" accessibilityLabel={`موقع ${name}`} onPress={pinPress(onPress)}>
+      <View style={{ alignItems: 'center', gap: spacing.xs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xxs,
+            borderRadius: radius.sm,
+            borderWidth: selected ? 2 : 1,
+            borderColor: selected ? colors.primary : colors.border,
+            backgroundColor: colors.surface,
+            boxShadow: shadows.card,
+          }}
+        >
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+          <AppText variant="caption" weight="bold">
+            {name}
+          </AppText>
+        </View>
+        <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: edge, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
+          <AppText variant="label" weight="bold" color="primaryText">
+            {initials(name)}
+          </AppText>
+        </View>
       </View>
     </Marker>
   );
