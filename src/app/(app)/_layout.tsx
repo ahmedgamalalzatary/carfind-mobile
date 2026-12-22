@@ -52,7 +52,7 @@ export default function SignedInLayout() {
               <Stack.Screen name="admin" />
               {page('member-locations', 'مواقع الأعضاء')}
               {page('matched-plates', 'اللوحات المطابقة للمجموعة')}
-              {page('admin-overview', 'المشرف والمجموعة')}
+              {page('admin-overview', 'بيانات المشرف والمجموعة')}
             </Stack.Protected>
             <Stack.Protected guard={role === 'SuperAdmin'}>
               <Stack.Screen name="super-admin" />

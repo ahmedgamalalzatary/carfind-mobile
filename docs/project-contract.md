@@ -335,7 +335,8 @@ backend's certificate routes stay for other clients; the app calls none of them.
   note when the member's sort permission is off.
 - **Matched plates** for the group (`GET /api/admin/matched-plates`) or one member
   (`GET /api/admin/users/{id}/matched-plates`): source (live check / recording archive) with counts, search
-  (plate, vehicle, member), table + details (raw plate, recorder, type, district/street, time, notes, map link), copy.
+  (plate, member, recorder), table or cards + details (raw plate, recorder, type, district/street, time, notes, map
+  link), copy. The server filters by neither source nor vehicle: the source counts and filter cover the page shown.
 - **Member locations** (one-shot snapshot, no continuous tracking): button "طلب المواقع" → `POST /api/member-locations/request`
   (cooldown between requests, show seconds left) → members' phones answer over hub `/hubs/member-location`.
   Map (the whole page) with available members by name, a panel with the counts that opens into the list, the

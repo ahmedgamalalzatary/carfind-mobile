@@ -5,6 +5,7 @@ import {
   filterDataFiles,
   filterBySource,
   memberProblem,
+  platesTerm,
   sourceCounts,
   type MatchedPlateRow,
 } from '@/features/team/rules';
@@ -40,6 +41,14 @@ describe('team rules', () => {
     expect(sourceCounts(rows)).toEqual({ all: 3, LiveCheck: 2, Archive: 1 });
     expect(filterBySource(rows, 'Archive')).toHaveLength(1);
     expect(filterBySource(rows, 'all')).toHaveLength(3);
+  });
+
+  it('sends a plate typed as it is shown the way the server keeps it, and leaves names alone', () => {
+    expect(platesTerm(' ا ب ج 1234 ')).toBe('ابج1234');
+    expect(platesTerm('أ ب ١٢')).toBe('اب12');
+    expect(platesTerm('1234')).toBe('1234');
+    expect(platesTerm('سارة أحمد')).toBe('سارة أحمد');
+    expect(platesTerm('  ')).toBe('');
   });
 
   it('searches data files and reads the cooldown', () => {

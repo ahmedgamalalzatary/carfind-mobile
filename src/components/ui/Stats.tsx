@@ -71,8 +71,8 @@ export function StatGrid({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>;
 }
 
-/** A person's mark: an account icon on a soft green circle, with a dot for active (green) or stopped (red). */
-export function Avatar({ active, size = 46 }: { active?: boolean; size?: number }) {
+/** A person's mark: an icon on a soft green circle, with a dot for active; all red once stopped. */
+export function Avatar({ active, size = 46, icon = 'account' }: { active?: boolean; size?: number; icon?: IconName }) {
   const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size }}>
@@ -81,12 +81,12 @@ export function Avatar({ active, size = 46 }: { active?: boolean; size?: number 
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: colors.primarySoft,
+          backgroundColor: active === false ? colors.dangerSoft : colors.primarySoft,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <MaterialCommunityIcons name="account" size={Math.round(size * 0.55)} color={colors.primary} />
+        <MaterialCommunityIcons name={icon} size={Math.round(size * 0.55)} color={active === false ? colors.danger : colors.primary} />
       </View>
       {active !== undefined ? (
         <View
@@ -108,7 +108,7 @@ export function Avatar({ active, size = 46 }: { active?: boolean; size?: number 
 }
 
 /** A person at the top of a page: the avatar, name, email, and badges (role, group, state). */
-export function PersonHero({ name, email, active, children }: { name: string; email?: string | null; active?: boolean; children?: React.ReactNode }) {
+export function PersonHero({ name, email, active, icon, children }: { name: string; email?: string | null; active?: boolean; icon?: IconName; children?: React.ReactNode }) {
   const { colors, radius, spacing, shadows } = useTheme();
   return (
     <View
@@ -126,7 +126,7 @@ export function PersonHero({ name, email, active, children }: { name: string; em
         boxShadow: shadows.card,
       }}
     >
-      <Avatar active={active} size={68} />
+      <Avatar active={active} size={68} icon={icon} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="title" weight="bold">
           {name}

@@ -59,14 +59,16 @@ describe('TeamScreen', () => {
       'GET /admin/users': () => members([member(), member({ id: 'u2', fullName: 'خالد', isActive: false, permissions: { canManageCheckFiles: false, canUploadDataFiles: false, canSort: false } })], 25),
     });
     await renderSignedIn(<TeamScreen />);
-    const card = await screen.findByRole('button', { name: 'العضو سارة أحمد' });
+    // Over the list and in the page bar.
+    expect(await screen.findAllByText('25 عضو')).toHaveLength(2);
+    const card = screen.getByRole('button', { name: 'العضو سارة أحمد' });
     expect(within(card).getByText('sara@example.com')).toBeOnTheScreen();
     expect(within(card).getByText('نشط')).toBeOnTheScreen();
-    expect(within(card).getByText('رفع ملفات البيانات')).toBeOnTheScreen();
-    expect(within(card).getByText('الفرز')).toBeOnTheScreen();
+    expect(within(card).getByLabelText('ملفات البيانات: مفعّلة')).toBeOnTheScreen();
+    expect(within(card).getByLabelText('ملفات التشييك: غير مفعّلة')).toBeOnTheScreen();
     expect(within(screen.getByRole('button', { name: 'العضو خالد' })).getByText('موقوف')).toBeOnTheScreen();
 
-    await fireEvent.changeText(screen.getByPlaceholderText('بحث بالاسم'), 'سارة');
+    await fireEvent.changeText(screen.getByRole('search'), 'سارة');
     await waitFor(() => expect(all(fetchMock).some((r) => r.query.get('searchTerm') === 'سارة')).toBe(true));
     await fireEvent.press(screen.getByRole('button', { name: 'التالي' }));
     await waitFor(() => expect(all(fetchMock).some((r) => r.query.get('pageNumber') === '2')).toBe(true));
@@ -82,17 +84,21 @@ describe('TeamScreen', () => {
     });
     await renderSignedIn(<TeamScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'العضو سارة أحمد' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'تعديل البيانات' }));
 
     await fireEvent.changeText(await screen.findByLabelText('البريد الإلكتروني'), 'bad');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ البيانات' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ التعديلات' }));
     expect(await screen.findByText('البريد الإلكتروني غير صالح.')).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('الاسم'), 'سارة علي');
+    await fireEvent.changeText(screen.getByLabelText('الاسم الكامل'), 'سارة علي');
     await fireEvent.changeText(screen.getByLabelText('البريد الإلكتروني'), 'sara@example.com');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ البيانات' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ التعديلات' }));
     expect(await screen.findByText('تم حفظ بيانات العضو.')).toBeOnTheScreen();
     expect(all(fetchMock).find((r) => r.method === 'PUT' && r.path === '/admin/users/u1')!.body).toEqual({ fullName: 'سارة علي', email: 'sara@example.com' });
 
-    await fireEvent(screen.getByRole('switch', { name: 'إدارة ملفات التشييك' }), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'صلاحيات سارة أحمد' }));
+    await fireEvent(await screen.findByRole('switch', { name: 'إدارة ملفات التشييك' }), 'valueChange', true);
+    expect(all(fetchMock).some((r) => r.path === '/admin/users/u1/permissions')).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ الصلاحيات' }));
     expect(await screen.findByText('تم تحديث الصلاحيات.')).toBeOnTheScreen();
     expect(all(fetchMock).find((r) => r.path === '/admin/users/u1/permissions')!.body).toEqual({
       canManageCheckFiles: true,
@@ -100,7 +106,8 @@ describe('TeamScreen', () => {
       canSort: true,
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'إعادة تعيين الجهاز' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'العضو سارة أحمد' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'إعادة تعيين الجهاز' }));
     expect(await screen.findByText(/يربط العضو هاتفه الجديد عند تسجيل الدخول القادم/)).toBeOnTheScreen();
     await fireEvent.press(screen.getAllByRole('button', { name: 'إعادة التعيين' }).at(-1)!);
     expect(await screen.findByText('تمت إعادة تعيين الجهاز.')).toBeOnTheScreen();
@@ -115,7 +122,7 @@ describe('TeamScreen', () => {
     await renderSignedIn(<TeamScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'العضو سارة أحمد' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'إزالة من المجموعة' }));
-    await fireEvent.press(screen.getAllByRole('button', { name: 'إزالة' }).at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'تأكيد الإزالة' }));
     expect(await screen.findByText('أُزيل العضو من المجموعة.')).toBeOnTheScreen();
     expect(all(fetchMock).some((r) => r.method === 'DELETE')).toBe(true);
   });
@@ -130,14 +137,13 @@ describe('TeamScreen', () => {
       'PUT /admin/users/u1/data-file-permissions': () => ok([]),
     });
     await renderSignedIn(<TeamScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'العضو سارة أحمد' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'ملفات الفرز' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'ملفات الفرز لـ سارة أحمد' }));
     expect(await screen.findByText(/صلاحية الفرز مغلقة لهذا العضو/)).toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: 'الملز.xlsx' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'العليا.xlsx' })).not.toBeChecked();
 
     await fireEvent.press(screen.getByRole('button', { name: 'تحديد الكل' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ الملفات' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'حفظ ملفات الفرز (2)' }));
     expect(await screen.findByText('تم حفظ ملفات الفرز.')).toBeOnTheScreen();
     expect(all(fetchMock).find((r) => r.method === 'PUT' && r.path?.endsWith('data-file-permissions'))!.body).toEqual({ dataFileIds: ['f1', 'f2'] });
   });
@@ -147,7 +153,26 @@ describe('TeamScreen', () => {
     await renderSignedIn(<TeamScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'العضو سارة أحمد' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'اللوحات المطابقة' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/matched-plates', params: { userId: 'u1', name: 'سارة أحمد' } });
+    // Once the sheet is gone.
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/matched-plates', params: { userId: 'u1', name: 'سارة أحمد' } }));
+  });
+});
+
+describe('MemberSheet', () => {
+  it('saves switches not saved yet before moving on to the files', async () => {
+    const fetchMock = routeFetch({
+      'GET /admin/users': () => members([member()]),
+      'GET /admin/users/u1': () => ok(member()),
+      'PUT /admin/users/u1/permissions': ({ body }) => ok(body),
+      'GET /data-files': () => ok(dataFilesReply([dataFile({ id: 'f1', fileName: 'الملز.xlsx' })])),
+      'GET /admin/users/u1/data-file-permissions': () => ok([]),
+    });
+    await renderSignedIn(<TeamScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'صلاحيات سارة أحمد' }));
+    await fireEvent(await screen.findByRole('switch', { name: 'إدارة ملفات التشييك' }), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'تخصيص ملفات الفرز' }));
+    expect(await screen.findByRole('checkbox', { name: 'الملز.xlsx' })).toBeOnTheScreen();
+    expect(all(fetchMock).find((r) => r.path === '/admin/users/u1/permissions')!.body).toMatchObject({ canManageCheckFiles: true });
   });
 });
 
@@ -158,28 +183,29 @@ describe('MatchedPlatesScreen', () => {
         ok({ items: [plate(), plate({ source: 'Archive', id: 1, rawPlate: 'س ص ٩٩', normalizedPlate: 'سص99', recorderName: 'خالد', notes: 'أمام البنك' })], pageNumber: 1, pageSize: 20, totalCount: 2 }),
     });
     await renderSignedIn(<MatchedPlatesScreen />);
-    expect(await screen.findByRole('tab', { name: 'الكل (2)' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'أرشيف التسجيل (1)' }));
-    expect(screen.queryByText('ا ب ج ١٢٣٤')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'تفاصيل س ص ٩٩' }));
+    expect(await screen.findByLabelText('المطابقات: 2')).toBeOnTheScreen();
+    expect(screen.getByText('ا ب ج 1234')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'أرشيف التسجيل' }));
+    expect(screen.queryByText('ا ب ج 1234')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'بطاقات' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تفاصيل س ص 99' }));
     expect(await screen.findByText('أمام البنك')).toBeOnTheScreen();
-    expect(screen.getByText('خالد')).toBeOnTheScreen();
+    expect(screen.getByText('المسجّل: خالد')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'نسخ' }));
-    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringContaining('س ص ٩٩'));
+    await fireEvent.press(screen.getByRole('button', { name: 'نسخ كل البيانات' }));
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringContaining('س ص 99'));
 
-    await fireEvent.changeText(screen.getByPlaceholderText('بحث باللوحة أو العضو'), 'خالد');
+    await fireEvent.changeText(screen.getByRole('search'), 'خالد');
     await waitFor(() => expect(all(fetchMock).some((r) => r.query.get('searchTerm') === 'خالد')).toBe(true));
   });
 
-  it("reads one member's plates and opens the map link", async () => {
-    const fetchMock = routeFetch({ 'GET /admin/users/u1/matched-plates': () => ok({ items: [plate()], pageNumber: 1, pageSize: 20, totalCount: 1 }) });
-    await renderSignedIn(<MatchedPlatesScreen userId="u1" name="سارة أحمد" />);
-    expect(await screen.findByText('لوحات سارة أحمد المطابقة')).toBeOnTheScreen();
-    await fireEvent.press(await screen.findByRole('button', { name: 'تفاصيل ا ب ج ١٢٣٤' }));
+  it("reads one member's plates and opens the map, also for a place kept as bare coordinates", async () => {
+    const fetchMock = routeFetch({ 'GET /admin/users/u1/matched-plates': () => ok({ items: [plate({ source: 'Archive', locationLink: '24.7,46.7' })], pageNumber: 1, pageSize: 20, totalCount: 1 }) });
+    await renderSignedIn(<MatchedPlatesScreen userId="u1" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'تفاصيل ا ب ج 1234' }));
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await fireEvent.press(await screen.findByRole('button', { name: 'فتح الموقع' }));
-    expect(open).toHaveBeenCalledWith('https://maps.google.com/?q=24.7,46.7');
+    await fireEvent.press(await screen.findByRole('button', { name: 'فتح الموقع على خرائط Google' }));
+    expect(open).toHaveBeenCalledWith('https://www.google.com/maps?q=24.7,46.7');
     expect(requestOf(fetchMock).path).toBe('/admin/users/u1/matched-plates');
   });
 });
@@ -238,8 +264,8 @@ describe('AdminOverviewScreen', () => {
       'GET /admin/users': () => members([member()], 12),
     });
     await renderSignedIn(<AdminOverviewScreen />);
-    expect(await screen.findByText('الرياض')).toBeOnTheScreen();
+    expect(await screen.findByText('مشرف: الرياض')).toBeOnTheScreen();
     expect(await screen.findByText('12')).toBeOnTheScreen();
-    expect(screen.getByText('مشرف')).toBeOnTheScreen();
+    expect(screen.getByText('متصل')).toBeOnTheScreen();
   });
 });

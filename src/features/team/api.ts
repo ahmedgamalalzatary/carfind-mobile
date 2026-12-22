@@ -3,7 +3,7 @@
 import type { ApiClient } from '@/api/client';
 
 import type { DataFilePermission, MatchedPage, Member, MemberLocation, MemberPermissions, MembersPage } from './rules';
-import { PAGE_SIZE } from './rules';
+import { PAGE_SIZE, PLATES_PAGE, platesTerm } from './rules';
 
 const paging = (page: number, search: string, pageSize = PAGE_SIZE) => ({ pageNumber: page, pageSize, searchTerm: search.trim() || undefined });
 
@@ -31,7 +31,7 @@ export const setMemberDataFiles = (client: ApiClient, id: string, dataFileIds: s
 
 /** The group's matched plates, or one member's when `userId` is given. */
 export const matchedPlates = (client: ApiClient, userId: string | undefined, page: number, search: string, signal?: AbortSignal) =>
-  client.get<MatchedPage>(userId ? `/admin/users/${userId}/matched-plates` : '/admin/matched-plates', { query: paging(page, search), signal });
+  client.get<MatchedPage>(userId ? `/admin/users/${userId}/matched-plates` : '/admin/matched-plates', { query: paging(page, platesTerm(search), PLATES_PAGE), signal });
 
 /** Asks every member's phone for one reading; waits up to ~8 s for the answers. */
 export const requestMemberLocations = (client: ApiClient) =>

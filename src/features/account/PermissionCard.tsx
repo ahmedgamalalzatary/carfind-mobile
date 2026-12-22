@@ -3,6 +3,7 @@
 import { Switch, View } from 'react-native';
 
 import { AppText, Badge, SectionHeader, type IconName } from '@/components/ui';
+import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { PERMISSION_INFO, type PermissionKey } from './permissions';
@@ -74,7 +75,10 @@ export function PermissionCard({ permission, on, onChange }: { permission: Permi
             <Switch
               accessibilityLabel={label}
               value={on}
-              onValueChange={onChange}
+              onValueChange={(value) => {
+                tick.selection();
+                onChange(value);
+              }}
               trackColor={{ true: `${colors.primary}66`, false: colors.border }}
               thumbColor={on ? colors.primary : colors.textSubtle}
               ios_backgroundColor={colors.border}
