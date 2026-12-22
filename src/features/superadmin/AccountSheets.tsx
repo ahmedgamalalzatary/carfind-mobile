@@ -1,40 +1,32 @@
-// An admin or user account (contract 13): create, edit, activate/deactivate, reset device,
-// subscription, record/check features; for users also the group, data row limit and delete.
-import { useState } from 'react';
+// An admin's or a user's account (contract 13), in the first app's look: create, details with record/check, edit,
+// subscription, files and usage, row limit; for an admin without a group, back to a plain user; for a user, the
+// group. One sheet that changes its content, as iOS shows one popup at a time; questions open once it is closed.
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/api';
-import { ActionBar, AppText, Badge, Banner, Button, DetailsBox, Divider, Field, LabeledSwitch, ListHeading, PersonHero, Sheet, TextField, useConfirm } from '@/components/ui';
+import { afterPopup, AppText, Avatar, Badge, Banner, Button, DetailsBox, Divider, Field, LabeledSwitch, ListHeading, SelectRow, Sheet, TextField, type IconName } from '@/components/ui';
 import { PERMISSION_INFO } from '@/features/account/permissions';
-import { formatDate, formatNumber } from '@/lib/format';
-import { useTheme } from '@/theme';
+import { formatDateTime } from '@/lib/format';
+import { useTheme, type Tone } from '@/theme';
 
-import {
-  assignGroup,
-  createAdmin,
-  createUser,
-  deleteUser,
-  removeFromGroup,
-  resetDevice,
-  setFeatures,
-  setUserRowLimit,
-  toggleAccount,
-  updateAdmin,
-  updateUser,
-  type AccountKind,
-} from './api';
-import { LookupPanel, NO_PERMS, PermissionSwitches, RowLimitPanel, SubscriptionPanel, useRun, type Perms } from './panels';
-import { accountProblem, rowLimitText, subscriptionText, type AdminRow, type DeleteResult, type Lookup, type UserRow } from './rules';
+import { assignGroup, createAdmin, createUser, demoteAdmin, setFeatures, updateAdmin, updateUser, type AccountKind, type FilesScope } from './api';
+import { FILES_ABOUT, FilesPanel } from './FilesPanel';
+import { ALL_PERMS, LookupPanel, NO_PERMS, PermissionSwitches, RowLimitPanel, SheetButtons, useSave, type Perms } from './panels';
+import { accountProblem, rowLimitText, subscriptionText, type AdminRow, type Lookup, type UserRow } from './rules';
+import { SubscriptionPanel } from './SubscriptionPanel';
+import { useSuperActions } from './useSuperActions';
+import { useTakeFile } from './useTakeFile';
+
+type Account = AdminRow | UserRow;
 
 /** Create (no account) or edit an account. Creating a user also takes a group and permissions. */
-export function AccountForm({ kind, account, onDone }: { kind: AccountKind; account?: AdminRow | UserRow; onDone: () => void }) {
-  const { spacing } = useTheme();
-  const { busy, run } = useRun();
+export function AccountForm({ kind, account, inGroup, onDone }: { kind: AccountKind; account?: Account; inGroup?: Lookup; onDone: () => void }) {
+  const { busy, problem, setProblem, save } = useSave();
   const [form, setForm] = useState({ fullName: account?.fullName ?? '', email: account?.email ?? '', password: '' });
-  const [group, setGroup] = useState<Lookup | null>(null);
+  const [group, setGroup] = useState<Lookup | null>(inGroup ?? null);
   const [picking, setPicking] = useState(false);
   const [perms, setPerms] = useState<Perms>(NO_PERMS);
-  const [problem, setProblem] = useState<string | null>(null);
   const creating = !account;
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -50,10 +42,9 @@ export function AccountForm({ kind, account, onDone }: { kind: AccountKind; acco
       />
     );
 
-  const save = () => {
+  const submit = () => {
     const invalid = accountProblem(form, creating);
-    setProblem(invalid);
-    if (invalid) return;
+    if (invalid) return setProblem(invalid);
     const fullName = form.fullName.trim();
     const email = form.email.trim();
     if (creating) {
@@ -61,25 +52,29 @@ export function AccountForm({ kind, account, onDone }: { kind: AccountKind; acco
         kind === 'admins'
           ? () => createAdmin(api(), { fullName, email, password: form.password })
           : () => createUser(api(), { fullName, email, password: form.password, ...(group ? { groupId: group.id } : {}), permissions: perms });
-      void run('save', action, 'تم إنشاء الحساب.', onDone);
+      void save(action, 'تم إنشاء الحساب.', onDone);
     } else {
       const body = { fullName, email, ...(form.password ? { newPassword: form.password } : {}) };
       const action: () => Promise<unknown> = kind === 'admins' ? () => updateAdmin(api(), account.id, body) : () => updateUser(api(), account.id, body);
-      void run('save', action, 'تم حفظ البيانات.', onDone);
+      void save(action, 'تم حفظ البيانات.', onDone);
     }
   };
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <TextField label="الاسم" icon="badge-account-horizontal-outline" value={form.fullName} onChangeText={set('fullName')} maxLength={150} />
-      <TextField label="البريد الإلكتروني" icon="email-outline" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" ltr />
+    <>
+      <TextField label="الاسم الكامل" icon="account-outline" placeholder="مثال: محمد الغامدي" value={form.fullName} onChangeText={set('fullName')} maxLength={150} editable={!busy} />
+      <TextField label="البريد الإلكتروني" icon="at" placeholder="user@carfind.com" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr editable={!busy} />
       <TextField
-        icon="lock-outline"
+        icon={creating ? 'lock-outline' : 'lock-reset'}
         label={creating ? 'كلمة المرور' : 'كلمة مرور جديدة (اختياري)'}
         value={form.password}
         onChangeText={set('password')}
         secure
-        hint="8 أحرف على الأقل"
+        ltr
+        autoCapitalize="none"
+        autoComplete="new-password"
+        hint={creating ? '8 أحرف على الأقل' : 'اتركها فارغة إن لم ترد تغييرها. 8 أحرف على الأقل.'}
+        editable={!busy}
       />
       {creating && kind === 'users' ? (
         <>
@@ -90,146 +85,229 @@ export function AccountForm({ kind, account, onDone }: { kind: AccountKind; acco
         </>
       ) : null}
       {problem ? <Banner tone="danger" message={problem} /> : null}
-      <Button label={creating ? 'إنشاء' : 'حفظ'} icon="check" onPress={save} loading={busy === 'save'} fullWidth />
-      <Button label="إلغاء" variant="ghost" onPress={onDone} fullWidth />
-    </View>
+      <SheetButtons label={creating ? 'إنشاء الحساب' : 'حفظ التعديلات'} icon={creating ? 'account-plus' : 'content-save'} busy={busy} onSave={submit} onCancel={onDone} />
+    </>
   );
 }
 
-type View_ = 'details' | 'edit' | 'subscription' | 'group' | 'limit';
+export function CreateAccountSheet({ kind, inGroup, onClose }: { kind: AccountKind; inGroup?: Lookup; onClose: () => void }) {
+  return (
+    <Sheet
+      visible
+      title={kind === 'admins' ? 'إنشاء حساب مشرف' : 'إنشاء حساب باحث'}
+      subtitle={kind === 'admins' ? 'مشرف جديد يدير مجموعة وباحثيها' : 'باحث جديد بصلاحياته ومجموعته'}
+      icon={kind === 'admins' ? 'shield-account' : 'account-plus'}
+      onClose={onClose}
+    >
+      <AccountForm kind={kind} inGroup={inGroup} onDone={onClose} />
+    </Sheet>
+  );
+}
+
+export type AccountView = 'details' | 'edit' | 'subscription' | 'files' | 'limit' | 'demote' | 'group';
 
 /** The account sheet. Mount it per account (key) so it starts fresh. */
-export function AccountSheet({ kind, account, onClose }: { kind: AccountKind; account: AdminRow | UserRow; onClose: () => void }) {
-  const { spacing } = useTheme();
-  const confirm = useConfirm();
-  const { busy, run } = useRun();
-  const [view, setView] = useState<View_>('details');
-  // Shown at once after a change; the list behind reloads.
-  const [active, setActive] = useState(account.isActive);
-  const [features, setFeaturesState] = useState({ canRecord: account.canRecord, canCheck: account.canCheck });
-  const user = kind === 'users' ? (account as UserRow) : null;
-  const admin = kind === 'admins' ? (account as AdminRow) : null;
-  const [groupName, setGroupName] = useState(user?.groupName ?? null);
-  const back = () => setView('details');
+export function AccountSheet({ kind, account, startAt = 'details', onClose }: { kind: AccountKind; account: Account; startAt?: AccountView; onClose: () => void }) {
+  const actions = useSuperActions();
+  const takeFile = useTakeFile(onClose);
+  const [view, setView] = useState(startAt);
+  const [limit, setLimit] = useState<number | null>(kind === 'users' ? (account as UserRow).maxDataFileRows : null);
 
-  const toggle = () =>
-    void confirm({
-      title: active ? 'إيقاف الحساب؟' : 'تفعيل الحساب؟',
-      message: active ? `لن يستطيع ${account.fullName} الدخول حتى يُفعّل من جديد.` : `يستطيع ${account.fullName} الدخول من جديد.`,
-      confirmLabel: active ? 'إيقاف' : 'تفعيل',
-      destructive: active,
-    }).then((yes) => {
-      if (yes) void run('toggle', () => toggleAccount(api(), kind, account.id), active ? 'تم إيقاف الحساب.' : 'تم تفعيل الحساب.', () => setActive(!active));
-    });
-
-  const changeFeature = (key: 'canRecord' | 'canCheck', value: boolean) => {
-    const next = { ...features, [key]: value };
-    setFeaturesState(next);
-    void run('features', () => setFeatures(api(), kind, account.id, next), 'تم تحديث صلاحيات التسجيل والتشييك.').then((ok) => {
-      if (!ok) setFeaturesState(features);
-    });
+  const groupId = kind === 'admins' ? (account as AdminRow).administeredGroupId : (account as UserRow).groupId;
+  const groupName = kind === 'admins' ? (account as AdminRow).administeredGroupName : (account as UserRow).groupName;
+  // Whoever is in a group, or leads one, counts on the group.
+  const scope: FilesScope = groupId ? { kind: 'groups', id: groupId } : { kind: 'users', id: account.id };
+  const leave = (next: () => void) => {
+    onClose();
+    afterPopup(next);
   };
 
-  const reset = () =>
-    void confirm({
-      title: 'إعادة تعيين الجهاز؟',
-      message: `يُفك ربط ${account.fullName} بهاتفه الحالي، ويربط هاتفه الجديد عند تسجيل الدخول القادم.`,
-      confirmLabel: 'إعادة التعيين',
-    }).then((yes) => {
-      if (yes) void run('reset', () => resetDevice(api(), kind, account.id), 'تمت إعادة تعيين الجهاز.');
-    });
+  const who = kind === 'admins' ? 'المشرف' : 'الباحث';
+  const heads: Record<AccountView, { title: string; subtitle?: string; icon: IconName; tone: Tone }> = {
+    details: { title: `حساب ${who}`, icon: kind === 'admins' ? 'shield-account' : 'account', tone: 'primary' },
+    edit: { title: `تعديل بيانات ${who}`, subtitle: account.fullName, icon: 'account-edit', tone: 'info' },
+    subscription: { title: `فترة اشتراك ${who}`, subtitle: `${account.fullName} (${account.email})`, icon: 'timer-sand', tone: 'teal' },
+    files: { title: groupId ? 'ملفات واستهلاك المجموعة' : `ملفات واستهلاك ${who}`, subtitle: groupName ? `${account.fullName} • ${groupName}` : `${account.fullName} • ${FILES_ABOUT}`, icon: 'chart-box-outline', tone: 'teal' },
+    limit: { title: 'حد صفوف البيانات', subtitle: groupName ?? account.fullName, icon: 'database', tone: 'teal' },
+    demote: { title: 'تحويل المشرف إلى مستخدم', subtitle: `${account.fullName} (${account.email})`, icon: 'account-convert', tone: 'warning' },
+    group: { title: 'اختيار مجموعة', subtitle: account.fullName, icon: 'account-group', tone: 'teal' },
+  };
+  const head = heads[view];
 
-  const leaveGroup = () =>
-    void confirm({
-      title: 'إزالة من المجموعة؟',
-      message: `يخرج ${account.fullName} من «${groupName}».`,
-      confirmLabel: 'إزالة',
-      destructive: true,
-    }).then((yes) => {
-      if (yes) void run('group', () => removeFromGroup(api(), account.id), 'أُزيل المستخدم من المجموعة.', () => setGroupName(null));
-    });
-
-  const remove = () =>
-    void confirm({
-      title: 'حذف المستخدم؟',
-      message: 'يُحذف الحساب نهائياً، وتنتقل ملفات البيانات والتشييك التي رفعها إلى مشرف مجموعته.',
-      confirmLabel: 'حذف',
-      destructive: true,
-    }).then((yes) => {
-      if (yes)
-        void run(
-          'delete',
-          () => deleteUser(api(), account.id),
-          (r: DeleteResult) =>
-            r.transferredToAdminName
-              ? `حُذف المستخدم. نُقل ${formatNumber(r.transferredDataFiles)} ملف بيانات و${formatNumber(r.transferredCheckFiles)} ملف تشييك إلى ${r.transferredToAdminName}.`
-              : 'حُذف المستخدم.',
-          onClose,
-        );
-    });
-
-  let body;
-  if (view === 'edit') body = <AccountForm kind={kind} account={account} onDone={back} />;
-  else if (view === 'subscription') body = <SubscriptionPanel kind={kind} account={account} onDone={back} />;
-  else if (view === 'group')
+  let body: ReactNode;
+  if (view === 'edit') body = <AccountForm kind={kind} account={account} onDone={onClose} />;
+  else if (view === 'subscription') body = <SubscriptionPanel kind={kind} account={account} onDone={onClose} />;
+  else if (view === 'files')
     body = (
-      <LookupPanel
-        kind="groups"
-        onCancel={back}
-        onPick={(g) => void run('group', () => assignGroup(api(), account.id, g.id), `تم نقل المستخدم إلى «${g.name}».`, () => (setGroupName(g.name), back()))}
+      <FilesPanel
+        scope={scope}
+        onLimit={(current) => {
+          setLimit(current);
+          setView('limit');
+        }}
+        onTake={takeFile}
       />
     );
-  else if (view === 'limit') body = <RowLimitPanel current={user?.maxDataFileRows ?? null} onSave={(v) => setUserRowLimit(api(), account.id, v)} onDone={back} />;
+  else if (view === 'limit') body = <RowLimitPanel scope={scope} current={limit} onDone={onClose} />;
+  else if (view === 'demote') body = <DemotePanel admin={account as AdminRow} onDone={onClose} />;
+  else if (view === 'group') body = <GroupPanel user={account as UserRow} onDone={onClose} />;
   else
     body = (
-      <View style={{ gap: spacing.md }}>
-        <PersonHero name={account.fullName} email={account.email} active={active}>
-          <Badge text={active ? 'نشط' : 'موقوف'} tone={active ? 'success' : 'danger'} />
-        </PersonHero>
-        <DetailsBox>
-          <Field label="أُنشئ" value={formatDate(account.createdAt)} />
-          <Field label="الاشتراك" value={subscriptionText(account.subscriptionExpiresAt, new Date())} />
-          {admin ? <Field label="المجموعة التي يديرها" value={admin.administeredGroupName ?? 'بلا مجموعة'} /> : null}
-          {user ? (
-            <>
-              <Field label="المجموعة" value={groupName ?? 'بدون مجموعة'} />
-              <Field label="حد صفوف البيانات" value={rowLimitText(user.maxDataFileRows)} />
-              <Field
-                label="الصلاحيات"
-                value={(Object.keys(user.permissions) as (keyof UserRow['permissions'])[]).filter((k) => user.permissions[k]).map((k) => PERMISSION_INFO[k].label).join('، ') || 'لا شيء'}
-              />
-            </>
-          ) : null}
-        </DetailsBox>
-        <ListHeading title="الميزات" />
-        <DetailsBox>
-          <LabeledSwitch label="التسجيل" value={features.canRecord} onChange={(v) => changeFeature('canRecord', v)} />
-          <Divider />
-          <LabeledSwitch label="التشييك" value={features.canCheck} onChange={(v) => changeFeature('canCheck', v)} />
-        </DetailsBox>
-        <ActionBar
-          actions={[
-            { label: 'تعديل البيانات', icon: 'account-edit-outline', tone: 'info', onPress: () => setView('edit') },
-            { label: 'الاشتراك', icon: 'calendar-clock', tone: 'warning', onPress: () => setView('subscription') },
-            user && { label: groupName ? 'نقل إلى مجموعة' : 'تعيين مجموعة', icon: 'account-group-outline', tone: 'teal', onPress: () => setView('group') },
-            Boolean(user && groupName) && { label: 'إزالة من المجموعة', icon: 'account-remove-outline', tone: 'danger', loading: busy === 'group', onPress: leaveGroup },
-            user && !groupName && { label: 'حد صفوف البيانات', icon: 'database-cog-outline', onPress: () => setView('limit') },
-            { label: 'إعادة تعيين الجهاز', icon: 'cellphone-remove', tone: 'violet', loading: busy === 'reset', onPress: reset },
-          ]}
-        />
-        {user && groupName ? (
-          <AppText variant="caption" color="textMuted">
-            حد صفوف البيانات يُحدد على مستوى المجموعة.
-          </AppText>
-        ) : null}
-        <Button label={active ? 'إيقاف الحساب' : 'تفعيل الحساب'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} variant={active ? 'secondary' : 'primary'} onPress={toggle} loading={busy === 'toggle'} fullWidth />
-        {user ? <Button label="حذف المستخدم" icon="trash-can-outline" variant="danger" onPress={remove} loading={busy === 'delete'} fullWidth /> : null}
-      </View>
+      <DetailsPanel
+        kind={kind}
+        account={account}
+        onView={setView}
+        onToggle={() => leave(() => void actions.toggleAccount(kind, account))}
+        onResetDevice={() => leave(() => void actions.resetDevice(kind, account))}
+        onLeaveGroup={() => leave(() => void actions.leaveGroup(account, groupName ?? ''))}
+        onDelete={() => leave(() => void actions.deleteAccount(kind, account))}
+      />
     );
 
   return (
-    <Sheet visible title={view === 'details' ? (kind === 'admins' ? 'حساب المشرف' : 'حساب المستخدم') : account.fullName} icon="account-cog-outline" onClose={onClose}>
+    <Sheet visible title={head.title} subtitle={head.subtitle} icon={head.icon} iconTone={head.tone} onClose={onClose}>
       {body}
     </Sheet>
+  );
+}
+
+function DetailsPanel({
+  kind,
+  account: a,
+  onView,
+  onToggle,
+  onResetDevice,
+  onLeaveGroup,
+  onDelete,
+}: {
+  kind: AccountKind;
+  account: Account;
+  onView: (view: AccountView) => void;
+  onToggle: () => void;
+  onResetDevice: () => void;
+  onLeaveGroup: () => void;
+  onDelete: () => void;
+}) {
+  const { spacing } = useTheme();
+  const { busy, problem, save } = useSave();
+  // Shown at once; put back when the server refuses.
+  const [features, setShown] = useState({ canRecord: a.canRecord, canCheck: a.canCheck });
+  const admin = kind === 'admins' ? (a as AdminRow) : null;
+  const user = kind === 'users' ? (a as UserRow) : null;
+  const half = { flex: 1, paddingHorizontal: spacing.sm };
+
+  const change = (key: keyof typeof features, value: boolean) => {
+    const before = features;
+    const next = { ...features, [key]: value };
+    setShown(next);
+    void save(() => setFeatures(api(), kind, a.id, next), null).then((ok) => {
+      if (!ok) setShown(before);
+    });
+  };
+
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Avatar active={a.isActive} size={52} icon={admin ? 'shield' : 'account'} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="title" weight="bold">
+            {a.fullName}
+          </AppText>
+          <AppText variant="label" color="textMuted" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+            {a.email}
+          </AppText>
+        </View>
+        <Badge text={a.isActive ? 'حساب نشط' : 'حساب معطل'} tone={a.isActive ? 'primary' : 'danger'} />
+      </View>
+      <DetailsBox>
+        {admin ? <Field label="المجموعة المدارة" value={admin.administeredGroupName ?? 'لم تُعيّن مجموعة بعد'} color={admin.administeredGroupName ? 'teal' : 'warning'} /> : null}
+        {user ? <Field label="المجموعة" value={user.groupName ?? 'بدون مجموعة'} color={user.groupName ? 'teal' : 'warning'} /> : null}
+        <Field label="الاشتراك" value={subscriptionText(a.subscriptionExpiresAt, new Date())} />
+        <Field label="تاريخ الإنشاء" value={formatDateTime(a.createdAt)} />
+        {user ? (
+          <>
+            <Field label="حد صفوف البيانات" value={user.groupId ? 'حسب المجموعة' : rowLimitText(user.maxDataFileRows)} />
+            <Field
+              label="الصلاحيات"
+              value={(Object.keys(user.permissions) as (keyof UserRow['permissions'])[]).filter((k) => user.permissions[k]).map((k) => PERMISSION_INFO[k].label).join('، ') || 'لا شيء'}
+            />
+          </>
+        ) : null}
+      </DetailsBox>
+
+      <View style={{ gap: spacing.sm }}>
+        <AppText variant="label" weight="bold" color="textMuted">
+          صلاحيات الميزات
+        </AppText>
+        <DetailsBox>
+          <LabeledSwitch label="التسجيل الصوتي" accessibilityLabel="التسجيل" hint="إنشاء جلسات تسجيل جديدة" value={features.canRecord} onChange={(v) => change('canRecord', v)} disabled={busy} />
+          <Divider />
+          <LabeledSwitch label="التشييك الميداني" accessibilityLabel="التشييك" hint="جلسات التشييك وفحص اللوحات" value={features.canCheck} onChange={(v) => change('canCheck', v)} disabled={busy} />
+        </DetailsBox>
+        {problem ? <Banner tone="danger" message={problem} /> : null}
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Button label="تعديل البيانات" icon="playlist-edit" variant="secondary" onPress={() => onView('edit')} style={half} />
+        <Button label={a.isActive ? 'تعطيل الحساب' : 'تنشيط الحساب'} icon={a.isActive ? 'cancel' : 'check-circle-outline'} variant={a.isActive ? 'danger' : 'primary'} onPress={onToggle} style={half} />
+      </View>
+      <View style={{ gap: spacing.sm }}>
+        <Row label="الاشتراك" about="تمديد الفترة أو تحديد تاريخ الانتهاء" icon="timer-sand" tone="teal" onPress={() => onView('subscription')} />
+        <Row label="فك ارتباط الجهاز" about="ليدخل من هاتف جديد" icon="cellphone-remove" tone="warning" onPress={onResetDevice} />
+        <Row label="الملفات والاستهلاك" about={FILES_ABOUT} icon="chart-box-outline" tone="info" onPress={() => onView('files')} />
+        {user ? (
+          <>
+            <Row label={user.groupId ? 'نقل إلى مجموعة' : 'تعيين مجموعة'} about={user.groupName ? `الآن في «${user.groupName}»` : 'ليس في مجموعة الآن'} icon="account-group-outline" tone="teal" onPress={() => onView('group')} />
+            {user.groupId ? (
+              <Row label="إزالة من المجموعة" about="يبقى الحساب بلا مجموعة" icon="account-remove-outline" tone="danger" onPress={onLeaveGroup} />
+            ) : (
+              <Row label="حد صفوف البيانات" about={rowLimitText(user.maxDataFileRows)} icon="database-cog-outline" tone="info" onPress={() => onView('limit')} />
+            )}
+          </>
+        ) : null}
+        {admin ? (
+          <Row
+            label="تحويل إلى مستخدم"
+            about={admin.administeredGroupId ? `انقل إشراف «${admin.administeredGroupName ?? 'مجموعته'}» إلى عضو آخر أولاً` : 'إزالة دور المشرف مع ضبط صلاحياته'}
+            icon="account-convert"
+            tone="warning"
+            disabled={Boolean(admin.administeredGroupId)}
+            onPress={() => onView('demote')}
+          />
+        ) : null}
+      </View>
+      {/* The server refuses to delete whoever leads a group. */}
+      {admin?.administeredGroupId ? null : <Button label={admin ? 'حذف حساب المشرف' : 'حذف المستخدم'} icon="trash-can-outline" variant="dangerOutline" onPress={onDelete} fullWidth />}
+    </>
+  );
+}
+
+function Row({ label, about, icon, tone, disabled, onPress }: { label: string; about: string; icon: IconName; tone: Tone; disabled?: boolean; onPress: () => void }) {
+  return <SelectRow role="button" label={label} subtitle={about} icon={icon} tone={tone} selected={false} disabled={disabled} onPress={onPress} />;
+}
+
+/** An admin without a group becomes a plain user; they sign in again as one. */
+function DemotePanel({ admin, onDone }: { admin: AdminRow; onDone: () => void }) {
+  const { busy, problem, save } = useSave();
+  const [perms, setPerms] = useState<Perms>(ALL_PERMS);
+  return (
+    <>
+      <Banner tone="warning" message="يُزال دور المشرف عن هذا الحساب ويصبح مستخدماً بلا مجموعة. يبقى اشتراكه وصلاحيات التسجيل والتشييك، ويسجّل الدخول من جديد." />
+      {admin.isActive ? null : <Banner tone="danger" message="هذا الحساب معطل الآن، ويبقى معطلاً بعد التحويل." />}
+      <ListHeading title="صلاحيات المستخدم بعد التحويل" />
+      <PermissionSwitches value={perms} onChange={setPerms} />
+      {problem ? <Banner tone="danger" message={problem} /> : null}
+      <SheetButtons label="تأكيد التحويل" icon="account-convert" variant="warning" busy={busy} onSave={() => void save(() => demoteAdmin(api(), admin.id, perms), `أصبح ${admin.fullName} مستخدماً عادياً.`, onDone)} onCancel={onDone} />
+    </>
+  );
+}
+
+function GroupPanel({ user, onDone }: { user: UserRow; onDone: () => void }) {
+  const { problem, save } = useSave();
+  return (
+    <>
+      {problem ? <Banner tone="danger" message={problem} /> : null}
+      <LookupPanel kind="groups" onCancel={onDone} onPick={(g) => void save(() => assignGroup(api(), user.id, g.id), `تم نقل المستخدم إلى «${g.name}».`, onDone)} />
+    </>
   );
 }

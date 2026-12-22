@@ -1,6 +1,8 @@
 // The super admin's control panel (contract 13): the shapes SuperAdmin{Admins,Users,Groups}
 // Controller and LookUpController send, the form checks (the same limits as the DTOs), the
 // subscription preview, and the list filters and counts.
+import { WARN_BEFORE_MS } from '@/features/account/subscription';
+import type { CheckFile, DataFile, DataFilesHeader } from '@/features/files/rules';
 import { formatDateTime } from '@/lib/format';
 
 /** AdminResponseDto */
@@ -54,6 +56,12 @@ export type LookupKind = 'groups' | 'users' | 'admins';
 /** DeleteUserResultDto */
 export type DeleteResult = { transferredDataFiles: number; transferredCheckFiles: number; transferredToAdminName: string | null };
 
+/** ChangeGroupAdminResultDto */
+export type TransferResult = { newAdminName: string; oldAdminName: string | null; transferredDataFilesCount: number; transferredCheckFilesCount: number };
+
+/** SuperAdminScopeFilesDto: every file of a group, or of someone outside any group. */
+export type ScopeFiles = { dataFiles: { header: DataFilesHeader; items: DataFile[] }; checkFiles: CheckFile[] };
+
 export type AccountForm = { fullName: string; email: string; password: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,6 +107,31 @@ export function subscriptionText(expiresAt: string | null, now: Date): string {
   return isFuture(expiresAt, now) ? `حتى ${formatDateTime(expiresAt)}` : `منتهي منذ ${formatDateTime(expiresAt)}`;
 }
 
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** A subscription in a word or two, for a card. */
+export function subscriptionState(expiresAt: string | null, now: Date): { kind: 'unlimited' | 'expired' | 'endingSoon' | 'active'; text: string } {
+  if (!expiresAt) return { kind: 'unlimited', text: 'غير محدود' };
+  if (!isFuture(expiresAt, now)) return { kind: 'expired', text: 'منتهٍ' };
+  const end = new Date(expiresAt);
+  const text = `حتى ${end.getFullYear()}/${two(end.getMonth() + 1)}/${two(end.getDate())}`;
+  return { kind: end.getTime() - now.getTime() <= WARN_BEFORE_MS ? 'endingSoon' : 'active', text };
+}
+
+export const monthsLabel = (n: number) => (n === 1 ? '+ شهر واحد' : n === 2 ? '+ شهرين' : n === 12 ? '+ سنة كاملة' : `+ ${n} أشهر`);
+
+/** The days of a month (0 = January) for a calendar whose weeks start on Saturday; null before the first. */
+export function monthDays(year: number, month: number): (number | null)[] {
+  const before = (new Date(year, month, 1).getDay() + 1) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  return [...Array<null>(before).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+}
+
+export type ClockTime = { hour: number; minute: number; pm: boolean };
+
+/** That day at a time read off a 12-hour clock. */
+export const atTime = (day: Date, { hour, minute, pm }: ClockTime) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), (hour % 12) + (pm ? 12 : 0), minute);
+
 export const exactDateProblem = (date: Date, now: Date) => (date.getTime() <= now.getTime() ? 'تاريخ الانتهاء لازم يكون في المستقبل.' : null);
 
 export type UserFilter = 'all' | 'active' | 'disabled' | 'noGroup' | 'expired';
@@ -133,13 +166,6 @@ export const userKpis = (users: UserRow[], now: Date) => ({
 });
 
 export type GroupFilter = 'all' | 'active' | 'disabled' | 'noAdmin';
-export const GROUP_FILTERS: [GroupFilter, string][] = [
-  ['all', 'الكل'],
-  ['active', 'النشطة'],
-  ['disabled', 'الموقوفة'],
-  ['noAdmin', 'بدون مشرف'],
-];
-
 export function filterGroups(groups: GroupRow[], filter: GroupFilter, search: string): GroupRow[] {
   const term = search.trim().toLowerCase();
   return groups.filter((g) => {

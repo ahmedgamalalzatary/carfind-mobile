@@ -56,6 +56,7 @@ export default function SignedInLayout() {
             </Stack.Protected>
             <Stack.Protected guard={role === 'SuperAdmin'}>
               <Stack.Screen name="super-admin" />
+              {page('group-details', 'تفاصيل المجموعة')}
             </Stack.Protected>
             {/* Brings its own header: the title follows the role, with a button at the end. */}
             <Stack.Screen name="guidelines" />

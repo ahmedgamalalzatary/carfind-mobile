@@ -1,8 +1,8 @@
 // The backend's super admin endpoints: SuperAdminAdminsController, SuperAdminUsersController,
-// SuperAdminGroupsController and LookUpController.
+// SuperAdminGroupsController, SuperAdminFilesController and LookUpController.
 import type { ApiClient } from '@/api/client';
 
-import type { AdminRow, DeleteResult, GroupRow, Lookup, LookupKind, UserPermissions, UserRow } from './rules';
+import type { AdminRow, DeleteResult, GroupRow, Lookup, LookupKind, ScopeFiles, TransferResult, UserPermissions, UserRow } from './rules';
 
 type Page<T> = { items: T[]; totalCount: number };
 
@@ -43,7 +43,8 @@ export const updateUser = (client: ApiClient, id: string, body: { fullName: stri
   client.put<UserRow>(`${USERS}/${id}`, body);
 export const assignGroup = (client: ApiClient, userId: string, groupId: string) => client.patch<unknown>(`${USERS}/${userId}/assign-group`, { groupId });
 export const removeFromGroup = (client: ApiClient, userId: string) => client.delete<unknown>(`${USERS}/${userId}/group`);
-export const deleteUser = (client: ApiClient, id: string) => client.delete<DeleteResult>(`${USERS}/${id}`);
+/** Any account but a super admin's or one that leads a group: an admin without a group too. */
+export const deleteAccount = (client: ApiClient, id: string) => client.delete<DeleteResult>(`${USERS}/${id}`);
 
 export type AccountKind = 'admins' | 'users';
 const accountPath = (kind: AccountKind) => (kind === 'admins' ? ADMINS : USERS);
@@ -63,12 +64,24 @@ export const setSubscription = (
 
 export const setUserRowLimit = (client: ApiClient, id: string, maxRows: number | null) => client.put<number | null>(`${USERS}/${id}/data-row-limit`, { maxRows });
 
+/** An admin without a group becomes a plain user, with these permissions. */
+export const demoteAdmin = (client: ApiClient, id: string, permissions: UserPermissions) => client.post<UserRow>(`${ADMINS}/${id}/demote-to-user`, permissions);
+
 export const createGroup = (client: ApiClient, body: { name: string; adminId: string }) => client.post<GroupRow>(GROUPS, body);
 export const renameGroup = (client: ApiClient, id: string, name: string) => client.put<GroupRow>(`${GROUPS}/${id}`, { name });
 export const toggleGroup = (client: ApiClient, id: string) => client.patch<boolean>(`${GROUPS}/${id}/toggle-active`);
 export const assignAdmin = (client: ApiClient, id: string, adminId: string) => client.patch<GroupRow>(`${GROUPS}/${id}/assign-admin`, { adminId });
+/** A member becomes the group's admin and takes over its files; the admin before becomes a member with these permissions. */
+export const transferGroupAdmin = (client: ApiClient, id: string, newAdminUserId: string, oldAdminPermissions: UserPermissions) =>
+  client.put<TransferResult>(`${GROUPS}/${id}/transfer-admin`, { newAdminUserId, oldAdminPermissions });
 export const setGroupRowLimit = (client: ApiClient, id: string, maxRows: number | null) => client.put<number | null>(`${GROUPS}/${id}/data-row-limit`, { maxRows });
 export const deleteGroup = (client: ApiClient, id: string) => client.delete<boolean>(`${GROUPS}/${id}`);
+
+/** Whose files: a group's, or an account's outside any group. */
+export type FilesScope = { kind: 'groups' | 'users'; id: string };
+export const scopeFiles = (client: ApiClient, scope: FilesScope, signal?: AbortSignal) => client.get<ScopeFiles>(`/super-admin/${scope.kind}/${scope.id}/files`, { signal });
+export const downloadScopeFile = (client: ApiClient, kind: 'data-files' | 'check-files', id: string, target: string, signal?: AbortSignal) =>
+  client.download(`/super-admin/${kind}/${id}/download`, { destination: target, signal });
 
 export const lookup = (client: ApiClient, kind: LookupKind, searchTerm: string, signal?: AbortSignal) =>
   client.get<Lookup[]>(`/LookUp/${kind}`, { query: { searchTerm: searchTerm.trim() || undefined }, signal });

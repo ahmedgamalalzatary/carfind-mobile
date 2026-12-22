@@ -1,76 +1,115 @@
-// Admins (contract 13): search, list (group managed, record/check, subscription), create; a card
-// opens the account sheet. There is no delete: the backend has no route for it.
+// Admins (contract 13), in the first app's look: search, create; a card shows the group led, record/check and the
+// subscription, has every action on it, and opens the account.
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, InfoChips, LoadingState, SearchBox, Sheet, ThemedRefreshControl } from '@/components/ui';
+import { ActionBar, AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, LoadingState, SearchBox, ThemedRefreshControl } from '@/components/ui';
+import { formatNumber } from '@/lib/format';
+import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
-import { AccountForm, AccountSheet } from './AccountSheets';
+import { AccountSheet, CreateAccountSheet, type AccountView } from './AccountSheets';
 import { useAdmins } from './queries';
-import { filterAdmins, subscriptionText, type AdminRow } from './rules';
+import { filterAdmins, subscriptionState, type AdminRow } from './rules';
+import { useSuperActions } from './useSuperActions';
 
 export function AdminsScreen() {
   const { spacing } = useTheme();
   const admins = useAdmins();
   const [search, setSearch] = useState('');
-  const [opened, setOpened] = useState<AdminRow | null>(null);
+  const [opened, setOpened] = useState<{ admin: AdminRow; view: AccountView } | null>(null);
   const [creating, setCreating] = useState(false);
 
   let body;
-  if (admins.isPending) body = <LoadingState />;
+  if (admins.isPending) body = <LoadingState label="جارٍ تحميل المشرفين" />;
   else if (admins.isError) body = <ErrorState message={admins.error.message} onRetry={() => void admins.refetch()} />;
   else {
     const shown = filterAdmins(admins.data, search);
     body = shown.length ? (
-      shown.map((a) => <AdminCard key={a.id} admin={a} onPress={() => setOpened(a)} />)
+      <>
+        <AppText variant="caption" color="textMuted">
+          {search ? `${formatNumber(shown.length)} من ${formatNumber(admins.data.length)} مشرف` : `${formatNumber(shown.length)} مشرف`}
+        </AppText>
+        {shown.map((a) => (
+          <AdminCard key={a.id} admin={a} onView={(view) => setOpened({ admin: a, view })} />
+        ))}
+      </>
     ) : (
-      <EmptyState title="لا يوجد مشرفون" hint={search ? 'غيّر كلمة البحث.' : 'أنشئ أول مشرف.'} />
+      <EmptyState icon="shield-outline" title={search ? 'لا يوجد مشرف يطابق البحث' : 'لا يوجد مشرفون بعد'} hint={search ? 'جرّب اسماً أو بريداً آخر.' : 'اضغط «مشرف جديد» للبدء.'} />
     );
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<ThemedRefreshControl refreshing={admins.isRefetching} onRefresh={() => void admins.refetch()} />}
-    >
-      <Button label="مشرف جديد" icon="account-tie" onPress={() => setCreating(true)} fullWidth />
-      <SearchBox placeholder="بحث بالاسم أو البريد" onSearch={setSearch} />
-      {body}
-      {opened ? <AccountSheet key={opened.id} kind="admins" account={opened} onClose={() => setOpened(null)} /> : null}
-      <Sheet visible={creating} title="مشرف جديد" icon="account-tie" onClose={() => setCreating(false)}>
-        <AccountForm kind="admins" onDone={() => setCreating(false)} />
-      </Sheet>
-    </ScrollView>
+    <>
+      <ScrollView
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<ThemedRefreshControl refreshing={admins.isRefetching} onRefresh={() => void admins.refetch()} />}
+      >
+        <Button label="مشرف جديد" icon="account-plus" onPress={() => setCreating(true)} fullWidth />
+        <SearchBox placeholder="بحث بالاسم أو البريد أو المجموعة" onSearch={setSearch} delayMs={150} />
+        {body}
+      </ScrollView>
+      {opened ? <AccountSheet key={`${opened.admin.id}-${opened.view}`} kind="admins" account={opened.admin} startAt={opened.view} onClose={() => setOpened(null)} /> : null}
+      {creating ? <CreateAccountSheet kind="admins" onClose={() => setCreating(false)} /> : null}
+    </>
   );
 }
 
-function AdminCard({ admin: a, onPress }: { admin: AdminRow; onPress: () => void }) {
-  const { spacing } = useTheme();
+const SUBSCRIPTION_TONES = { unlimited: 'success', active: 'default', endingSoon: 'warning', expired: 'danger' } as const;
+
+function AdminCard({ admin: a, onView }: { admin: AdminRow; onView: (view: AccountView) => void }) {
+  const { colors, spacing } = useTheme();
+  const actions = useSuperActions();
+  const isMe = useSession((s) => s.session?.user.id === a.id);
+  const subscription = subscriptionState(a.subscriptionExpiresAt, new Date());
+  const feature = (label: string, on: boolean) => (
+    <View accessible accessibilityLabel={`${label}: ${on ? 'مفعّل' : 'غير مفعّل'}`}>
+      <Badge text={label} tone={on ? 'primary' : 'default'} icon={on ? 'check-circle' : 'close-circle-outline'} />
+    </View>
+  );
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`المشرف ${a.fullName}`} onPress={onPress}>
-      <Card>
+    <Card style={{ borderColor: `${a.isActive ? colors.primary : colors.danger}40` }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`المشرف ${a.fullName}`} onPress={() => onView('details')} style={({ pressed }) => ({ gap: spacing.md, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar active={a.isActive} />
+          <Avatar active={a.isActive} size={46} icon="shield" />
           <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText weight="bold" numberOfLines={1}>
+            <AppText weight="bold" numberOfLines={1} style={{ textDecorationLine: a.isActive ? 'none' : 'line-through' }}>
               {a.fullName}
             </AppText>
             <AppText variant="caption" color="textMuted" numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'right' }}>
               {a.email}
             </AppText>
           </View>
-          <Badge text={a.isActive ? 'نشط' : 'موقوف'} tone={a.isActive ? 'success' : 'danger'} />
+          <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
+            <Badge text={a.isActive ? 'نشط' : 'معطل'} tone={a.isActive ? 'primary' : 'danger'} />
+            <Badge text={subscription.text} tone={SUBSCRIPTION_TONES[subscription.kind]} icon="timer-sand" />
+          </View>
         </View>
         <Divider />
-        <Badge text={a.administeredGroupName ?? 'بلا مجموعة'} tone={a.administeredGroupName ? 'teal' : 'warning'} icon="account-group-outline" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {a.canRecord ? <Badge text="التسجيل" tone="success" icon="check-circle" /> : null}
-          {a.canCheck ? <Badge text="التشييك" tone="success" icon="check-circle" /> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 }}>
+          <Badge text={a.administeredGroupId ? `يدير: ${a.administeredGroupName}` : 'لم تُعيّن مجموعة بعد'} tone={a.administeredGroupId ? 'teal' : 'warning'} icon={a.administeredGroupId ? 'hub' : 'alert-outline'} />
+          {feature('التسجيل', a.canRecord)}
+          {feature('التشييك', a.canCheck)}
         </View>
-        <InfoChips items={[{ icon: 'calendar-clock', text: subscriptionText(a.subscriptionExpiresAt, new Date()), tone: 'warning' }]} />
-      </Card>
-    </Pressable>
+      </Pressable>
+      <ActionBar
+        actions={[
+          { label: 'الملفات', accessibilityLabel: `ملفات واستهلاك ${a.fullName}`, icon: 'chart-box-outline', tone: 'teal', onPress: () => onView('files') },
+          { label: 'الاشتراك', accessibilityLabel: `اشتراك ${a.fullName}`, icon: 'timer-sand', tone: subscription.kind === 'expired' ? 'danger' : 'primary', onPress: () => onView('subscription') },
+          { label: 'تعديل', accessibilityLabel: `تعديل ${a.fullName}`, icon: 'playlist-edit', tone: 'info', onPress: () => onView('edit') },
+          {
+            label: a.isActive ? 'تعطيل' : 'تنشيط',
+            accessibilityLabel: `${a.isActive ? 'تعطيل' : 'تنشيط'} ${a.fullName}`,
+            icon: a.isActive ? 'toggle-switch' : 'toggle-switch-off-outline',
+            tone: a.isActive ? 'primary' : 'neutral',
+            onPress: () => void actions.toggleAccount('admins', a),
+          },
+          // The server does neither while the admin leads a group.
+          !a.administeredGroupId && !isMe && { label: 'لمستخدم', accessibilityLabel: `تحويل ${a.fullName} إلى مستخدم`, icon: 'account-convert', tone: 'warning', onPress: () => onView('demote') },
+          !a.administeredGroupId && !isMe && { label: 'حذف', accessibilityLabel: `حذف ${a.fullName}`, icon: 'trash-can-outline', tone: 'danger', onPress: () => void actions.deleteAccount('admins', a) },
+        ]}
+      />
+    </Card>
   );
 }

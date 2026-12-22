@@ -7,7 +7,7 @@ import { AppText, Avatar, Badge, Button, Card, Divider, EmptyState, ErrorState, 
 import { PERMISSION_INFO } from '@/features/account/permissions';
 import { useTheme } from '@/theme';
 
-import { AccountForm, AccountSheet } from './AccountSheets';
+import { AccountSheet, CreateAccountSheet } from './AccountSheets';
 import { LookupPanel } from './panels';
 import { useUsers } from './queries';
 import { filterUsers, isExpired, subscriptionText, USER_FILTERS, userKpis, type Lookup, type UserFilter, type UserRow } from './rules';
@@ -80,20 +80,17 @@ export function UsersScreen() {
       />
       {body}
       {opened ? <AccountSheet key={opened.id} kind="users" account={opened} onClose={() => setOpened(null)} /> : null}
-      <Sheet visible={sheet !== null} title={sheet === 'create' ? 'مستخدم جديد' : 'اختيار مجموعة'} icon={sheet === 'create' ? 'account-plus-outline' : 'account-group-outline'} onClose={() => setSheet(null)}>
-        {sheet === 'create' ? (
-          <AccountForm kind="users" onDone={() => setSheet(null)} />
-        ) : (
-          <LookupPanel
-            kind="groups"
-            onCancel={() => setSheet(null)}
-            onPick={(g) => {
-              setGroup(g);
-              setPage(1);
-              setSheet(null);
-            }}
-          />
-        )}
+      {sheet === 'create' ? <CreateAccountSheet kind="users" onClose={() => setSheet(null)} /> : null}
+      <Sheet visible={sheet === 'group'} title="اختيار مجموعة" icon="account-group-outline" onClose={() => setSheet(null)}>
+        <LookupPanel
+          kind="groups"
+          onCancel={() => setSheet(null)}
+          onPick={(g) => {
+            setGroup(g);
+            setPage(1);
+            setSheet(null);
+          }}
+        />
       </Sheet>
     </ScrollView>
   );

@@ -375,9 +375,11 @@ Tabs: Groups, Admins, Users, System & account.
 
 - **Overview**: counts of groups (active of total), admins (active), users (active); refresh; logout.
 - **Admins** (`/api/super-admin/admins`): search, list (group managed, record/check chips, subscription), create (name,
-  email valid, password min 6), edit (name, email, optional new password), activate/deactivate (confirm; cannot
+  email valid, password min 8), edit (name, email, optional new password), activate/deactivate (confirm; cannot
   deactivate yourself), reset device, subscription, features (record / check switches).
-  *No delete for admins: the backend has no such route.*
+  Files and usage. Only for an admin who leads no group: back to a plain user with chosen permissions (`POST
+  .../{id}/demote-to-user`), and delete (`DELETE /api/super-admin/users/{id}`, which also removes their own files,
+  recordings and checks).
 - **Users** (`/api/super-admin/users`): search (name, email, group), filters all / active / disabled / without group /
   expired subscription + by group; KPIs. Create (name, email, password, optional group via lookup, permissions: manage
   check files, upload data files, sort). Edit (name, email, optional new password). Activate/deactivate (confirm).
@@ -385,9 +387,14 @@ Tabs: Groups, Admins, Users, System & account.
   remove from group. Data row limit (number ≥ 0 or unlimited; "set at group level" note). Delete (confirm; the server
   moves the user's data and check files to the group admin and reports how many).
 - **Groups** (`/api/super-admin/groups`): search (name/admin), filters all / active / disabled / without admin; KPIs.
-  Create (name, optional admin via lookup), edit (name, admin), activate/deactivate (confirm; disabling blocks members),
-  assign admin, data row limit, delete (only when empty). Group details: members list with search, add member, remove
-  member, supervisor card.
+  Create (name, admin: required by the server), edit (name), activate/deactivate (confirm; disabling blocks members),
+  data row limit, delete (only when empty). An admin leads one group. To change who leads: hand it to an active member
+  (`PUT .../{id}/transfer-admin`: they become the admin and own its files, the admin before becomes a member with chosen
+  permissions, both sign in again), or assign another admin who leads none. Group page: members with search, add a
+  registered or a new researcher, remove, supervisor card.
+- **Files and usage** of a group (`GET .../groups/{id}/files`) or of an account outside any group (`GET
+  .../users/{id}/files`): rows used against the limit, data and check files with download and share
+  (`/api/super-admin/data-files|check-files/{id}/download`).
 - **Subscription sheet** (users and admins): current status; three modes: quick months (+1, +2, +3, +6, +12;
   extends from the current expiry if still valid, else from now; live preview of the new date), exact date + time
   (must be in the future), unlimited. `PUT .../{id}/subscription`.

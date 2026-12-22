@@ -1,11 +1,15 @@
 import {
   accountProblem,
+  atTime,
   exactDateProblem,
   filterGroups,
   filterUsers,
   groupKpis,
+  monthDays,
+  monthsLabel,
   rowLimitFrom,
   subscriptionPreview,
+  subscriptionState,
   subscriptionText,
   userKpis,
   type GroupRow,
@@ -65,6 +69,38 @@ describe('super admin rules', () => {
     expect(subscriptionText('2027-01-01T00:00:00Z', NOW)).toMatch(/^حتى/);
     expect(exactDateProblem(new Date('2026-12-05T09:00:00Z'), NOW)).toBe('تاريخ الانتهاء لازم يكون في المستقبل.');
     expect(exactDateProblem(new Date('2026-12-06T09:00:00Z'), NOW)).toBeNull();
+  });
+
+  it('says in short how a subscription stands', () => {
+    expect(subscriptionState(null, NOW)).toEqual({ kind: 'unlimited', text: 'غير محدود' });
+    expect(subscriptionState('2026-12-01T00:00:00Z', NOW)).toEqual({ kind: 'expired', text: 'منتهٍ' });
+    expect(subscriptionState('2027-02-04T12:00:00Z', NOW)).toEqual({ kind: 'active', text: 'حتى 2027/02/04' });
+    expect(subscriptionState('2026-12-08T12:00:00Z', NOW).kind).toBe('endingSoon');
+  });
+
+  it('names the quick months as they are said', () => {
+    expect([1, 2, 3, 6, 12].map(monthsLabel)).toEqual(['+ شهر واحد', '+ شهرين', '+ 3 أشهر', '+ 6 أشهر', '+ سنة كاملة']);
+  });
+
+  it('lays a month out in weeks that start on Saturday', () => {
+    // December 2026 starts on a Tuesday and has 31 days.
+    const days = monthDays(2026, 11);
+    expect(days.slice(0, 5)).toEqual([null, null, null, 1, 2]);
+    expect(days.at(-1)).toBe(31);
+    // February 2027 starts on a Monday; 2028 is a leap year.
+    expect(monthDays(2027, 1).filter(Boolean)).toHaveLength(28);
+    expect(monthDays(2028, 1).filter(Boolean)).toHaveLength(29);
+  });
+
+  it('puts a 12-hour time on a day, midnight and noon included', () => {
+    const at = (hour: number, minute: number, pm: boolean) => {
+      const d = atTime(new Date(2027, 0, 31), { hour, minute, pm });
+      return [d.getDate(), d.getHours(), d.getMinutes()];
+    };
+    expect(at(12, 0, false)).toEqual([31, 0, 0]);
+    expect(at(12, 30, true)).toEqual([31, 12, 30]);
+    expect(at(11, 59, true)).toEqual([31, 23, 59]);
+    expect(at(9, 5, false)).toEqual([31, 9, 5]);
   });
 
   it('filters users and counts them', () => {
