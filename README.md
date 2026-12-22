@@ -25,6 +25,8 @@ pnpm start                # needs a build with the app's native parts (maps, mic
 ## Builds (GitHub Actions, started by hand)
 
 - **Android APK**: installable test build. Server from the `api_url` input or the `EXPO_PUBLIC_API_URL` variable.
+- **Android debug APK**: "CarFind Dev", next to the real app; loads its screens from Metro on a PC over USB
+  (the commands are at the top of the workflow file).
 - **Android AAB**: signed store bundle, from `main` only; needs the upload key secrets, an https server and the
   real app id.
 - **iOS IPA**: unsigned `.xcarchive` and `.ipa`, signed later under the publisher's Apple account.

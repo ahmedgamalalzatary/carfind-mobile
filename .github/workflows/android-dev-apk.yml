@@ -1,0 +1,67 @@
+# Builds the Android debug app for looking at screens on a phone: it loads its JavaScript from Metro on a
+# PC over USB, so a change shows at once without a new build. Runs only when started by hand.
+#
+# It installs next to the real app (its own id and name, see APP_VARIANT in app.config.ts), for phones
+# only (arm64). No secrets: debug key, no push, and its only address is the phone's own loopback, which
+# `adb reverse` leads to a test server on the PC. Metro decides the real address:
+#   EXPO_PUBLIC_API_URL=http://127.0.0.1:4599 pnpm exec expo start --offline
+#   adb reverse tcp:8081 tcp:8081
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-dev-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_VARIANT: dev
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:4599
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # whole history: the build number is the commit count
+
+      - name: Set the build number
+        run: echo "APP_BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/carfind-dev-${APP_BUILD_NUMBER}.apk"
+          ls -lh out
+          echo "Built debug APK #${APP_BUILD_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carfind-android-dev
+          path: out/*
+          compression-level: 9
+          retention-days: 14

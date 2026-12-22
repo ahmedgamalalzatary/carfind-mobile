@@ -12,7 +12,7 @@ import withReleaseSigning from './plugins/with-release-signing.ts';
  * the iOS bundle id, and can never change once on a store. The store name and icon are still open
  * (contract 18).
  */
-const IDENTITY = {
+const REAL = {
   /** Internal name (Xcode project and scheme); people never see it. */
   name: 'CarFind',
   /** The name under the icon. Temporary until the owner picks the store name. */
@@ -21,6 +21,10 @@ const IDENTITY = {
   scheme: 'carfind',
   id: 'com.bittech.carfind',
 };
+
+/** The debug app (.github/workflows/android-dev-apk.yml) installs next to the real one. Never for a store. */
+const IDENTITY =
+  process.env.APP_VARIANT === 'dev' ? { ...REAL, displayName: 'CarFind Dev', scheme: 'carfind-dev', id: `${REAL.id}.dev` } : REAL;
 
 /**
  * "Open with" (contract 8.3): referral spreadsheets opened from another app (WhatsApp, Files, mail)
