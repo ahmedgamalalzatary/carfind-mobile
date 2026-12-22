@@ -2,7 +2,7 @@
 
 Version 1, 2026-12-05. This is the only source for **what the app does**. The old Flutter app is never read again
 (owner's rule, 2026-12-05). For **how to talk to the server** (exact request/response fields), read the backend
-(`bank_System/backend`, newest copy: git ref `upstream/main`, 8ae1854). When this contract and the backend disagree
+(`bank_System/backend`, newest copy: git ref `main`, 68b7ccb of 2026-12-20; owner, 2026-12-22). When this contract and the backend disagree
 on an API detail, the backend wins; when they disagree on a feature, ask the owner.
 
 ## 0. Ground rules
@@ -136,7 +136,8 @@ Purpose: the user drives and speaks plates; each plate comes back within seconds
 **Running** (SignalR hub `/hubs/live-check`, JWT):
 - Client → server: `StartSession(recorderName, district, street, excelSheetName)`, `SendAudioChunk(bytes)`,
   `UpdateLocation(lat, lng)`, `StopSession()`.
-- Server → client: `SessionStarted`, `PlateChecked`, `SessionStopped`, `AiDisconnected {message}`, `Error {message}`.
+- Server → client: `SessionStarted`, `PlateChecked`, `SessionStopped`, `AiDisconnected {message}`, `Error {message}`,
+  `SessionNotActive {message}` (audio came for a session the server no longer has).
 - Audio: PCM16, 16 kHz, mono, ~200 ms chunks, sent continuously while the session runs (screen locked too).
 - If start takes longer than ~15 s: clear timeout message. If the server says a session is already active: "يرجى إيقاف أي
   جلسة نشطة سابقة من السجل، ثم إعادة المحاولة."
@@ -146,7 +147,7 @@ Purpose: the user drives and speaks plates; each plate comes back within seconds
 - Network quality pill: connection type (Wi-Fi / 4G-5G / offline) and ping to the server every ~5 s:
   < 100 ms excellent, < 250 ms OK, ≥ 250 ms weak (explain that plates may arrive late).
 - Short network loss: buffer a little audio (bounded) and reconnect automatically; tell the user.
-- `AiDisconnected`: open one new session by itself on a fresh connection, holding the audio meanwhile, and tell the user.
+- `AiDisconnected` or `SessionNotActive`: open one new session by itself on a fresh connection, holding the audio meanwhile, and tell the user.
   If that fails, or the AI drops again before another plate: stop, keep what was received, say a new session can start.
 - **Auto-stop after 10 minutes with no plate**, with a message.
 - A session that ends by itself (idle, connection or AI lost) buzzes: 220, 220, 450 ms. Its message stays until dismissed.
@@ -163,7 +164,7 @@ row opens the plate's details; counters of all plates and wanted ones above it):
 - Search box (plate letters/digits), copy plate, copy location link, open location in maps.
 - Plates of the running session survive an app restart (kept on the device until synced with the server list).
 - "مسح الكل" deletes every session and plate from the server after confirming, only when no session runs.
-- Edit and delete a row (not in the running session: the server refuses), convert to a data file.
+- Edit and delete a row (also while its session runs), convert to a data file.
 - Export all plates as Excel (save or share).
 
 **Manual check** (card on this page): plate input (see 16), optional vehicle type; needs GPS; result dialog:
@@ -189,7 +190,7 @@ wanted (bank, vehicle type in file, observed type, district, street, time) or cl
 Purpose: record a stretch of spoken plates, upload it, the server's AI extracts and checks the plates.
 
 **Session info (required before recording)**: recorder name *, district *, current street * (with clear button);
-optional Excel sheet name (default "ManualCheck"). GPS on.
+optional Excel sheet name (it names the downloaded file). GPS on.
 
 **GPS tracking mode**: Auto (point every N seconds, default 2) or Manual (a "pin" button during recording drops a point).
 The two-second interval is not a choice on the page (the first app's client had it hidden). Show the number of captured points and a weak-signal warning (accuracy worse than ~25 m).
@@ -268,6 +269,8 @@ Two tabs: **Sorting** and **Referral history**.
 - Source A — **referral file** (Excel/CSV): pick or receive from another app → `POST /api/referral-jobs/upload/inspect`
   (with password if encrypted) → choose sheets (all / selected), the plate column per sheet (auto-detected first column
   by default), optional referral columns to include, and historical (data) columns to show → `POST .../upload`.
+  The server keeps the inspected file for 30 minutes under `uploadId`: the start sends that instead of the file, and the
+  file itself only when it is gone (410). The job gets the same id, so 409 "already consumed" is a job to follow.
 - Source B — **paste plates**: one per line or comma separated, live count of detected plates + preview chips →
   `POST .../paste`.
 - Source C — **sort the active check file**: `POST .../from-check-file`.

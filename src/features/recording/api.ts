@@ -4,7 +4,6 @@ import type { Paged } from '@/features/checks/api';
 
 import {
   audioMime,
-  DEFAULT_SHEET_NAME,
   type GpsPoint,
   type RecordedPlate,
   type RecordingDetail,
@@ -26,7 +25,7 @@ export const createRecording = (client: ApiClient, input: CreateRecording) =>
     recorderName: input.recorderName.trim(),
     district: input.district.trim(),
     street: input.street.trim(),
-    excelSheetName: trimmed(input.excelSheetName) ?? DEFAULT_SHEET_NAME,
+    excelSheetName: trimmed(input.excelSheetName),
     trackingMode: input.trackingMode,
     trackingIntervalSeconds: input.trackingIntervalSeconds,
   });

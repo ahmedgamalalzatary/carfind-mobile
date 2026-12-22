@@ -8,7 +8,7 @@ import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 import { discardPending, usePendingRecordings, type RecordingUploads } from './pending';
-import { DEFAULT_INTERVAL_SECONDS, DEFAULT_SHEET_NAME, missingInfo, type RecordingInfo } from './rules';
+import { DEFAULT_INTERVAL_SECONDS, missingInfo, type RecordingInfo } from './rules';
 import { useRecordingForm, type RecorderStatus } from './store';
 
 const required = (value: string, show: boolean, error: string) => (show && !value.trim() ? error : null);
@@ -59,7 +59,7 @@ export function InfoCard({ open, onToggle, showErrors, locked }: { open: boolean
         icon="table"
         value={info.excelSheetName}
         onChangeText={(excelSheetName) => setInfo({ excelSheetName })}
-        placeholder={DEFAULT_SHEET_NAME}
+        placeholder="يصبح اسم ملف Excel عند التنزيل"
         maxLength={150}
         editable={!locked}
       />

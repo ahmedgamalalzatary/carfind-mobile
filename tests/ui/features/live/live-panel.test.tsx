@@ -117,8 +117,9 @@ describe('LiveCheckPanel', () => {
     expect(screen.getByLabelText('لوحات مطلوبة: 2')).toBeOnTheScreen();
     expect(screen.getByLabelText('صف ه و ي 88')).toBeOnTheScreen();
 
+    // Its plates can be corrected while it runs.
     await fireEvent.press(screen.getByRole('button', { name: 'حذف ا ب ج 1234' }));
-    expect(screen.getByText('أنهِ الجلسة أولاً لتعديل لوحاتها أو حذفها.')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'إلغاء' }));
 
     await fireEvent.press(screen.getByRole('button', { name: 'إنهاء' }));
     expect(await screen.findByText('انتهت الجلسة. اللوحات محفوظة في سجل التشييك.')).toBeOnTheScreen();

@@ -107,7 +107,6 @@ describe('RecordingUploads', () => {
       recorderName: 'خالد',
       district: 'السليمانية',
       street: 'التحلية',
-      excelSheetName: 'ManualCheck',
       trackingMode: 'Auto',
       trackingIntervalSeconds: 2,
     });

@@ -23,6 +23,13 @@ export const ok = (data: unknown, message = 'Success') =>
 export const fail = (status: number, message: string, errors: string[] = [message]) =>
   jsonResponse(status, { success: false, message, data: null, errors, traceId: 't', statusCode: status });
 
+/** A request's body: parsed JSON, or a sent form as an object. */
+function readBody(init: RequestInit | undefined): unknown {
+  if (typeof init?.body !== 'string') return undefined;
+  const isForm = new Headers(init.headers).get('Content-Type')?.includes('x-www-form-urlencoded');
+  return isForm ? Object.fromEntries(new URLSearchParams(init.body)) : JSON.parse(init.body);
+}
+
 /** A fetch mock that answers by `METHOD /path`; unknown routes answer 404. */
 export function routeFetch(routes: Record<string, (request: { query: URLSearchParams; body: unknown; headers: Headers }) => Response>) {
   return mockFetch().mockImplementation(async (url, init) => {
@@ -31,7 +38,7 @@ export function routeFetch(routes: Record<string, (request: { query: URLSearchPa
     if (!handler) return fail(404, 'Resource Not Found');
     return handler({
       query: new URLSearchParams(qs),
-      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      body: readBody(init),
       headers: new Headers(init?.headers),
     });
   });
@@ -58,7 +65,7 @@ export function requestOf(fetchMock: jest.Mock, call = 0) {
     path,
     query: new URLSearchParams(qs),
     headers: new Headers(init.headers),
-    body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    body: readBody(init),
   };
 }
 

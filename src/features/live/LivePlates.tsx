@@ -38,7 +38,6 @@ export function LivePlates({ search, total, onOpen, onEdit, onConvert }: Props) 
   const log = usePlateLog();
   const plates = useLiveStore((s) => s.plates);
   const status = useLiveStore((s) => s.status);
-  const session = useLiveStore((s) => s.session);
   const [zoom, setZoom] = useState(100);
   const [tall, setTall] = useState(false);
   const running = status !== 'idle';
@@ -54,11 +53,6 @@ export function LivePlates({ search, total, onOpen, onEdit, onConvert }: Props) 
   const copy = (text: string, done: string) => {
     tick.selection();
     void Clipboard.setStringAsync(text).then(() => toast.show(done, 'success'));
-  };
-  /** The server refuses changes to a session that still records. */
-  const unlessRunning = (row: LiveRow, act: () => void) => {
-    if (running && row.sessionId && row.sessionId === session?.id) toast.show('أنهِ الجلسة أولاً لتعديل لوحاتها أو حذفها.', 'warning');
-    else act();
   };
 
   if (!all.length) {
@@ -139,8 +133,8 @@ export function LivePlates({ search, total, onOpen, onEdit, onConvert }: Props) 
         const plate = formatPlate(r.normalizedPlate);
         return (
           <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-            <CellButton look={look} icon="playlist-edit" tone="teal" label={`تعديل ${plate}`} onPress={() => unlessRunning(r, () => onEdit(r))} />
-            <CellButton look={look} icon="trash-can-outline" tone="danger" label={`حذف ${plate}`} onPress={() => unlessRunning(r, () => void removeRow(r))} />
+            <CellButton look={look} icon="playlist-edit" tone="teal" label={`تعديل ${plate}`} onPress={() => onEdit(r)} />
+            <CellButton look={look} icon="trash-can-outline" tone="danger" label={`حذف ${plate}`} onPress={() => void removeRow(r)} />
           </View>
         );
       },

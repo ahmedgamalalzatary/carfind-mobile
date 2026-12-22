@@ -1,6 +1,7 @@
 // One live-check session over the hub `/hubs/live-check` (backend LiveCheckHub):
 //   StartSession → SendAudioChunk* + UpdateLocation* → StopSession
-//   SessionStarted, PlateChecked, SessionStopped, AiDisconnected {message}, Error {message}
+//   SessionStarted, PlateChecked, SessionStopped, AiDisconnected {message}, Error {message},
+//   SessionNotActive {message}: audio came for a session the server no longer has
 // The server finalizes a session when the connection drops, so after a reconnect a new session is
 // started and the audio held meanwhile is sent to it.
 import type { PlateResult } from '@/features/checks/rules';
@@ -46,7 +47,7 @@ export type LiveDeps = {
 };
 
 export const START_TIMEOUT_MS = 15_000;
-/** The server waits up to 10 s for the AI's last plates before it answers a stop. */
+/** The server takes up to 9 s to collect the AI's last plates and close before it answers a stop. */
 export const STOP_TIMEOUT_MS = 15_000;
 const IDLE_CHECK_MS = 15_000;
 
@@ -58,6 +59,7 @@ export const LIVE_MESSAGES = {
   resumed: 'عاد الاتصال وبدأت جلسة جديدة. الجلسة السابقة محفوظة في السجل.',
   lost: 'تعذّر إعادة الاتصال بالخادم، فتوقفت الجلسة. اللوحات التي وصلت محفوظة.',
   aiReopening: 'انقطعت خدمة التعرف على اللوحات. نفتح جلسة جديدة تلقائياً، والصوت محفوظ مؤقتاً.',
+  reopening: 'انتهت الجلسة على الخادم. نفتح جلسة جديدة تلقائياً، والصوت محفوظ مؤقتاً.',
   aiDisconnected: 'انقطعت خدمة التعرف على اللوحات. اللوحات التي وصلت محفوظة، ويمكنك بدء جلسة جديدة.',
   idleStopped: 'توقفت الجلسة تلقائياً بعد 10 دقائق بدون أي لوحة.',
 } as const;
@@ -80,7 +82,7 @@ export class LiveSession {
    * reconnect overtaken by a stop never turns resources back on or tears down a newer session.
    */
   private attempt = 0;
-  /** A session was reopened after the AI dropped and no plate came since: a second drop ends it. */
+  /** A session was reopened after a drop and no plate came since: a second drop ends it. */
   private reopened = false;
   private heard = 0;
   private readonly now: () => number;
@@ -244,8 +246,15 @@ export class LiveSession {
 
     hub.on('AiDisconnected', (() => {
       if (left()) return;
-      if (this.store.status === 'running' && !this.reopened) void this.reopen();
+      if (this.store.status === 'running' && !this.reopened) void this.reopen(LIVE_MESSAGES.aiReopening, LIVE_MESSAGES.aiDisconnected);
       else this.endWith('danger', LIVE_MESSAGES.aiDisconnected);
+    }) as (...args: never[]) => void);
+
+    hub.on('SessionNotActive', (() => {
+      // While starting, resuming or stopping, audio may cross the change on its way: nothing is lost.
+      if (left() || this.store.status !== 'running') return;
+      if (this.reopened) this.lose();
+      else void this.reopen(LIVE_MESSAGES.reopening, LIVE_MESSAGES.lost);
     }) as (...args: never[]) => void);
 
     hub.on('Error', ((payload?: { message?: string }) => {
@@ -310,17 +319,17 @@ export class LiveSession {
   }
 
   /**
-   * The AI service dropped: one new session, the microphone still running. On a fresh connection, since the
-   * server clears the old one's state a moment after it tells us, and would take the new session with it.
+   * The AI service or the server's session dropped: one new session, the microphone still running. On a fresh
+   * connection, so nothing the server still clears for the old one can take the new session with it.
    */
-  private async reopen() {
+  private async reopen(meanwhile: string, failed: string) {
     const mine = this.attempt;
     const current = () => mine === this.attempt && this.store.status === 'reconnecting';
     const old = this.hub;
     this.reopened = true;
     this.connected = false;
     this.store.setStatus('reconnecting');
-    this.store.setNotice({ tone: 'warning', text: LIVE_MESSAGES.aiReopening });
+    this.store.setNotice({ tone: 'warning', text: meanwhile });
     const hub = this.deps.createHub();
     this.hub = hub;
     this.listen(hub);
@@ -332,7 +341,7 @@ export class LiveSession {
       const started = await this.startOnServer(hub);
       if (current()) this.resumeWith(hub, started);
     } catch {
-      if (current()) this.endWith('danger', LIVE_MESSAGES.aiDisconnected);
+      if (current()) this.endWith('danger', failed);
     }
   }
 

@@ -173,6 +173,31 @@ describe('LiveSession', () => {
     expect(alerts.sessionEnded).not.toHaveBeenCalled();
   });
 
+  it('starts a new session when the server says it has none for this audio, keeping what is spoken meanwhile', async () => {
+    const first = fakeHub();
+    const second = fakeHub();
+    const hubs = [first, second];
+    const { d } = await started(first, { createHub: () => hubs.shift()!.hub });
+    first.emit('PlateChecked', plate(1));
+    first.emit('SessionNotActive', { message: 'انتهت جلسة التشييك.' });
+    expect(useLiveStore.getState()).toMatchObject({ status: 'reconnecting', notice: { text: LIVE_MESSAGES.reopening } });
+    d.speak(3200);
+    await flush();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'running', notice: { text: LIVE_MESSAGES.resumed } });
+    expect(useLiveStore.getState().plates).toHaveLength(1);
+    expect(second.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(1);
+  });
+
+  it('ends when the server loses the session again before any plate', async () => {
+    const { server } = await started();
+    server.emit('SessionNotActive', {});
+    await flush();
+    server.emit('SessionNotActive', {});
+    await flush();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.lost } });
+    expect(alerts.sessionEnded).toHaveBeenCalledTimes(1);
+  });
+
   it('ends when the AI cannot be reached again', async () => {
     const first = fakeHub();
     const second = fakeHub({ answerStart: false });

@@ -197,7 +197,7 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
               />
               <InfoChips items={[{ icon: 'account-outline', text: item.recorderName }]} />
             </Pressable>
-            {running ? <Banner tone="warning" message="الجلسة ما زالت تعمل. أوقفها من شاشة التشييك المباشر قبل الحذف أو التعديل." /> : null}
+            {running ? <Banner tone="warning" message="الجلسة ما زالت تعمل. أوقفها من شاشة التشييك المباشر قبل حذفها." /> : null}
             {!selecting ? (
               <ActionBar
                 actions={[

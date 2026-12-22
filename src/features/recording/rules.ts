@@ -81,7 +81,6 @@ export const MAX_RECORDING_MS = 5 * 60_000;
 export const LAST_MINUTE_MS = 4 * 60_000;
 export const COUNTDOWN_MS = MAX_RECORDING_MS - 30_000;
 export const DEFAULT_INTERVAL_SECONDS = 2;
-export const DEFAULT_SHEET_NAME = 'ManualCheck';
 export const WEAK_ACCURACY_M = 25;
 /** The server's request limit (RequestSizeLimit 50,000,000). */
 export const MAX_AUDIO_BYTES = 50_000_000;

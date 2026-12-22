@@ -141,6 +141,50 @@ describe('SortingPage', () => {
     });
   });
 
+  describe('a file the server kept after reading it', () => {
+    const read = async (start: () => Response, fileAnswer?: ReturnType<typeof uploadReply>) => {
+      const fetchMock = server({ 'POST /referral-jobs/upload': start });
+      jest.mocked(pickSpreadsheet).mockResolvedValue({ uri: 'file:///picked/r.xlsx', name: 'r.xlsx', size: 100 });
+      transfers().upload.mockResolvedValueOnce(uploadReply(200, { sheets, uploadId: 'up1', expiresAt: '2026-12-22T12:00:00Z' }));
+      if (fileAnswer) transfers().upload.mockResolvedValueOnce(fileAnswer);
+      await renderPanel();
+      await fireEvent.press(await screen.findByRole('button', { name: 'اضغط لرفع ملف الإحالة' }));
+      await screen.findByText('[2] اللوحة');
+      const sentBefore = transfers().upload.mock.calls.length;
+      await fireEvent.press(screen.getByRole('button', { name: 'بدء فرز الإحالة (فرز جديد)' }));
+      return { fetchMock, uploadsAfter: () => transfers().upload.mock.calls.length - sentBefore };
+    };
+
+    it('starts from it without sending the file again', async () => {
+      const { fetchMock, uploadsAfter } = await read(() => ok('up1'));
+      await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('up1'));
+      const call = fetchMock.mock.calls.findIndex(([url]) => url.endsWith('/referral-jobs/upload'));
+      expect(requestOf(fetchMock, call).body).toMatchObject({ UploadId: 'up1', FilterType: 'New', 'Sheets[0].PlateColumnIndex': '1' });
+      expect(uploadsAfter()).toBe(0);
+    });
+
+    it('sends the file when the server no longer has it', async () => {
+      const { uploadsAfter } = await read(() => fail(410, 'انتهت صلاحية الملف أو لم يعد متاحًا. ارفعه مرة أخرى.', ['UPLOAD_EXPIRED_OR_MISSING']), uploadReply(200, 'j7'));
+      await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('j7'));
+      expect(uploadsAfter()).toBe(1);
+    });
+
+    it('follows the job a lost answer already started', async () => {
+      const { uploadsAfter } = await read(() => fail(409, 'تم إنشاء عملية الفرز لهذا الملف بالفعل.', ['UPLOAD_ALREADY_CONSUMED']));
+      await waitFor(() => expect(useSortingStore.getState().watchingJobId).toBe('up1'));
+      expect(uploadsAfter()).toBe(0);
+    });
+  });
+
+  it('asks for the password when the server says it is needed or wrong', async () => {
+    server();
+    jest.mocked(pickSpreadsheet).mockResolvedValue({ uri: 'file:///picked/r.xlsx', name: 'r.xlsx', size: 100 });
+    transfers().upload.mockResolvedValueOnce(uploadReply(400, null, 'كلمة مرور الملف مطلوبة أو غير صحيحة.'));
+    await renderPanel();
+    await fireEvent.press(await screen.findByRole('button', { name: 'اضغط لرفع ملف الإحالة' }));
+    expect(await screen.findByText(PASSWORD_NEEDED)).toBeOnTheScreen();
+  });
+
   it('asks for the password of an encrypted file and reads it again with it', async () => {
     server();
     jest.mocked(pickSpreadsheet).mockResolvedValue({ uri: 'file:///picked/r.xlsx', name: 'r.xlsx', size: 100 });

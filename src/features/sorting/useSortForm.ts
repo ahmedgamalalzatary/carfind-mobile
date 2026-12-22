@@ -10,7 +10,7 @@ import { toApiError, type ApiError } from '@/api/errors';
 import { useToast } from '@/components/ui';
 import { pickSpreadsheet, stageForUpload } from '@/features/files/pick';
 
-import { inspectReferralFile, pasteReferralJob, sortActiveCheckFile, uploadReferralJob } from './api';
+import { inspectReferralFile, pasteReferralJob, sortActiveCheckFile, startReferralJob } from './api';
 import { refreshJobs } from './queries';
 import {
   columnsToSend,
@@ -34,8 +34,8 @@ export const PASSWORD_WRONG = 'كلمة مرور الملف غير صحيحة.';
 type LocalFile = { uri: string; name: string };
 export type SortSource = 'file' | 'paste' | 'checkFile';
 
-/** An encrypted file fails inside the server's Excel reader, which only says so in its error text. */
-const isPasswordError = (error: ApiError) => error.serverErrors.some((e) => /password|encrypt/i.test(e));
+/** The server says so in words, or (older ones) only in its Excel reader's error text. */
+const isPasswordError = (error: ApiError) => /كلمة مرور الملف/.test(error.serverMessage ?? '') || error.serverErrors.some((e) => /password|encrypt/i.test(e));
 
 const NO_CHOICES: SheetChoices = { selected: [], plateColumn: {}, referralColumns: [] };
 
@@ -49,6 +49,8 @@ export function useSortForm() {
   const [password, setPassword] = useState('');
   const [locked, setLocked] = useState<'needed' | 'wrong' | null>(null);
   const [sheets, setSheets] = useState<SheetInfo[] | null>(null);
+  /** What the server kept of the file it read, so starting does not send it again. */
+  const [uploadId, setUploadId] = useState<string | null>(null);
   const [choices, setChoices] = useState<SheetChoices>(NO_CHOICES);
   const [reading, setReading] = useState(false);
   const [starting, setStarting] = useState<SortSource | null>(null);
@@ -81,6 +83,7 @@ export function useSortForm() {
       if (mine.signal.aborted) return;
       if (!result.sheets.length) return setProblem({ source: 'file', text: 'لا توجد أوراق فيها بيانات في هذا الملف.' });
       setSheets(result.sheets);
+      setUploadId(result.uploadId ?? null);
       setChoices(sheetDefaults(result.sheets));
     } catch (error) {
       const apiError = toApiError(error);
@@ -160,7 +163,7 @@ export function useSortForm() {
   const startFile = async () => {
     if (!file || !sheets || !choices.selected.length) return;
     const fields = uploadJobFields({ ...choices, sheets, historicalColumns: columnsToSend(columns), filterType, password });
-    const taken = await start('file', (signal) => uploadReferralJob(api(), file.uri, fields, { onProgress: (p) => setProgress(p.fraction), signal }));
+    const taken = await start('file', (signal) => startReferralJob(api(), { uri: file.uri, uploadId }, fields, { onProgress: (p) => setProgress(p.fraction), signal }));
     if (taken) dropFile();
   };
 

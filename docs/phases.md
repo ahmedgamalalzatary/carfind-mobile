@@ -2,7 +2,7 @@
 
 The plan for building everything in `project-contract.md`, one phase at a time. Each phase: TDD, green tests + lint
 before its one commit, then the owner's OK before the next phase starts. Sections in brackets point to the contract.
-The backend (`upstream/main` 8ae1854) is the only reference for API shapes; the old app is never read.
+The backend (its local `main`, 68b7ccb since 2026-12-22; `upstream/main` 8ae1854 before) is the only reference for API shapes; the old app is never read.
 
 **Stack (decided in phase 0, kept for all phases):** Expo SDK 58, TypeScript (strict), pnpm, turbo, Expo Router
 (file-based navigation), TanStack Query (server data, caching, polling), Zustand (small app state: session,

@@ -17,6 +17,8 @@ export type RequestOptions = {
   query?: Query;
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Sends the body as form fields instead of JSON, for a [FromForm] route that needs no file. */
+  form?: boolean;
   /** Send the access token (default true). Login and refresh send false. */
   auth?: boolean;
   headers?: Record<string, string>;
@@ -215,12 +217,12 @@ export function createApiClient(options: ApiClientOptions) {
         ...authHeaders(opts.auth !== false),
         ...opts.headers,
       };
-      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (body !== undefined) headers['Content-Type'] = opts.form ? 'application/x-www-form-urlencoded' : 'application/json';
 
       const response = await doFetch(`${root}${path}${buildQuery(opts.query)}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : opts.form ? buildQuery(body as Query).slice(1) : JSON.stringify(body),
         signal: controller.signal,
       });
       return await read(response);
