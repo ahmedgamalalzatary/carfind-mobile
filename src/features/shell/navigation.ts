@@ -3,6 +3,7 @@ import type { IconName } from '@/components/ui';
 import type { Permissions, Role } from '@/features/auth/types';
 
 import { hasPermission, type PermissionKey } from '../account/permissions';
+import type { AccountPopup } from '../account/popups';
 
 export type TabSpec = {
   name: string;
@@ -74,7 +75,8 @@ export function tabsFor(role: Role, permissions: Permissions | undefined): TabSp
   }));
 }
 
-export type DrawerItem = { key: string; label: string; about: string; icon: IconName; badge?: string; href: string };
+/** Opens a page, or a popup over the page the user is on. */
+export type DrawerItem = { key: string; label: string; about: string; icon: IconName; badge?: string } & ({ href: string } | { popup: AccountPopup });
 export type DrawerSection = { title: string; items: DrawerItem[] };
 
 const PASSWORD: DrawerItem = {
@@ -82,7 +84,7 @@ const PASSWORD: DrawerItem = {
   label: 'تغيير كلمة المرور',
   about: 'تحديث وتأمين كلمة مرور حسابك',
   icon: 'lock-reset',
-  href: '/change-password',
+  popup: 'password',
 };
 
 const profile = (label: string, about: string): DrawerItem => ({ key: 'profile', label, about, icon: 'account-outline', href: '/profile' });
@@ -91,7 +93,7 @@ const PREFERENCES: DrawerSection = {
   title: 'التفضيلات والإعدادات',
   items: [
     { key: 'guidelines', label: 'دليل استخدام المنظومة', about: 'إرشادات للباحث والمشرف والإدارة', icon: 'book-open-variant', href: '/guidelines' },
-    { key: 'settings', label: 'إعدادات التطبيق', about: 'المظهر والتنبيهات ومعلومات النظام', icon: 'cog', href: '/settings' },
+    { key: 'settings', label: 'إعدادات التطبيق', about: 'المظهر والتنبيهات ومعلومات النظام', icon: 'cog', popup: 'settings' },
   ],
 };
 

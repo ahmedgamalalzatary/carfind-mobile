@@ -1,9 +1,11 @@
-import { useState } from 'react';
+// Whether the server answers, as a line of the settings. The first app always wrote "connected"; this
+// one asks each time the settings open.
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/api';
 import { ApiError, toApiError } from '@/api/errors';
-import { AppText, Button, Card, SectionHeader } from '@/components/ui';
+import { AppText, Button, Field } from '@/components/ui';
 import { serverConfig, type ServerConfig } from '@/config/env';
 import { useTheme } from '@/theme';
 
@@ -25,43 +27,63 @@ type Props = {
   ping?: () => Promise<void>;
 };
 
-/** Which server this build talks to, and a connection check. */
+type State = { status: 'checking' | 'up' } | { status: 'down'; message: string };
+
+const NO_ADDRESS = 'هذه النسخة بلا عنوان خادم. أعد بناءها مع EXPO_PUBLIC_API_URL.';
+
+function hasAddress(read: () => ServerConfig): boolean {
+  try {
+    return Boolean(read().origin);
+  } catch {
+    return false;
+  }
+}
+
 export function ServerStatus({ read = serverConfig, ping = pingServer }: Props) {
   const { spacing } = useTheme();
-  const [state, setState] = useState<{ status: 'idle' | 'checking' | 'up' | 'down'; message?: string }>({ status: 'idle' });
+  const [state, setState] = useState<State>(() => (hasAddress(read) ? { status: 'checking' } : { status: 'down', message: NO_ADDRESS }));
 
-  let origin: string | null = null;
-  try {
-    origin = read().origin;
-  } catch {
-    origin = null;
-  }
+  const ask = useCallback(
+    () =>
+      ping().then(
+        (): State => ({ status: 'up' }),
+        (error: unknown): State => ({ status: 'down', message: error instanceof Error && error.message ? error.message : toApiError(error).message }),
+      ),
+    [ping],
+  );
 
-  const check = async () => {
+  const reachable = state.status !== 'down' || state.message !== NO_ADDRESS;
+  useEffect(() => {
+    if (!reachable) return undefined;
+    let shown = true;
+    void ask().then((next) => {
+      if (shown) setState(next);
+    });
+    return () => {
+      shown = false;
+    };
+  }, [ask, reachable]);
+
+  const again = () => {
     setState({ status: 'checking' });
-    try {
-      await ping();
-      setState({ status: 'up' });
-    } catch (error) {
-      setState({ status: 'down', message: error instanceof Error && error.message ? error.message : toApiError(error).message });
-    }
+    void ask().then(setState);
   };
 
   return (
-    <Card tone={origin === null || state.status === 'down' ? 'danger' : state.status === 'up' ? 'success' : 'default'}>
-      <SectionHeader title="الخادم" icon="server-network" tone="info" />
-      {origin === null ? (
-        <AppText color="danger">هذه النسخة بلا عنوان خادم. أعد بناءها مع EXPO_PUBLIC_API_URL.</AppText>
-      ) : (
-        <View style={{ gap: spacing.sm }}>
-          <AppText color="textMuted" style={{ writingDirection: 'ltr' }}>
-            {origin}
+    <View style={{ gap: spacing.xs }}>
+      <Field
+        label="حالة الخادم"
+        value={state.status === 'checking' ? 'جارٍ الفحص…' : state.status === 'up' ? 'متصل' : 'غير متصل'}
+        color={state.status === 'checking' ? 'textMuted' : state.status === 'up' ? 'success' : 'danger'}
+      />
+      {state.status === 'down' ? (
+        <>
+          <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
+            {state.message}
           </AppText>
-          <Button label="فحص الاتصال" onPress={check} loading={state.status === 'checking'} variant="secondary" />
-          {state.status === 'up' ? <AppText color="success">الخادم يرد.</AppText> : null}
-          {state.status === 'down' ? <AppText color="danger">{state.message}</AppText> : null}
-        </View>
-      )}
-    </Card>
+          {reachable ? <Button label="إعادة الفحص" icon="refresh" size="sm" variant="secondary" onPress={again} /> : null}
+        </>
+      ) : null}
+    </View>
   );
 }

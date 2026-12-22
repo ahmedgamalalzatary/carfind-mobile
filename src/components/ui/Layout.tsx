@@ -158,17 +158,19 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
 }
 
-/** Filters in one row that scrolls sideways; the chosen one is green with a tick. */
+/** Filters in one row that scrolls sideways; the chosen one is green (or its tone) with a tick. */
 export function FilterChips<T extends string | number>({
   options,
   value,
   onChange,
   role = 'tab',
+  tone,
 }: {
   options: readonly { value: T; label: string; count?: number; icon?: IconName }[];
   value: T;
   onChange: (v: T) => void;
   role?: 'tab' | 'radio';
+  tone?: Tone;
 }) {
   const { spacing } = useTheme();
   return (
@@ -183,6 +185,7 @@ export function FilterChips<T extends string | number>({
         <Chip
           key={String(o.value)}
           role={role}
+          tone={tone}
           label={o.count === undefined ? o.label : `${o.label} (${formatNumber(o.count)})`}
           icon={o.icon}
           selected={o.value === value}

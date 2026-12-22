@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, Switch, View } from 'react-native';
 
 import { tick } from '@/lib/haptics';
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { AppText } from './AppText';
 import type { IconName } from './Icon';
@@ -92,7 +92,7 @@ export function Choices<T extends string | number>({
   );
 }
 
-export function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
+export function Field({ label, value, color }: { label: string; value: string | number | null | undefined; color?: keyof ColorTokens }) {
   const { spacing } = useTheme();
   if (value === null || value === undefined || value === '') return null;
   return (
@@ -100,7 +100,7 @@ export function Field({ label, value }: { label: string; value: string | number 
       <AppText variant="label" color="textMuted">
         {label}
       </AppText>
-      <AppText weight="semibold" style={{ flexShrink: 1, textAlign: 'left' }}>
+      <AppText weight="semibold" color={color} style={{ flexShrink: 1, textAlign: 'left' }}>
         {String(value)}
       </AppText>
     </View>

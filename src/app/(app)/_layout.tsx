@@ -2,6 +2,7 @@
 // pages the menu opens, and the results of recording uploads. A role's tabs are open to that role only.
 import { Stack } from 'expo-router';
 
+import { AccountPopups } from '@/features/account/AccountPopups';
 import { ExportProvider } from '@/features/files/ExportSheet';
 import { LocationGuardProvider } from '@/features/location/LocationGuard';
 import { ConnectionWatcher } from '@/features/network/network';
@@ -14,10 +15,7 @@ import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
 const PAGE_TITLES: Record<string, string> = {
-  profile: 'الملف الشخصي',
-  'change-password': 'تغيير كلمة المرور',
-  guidelines: 'الإرشادات',
-  settings: 'الإعدادات',
+  profile: 'الملف الشخصي والحساب',
   'check-files': 'ملفات التشييك',
   'check-history': 'سجل التشييك',
   'recording-plates': 'لوحات التسجيل',
@@ -39,6 +37,7 @@ export default function SignedInLayout() {
           <UploadResults />
           <LocationResponder />
           <PushRegistrar />
+          <AccountPopups />
           <Stack
             screenOptions={{
               headerShown: false,
@@ -58,6 +57,8 @@ export default function SignedInLayout() {
             <Stack.Protected guard={role === 'SuperAdmin'}>
               <Stack.Screen name="super-admin" />
             </Stack.Protected>
+            {/* Brings its own header: the title follows the role, with a button at the end. */}
+            <Stack.Screen name="guidelines" />
             {Object.entries(PAGE_TITLES).map(([name, title]) => page(name, title))}
           </Stack>
         </ExportProvider>

@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,9 +14,9 @@ import { useDrawer } from './Drawer';
 
 /**
  * The header of every signed-in screen, as in the first app: a plain green menu button (or back, on a
- * soft tile) and the title in the middle; under it the offline and subscription notices.
+ * soft tile), the title in the middle and sometimes a button at the end; under it the offline and subscription notices.
  */
-export function ShellHeader({ title, back = false, onBack = router.back }: { title: string; back?: boolean; onBack?: () => void }) {
+export function ShellHeader({ title, back = false, onBack = router.back, trailing }: { title: string; back?: boolean; onBack?: () => void; trailing?: ReactNode }) {
   const { colors, radius, spacing, touchTarget } = useTheme();
   const insets = useSafeAreaInsets();
   const drawer = useDrawer();
@@ -63,7 +64,7 @@ export function ShellHeader({ title, back = false, onBack = router.back }: { tit
             {title}
           </AppText>
           {/* Balances the button so the title sits in the middle. */}
-          <View style={{ width: side }} />
+          <View style={{ width: side, alignItems: 'center' }}>{trailing}</View>
         </View>
       </View>
       <OfflineBanner />

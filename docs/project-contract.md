@@ -93,7 +93,8 @@ or "تم تعطيل المجموعة التابع لها حسابك…" and retu
 - Tokens: access + refresh (`POST /api/Auth/refresh`); refresh once on 401, with one refresh in flight at a time;
   if refresh fails → back to login with "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً".
 - **Logout** (confirmation dialog): remove the push token from the server, `POST /api/Auth/logout`, clear local data.
-- **Change password** (from drawer/profile): current, new (min 6), confirm (must match).
+- **Change password** (a popup, from drawer/profile): current, new (8 to 128 characters, different from the current one),
+  confirm (must match).
 - My group: `GET /api/Auth/me/group`.
 
 ## 4. App shell and navigation
@@ -347,12 +348,13 @@ backend's certificate routes stay for other clients; the app calls none of them.
 ## 12. Profile, settings, guidelines
 
 - **Profile**: name, email, role, group; subscription card (status, expiry, remaining time); permissions card (each of
-  the 5 permissions on/off with a one-line explanation); my wanted-plate matches of the current session; change
-  password; logout.
-- **Settings**: theme dark/light; alert sound test ("تجربة"); vibration test; push notifications on/off (off removes
+  the 5 permissions on/off with a one-line explanation); my wanted-plate matches of the current session (the last 5,
+  never those of another account used on the same phone); change password; logout.
+- **Settings** (a sheet over the current page): theme dark/light, or as the phone; alert sound test ("تجربة"); vibration test; push notifications on/off (off removes
   the token from the server, on registers it; respects a previous "off" on app start); GPS status + open phone settings;
   app info (user, role, subscription, app version, server status); open guidelines.
-- **Guidelines** (in-app help, searchable, filter by audience, expand/collapse all; each item has steps, optional tip
+- **Guidelines** (in-app help made for the role: a user reads the field topics, an admin the admin and field ones, a
+  super admin all; searchable, filter by section or category, expand/collapse all; each item has steps, optional tip
   and warning). Topics to write (fresh wording):
   - Field user: voice recording; live check; wanted alerts (sound even in silent mode, vibration; test in settings);
     battery settings so the OS doesn't stop the app (Unrestricted battery, Autostart on Xiaomi/Huawei/Oppo); subscription

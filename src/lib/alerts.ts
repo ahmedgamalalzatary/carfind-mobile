@@ -16,7 +16,7 @@ export const VIBRATION = {
 } as const;
 
 /** The wanted alert stops by itself after this, if nobody stops it first. */
-const WANTED_MAX_MS = 8_000;
+export const WANTED_MAX_MS = 8_000;
 
 let player: AudioPlayer | null = null;
 let stopTimer: ReturnType<typeof setTimeout> | null = null;

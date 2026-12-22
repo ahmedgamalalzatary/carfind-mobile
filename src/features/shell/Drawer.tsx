@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Badge, Divider, Icon, IconTile } from '@/components/ui';
 import { hasPermission, type PermissionKey } from '@/features/account/permissions';
+import { useAccountPopup } from '@/features/account/popups';
 import { Logo } from '@/features/auth/Brand';
 import { useMyGroup, useMyPermissions } from '@/features/auth/queries';
 import { ROLE_LABELS, type Role, type SessionUser } from '@/features/auth/types';
@@ -68,6 +69,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     close();
     router.push(href as never);
   };
+  // A popup opens once the menu is gone: iOS shows one modal at a time.
+  const open = (item: DrawerItem) => ('href' in item ? go(item.href) : close(() => useAccountPopup.getState().show(item.popup)));
 
   return (
     <DrawerContext.Provider value={api}>
@@ -86,8 +89,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
               transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [I18nManager.isRTL ? width : -width, 0] }) }],
             }}
           >
-            {/* The question opens once the menu is gone: iOS shows one modal at a time. */}
-            {user ? <DrawerBody user={user} onGo={go} onLogout={() => close(askLogout)} /> : null}
+            {user ? <DrawerBody user={user} onProfile={() => go('/profile')} onOpen={open} onLogout={() => close(askLogout)} /> : null}
           </Animated.View>
           <Pressable accessibilityRole="button" accessibilityLabel="إغلاق القائمة" style={{ flex: 1 }} onPress={() => close()} />
         </View>
@@ -96,7 +98,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function DrawerBody({ user, onGo, onLogout }: { user: SessionUser; onGo: (href: string) => void; onLogout: () => void }) {
+function DrawerBody({ user, onProfile, onOpen, onLogout }: { user: SessionUser; onProfile: () => void; onOpen: (item: DrawerItem) => void; onLogout: () => void }) {
   const { colors, radius, spacing, touchTarget } = useTheme();
   const sections = drawerSectionsFor(user.role);
 
@@ -114,7 +116,7 @@ function DrawerBody({ user, onGo, onLogout }: { user: SessionUser; onGo: (href: 
             </AppText>
           </View>
         </View>
-        <UserCard user={user} onPress={() => onGo('/profile')} />
+        <UserCard user={user} onPress={onProfile} />
       </View>
       <Divider />
 
@@ -137,7 +139,7 @@ function DrawerBody({ user, onGo, onLogout }: { user: SessionUser; onGo: (href: 
               {section.title}
             </AppText>
             {section.items.map((item) => (
-              <DrawerRow key={item.key} item={item} onPress={() => onGo(item.href)} />
+              <DrawerRow key={item.key} item={item} onPress={() => onOpen(item)} />
             ))}
           </View>
         ))}

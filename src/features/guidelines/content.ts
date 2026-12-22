@@ -2,9 +2,14 @@
 // have a tip and a warning.
 import type { Role } from '@/features/auth/types';
 
-export type Guide = { id: string; audience: Role; title: string; steps: string[]; tip?: string; warning?: string };
+export type Guide = { id: string; audience: Role; title: string; subtitle: string; category: string; steps: string[]; tip?: string; warning?: string };
 
-export const AUDIENCE_LABELS: Record<Role, string> = { User: 'الباحث الميداني', Admin: 'المشرف', SuperAdmin: 'المشرف العام' };
+/** Whose work a topic is about, as a heading in the list and a filter. */
+export const SECTIONS: Record<Role, string> = {
+  User: 'أدوات الفحص والعمل الميداني',
+  Admin: 'مهام الإشراف والمجموعة',
+  SuperAdmin: 'إدارة المنظومة المركزية',
+};
 
 export const GUIDES: Guide[] = [
   // ——— Field user ———
@@ -12,6 +17,8 @@ export const GUIDES: Guide[] = [
     id: 'recording',
     audience: 'User',
     title: 'التسجيل الصوتي للوحات',
+    subtitle: 'سجّل اللوحات بصوتك أثناء القيادة، ثم فرّغها إلى جدول',
+    category: 'الفحص والتسجيل',
     steps: [
       'افتح تبويب «التسجيل» واكتب اسم المسجل والحي والشارع. تبقى محفوظة للمرة القادمة.',
       'اختر طريقة التقاط الموقع: تلقائي كل ثانيتين، أو يدوي بزر «دبوس».',
@@ -26,6 +33,8 @@ export const GUIDES: Guide[] = [
     id: 'live-check',
     audience: 'User',
     title: 'التشييك المباشر',
+    subtitle: 'مقارنة كل لوحة فوراً بقوائم اللوحات المطلوبة',
+    category: 'التشييك المباشر',
     steps: [
       'افتح تبويب «التشييك» واضغط زر «رصد مباشر» أسفل الصفحة.',
       'انطق اللوحات كما تراها؛ تظهر كل لوحة فوراً مع نتيجتها.',
@@ -38,9 +47,11 @@ export const GUIDES: Guide[] = [
     id: 'wanted-alerts',
     audience: 'User',
     title: 'تنبيه اللوحة المطلوبة',
+    subtitle: 'كيف يتصرف التطبيق عند العثور على لوحة مطلوبة',
+    category: 'التنبيهات والمطابقات',
     steps: [
       'عند العثور على لوحة مطلوبة يعمل صوت تنبيه عالٍ حتى لو كان الهاتف صامتاً، مع اهتزاز قوي.',
-      'جرّب الصوت والاهتزاز من «الإعدادات» ← «التنبيهات» قبل الخروج للميدان.',
+      'جرّب الصوت والاهتزاز بزر «تجربة» في «إعدادات التطبيق» قبل الخروج للميدان.',
       'ارفع صوت الوسائط في الهاتف إن كان الصوت منخفضاً.',
     ],
   },
@@ -48,6 +59,8 @@ export const GUIDES: Guide[] = [
     id: 'battery',
     audience: 'User',
     title: 'إعدادات البطارية حتى لا يوقف الهاتف التطبيق',
+    subtitle: 'خطوات تمنع نظام الهاتف من إيقاف العمل أثناء القيادة',
+    category: 'الأداء والبطارية',
     steps: [
       'افتح إعدادات الهاتف ← التطبيقات ← CarFind ← البطارية.',
       'اختر «غير مقيّد» (Unrestricted) بدلاً من «محسّن».',
@@ -59,6 +72,8 @@ export const GUIDES: Guide[] = [
     id: 'subscription',
     audience: 'User',
     title: 'الاشتراك والتجديد',
+    subtitle: 'معرفة المدة المتبقية والتنبيه قبل الانتهاء',
+    category: 'الاشتراكات',
     steps: [
       'تجد حالة اشتراكك وتاريخ انتهائه في «الملف الشخصي».',
       'ينبهك التطبيق قبل انتهاء الاشتراك بأربعة أيام.',
@@ -69,6 +84,8 @@ export const GUIDES: Guide[] = [
     id: 'weak-internet',
     audience: 'User',
     title: 'العمل مع إنترنت ضعيف',
+    subtitle: 'ما الذي يعمل بلا إنترنت وما الذي ينتظر عودته',
+    category: 'الاتصال والشبكة',
     steps: [
       'التسجيلات تُحفظ على الهاتف أولاً وتُرفع تلقائياً عند عودة الاتصال.',
       'يظهر شريط أعلى الشاشة عند انقطاع الإنترنت.',
@@ -81,8 +98,10 @@ export const GUIDES: Guide[] = [
     id: 'members',
     audience: 'Admin',
     title: 'إدارة أعضاء الفريق',
+    subtitle: 'بيانات الباحثين في فريقك وما يسمح به لكل منهم',
+    category: 'إدارة الفريق',
     steps: [
-      'افتح تبويب «الفريق» وابحث عن العضو بالاسم.',
+      'افتح «إدارة أعضاء الفريق» من القائمة الجانبية وابحث عن العضو بالاسم.',
       'من بطاقة العضو عدّل الاسم والبريد، وفعّل صلاحياته: إدارة ملفات التشييك، رفع ملفات البيانات، الفرز.',
       '«إزالة من المجموعة» تُخرج العضو من فريقك بعد التأكيد.',
     ],
@@ -91,8 +110,10 @@ export const GUIDES: Guide[] = [
     id: 'member-locations',
     audience: 'Admin',
     title: 'خريطة مواقع الأعضاء',
+    subtitle: 'أين فريقك الآن، عند الطلب فقط',
+    category: 'الخريطة والمواقع',
     steps: [
-      'افتح «مواقع الأعضاء» من القائمة واضغط «طلب المواقع».',
+      'افتح «مكان الأعضاء على الخريطة» من القائمة الجانبية واضغط «طلب المواقع».',
       'يظهر كل عضو متاح على الخريطة؛ ومن لم يرد يظهر في قائمة «غير متاحين».',
       'من بطاقة العضو: تركيز على موقعه، نسخ الإحداثيات، أو فتحه في خرائط Google.',
     ],
@@ -102,6 +123,8 @@ export const GUIDES: Guide[] = [
     id: 'data-file-permissions',
     audience: 'Admin',
     title: 'ملفات الفرز لكل عضو',
+    subtitle: 'تحديد الملفات التي يفرز عليها كل باحث',
+    category: 'الملفات والصلاحيات',
     steps: [
       'من بطاقة العضو اضغط «ملفات الفرز».',
       'حدد الملفات التي يُسمح له بالفرز عليها، أو «تحديد الكل»، ثم «حفظ الملفات».',
@@ -112,6 +135,8 @@ export const GUIDES: Guide[] = [
     id: 'group-matches',
     audience: 'Admin',
     title: 'اللوحات المطابقة للمجموعة',
+    subtitle: 'كل اللوحات المطلوبة التي رصدها فريقك',
+    category: 'التقارير والمطابقات',
     steps: [
       'افتح «اللوحات المطابقة للمجموعة» من القائمة.',
       'اختر المصدر: التشييك المباشر أو أرشيف التسجيل، وابحث باللوحة أو اسم العضو.',
@@ -122,6 +147,8 @@ export const GUIDES: Guide[] = [
     id: 'reset-device',
     audience: 'Admin',
     title: 'إعادة تعيين جهاز عضو',
+    subtitle: 'عندما يغيّر الباحث هاتفه',
+    category: 'الدعم والأجهزة',
     steps: [
       'كل حساب مرتبط بهاتف واحد. إن غيّر العضو هاتفه، افتح بطاقته واضغط «إعادة تعيين الجهاز».',
       'بعد التأكيد يسجّل العضو الدخول من الهاتف الجديد فيرتبط به.',
@@ -132,8 +159,10 @@ export const GUIDES: Guide[] = [
     id: 'users-admins',
     audience: 'SuperAdmin',
     title: 'المستخدمون والمشرفون',
+    subtitle: 'إنشاء الحسابات وتعديلها وتفعيلها وإيقافها',
+    category: 'الإدارة المركزية',
     steps: [
-      'من تبويبي «المستخدمون» و«المشرفون» أنشئ حساباً بالاسم والبريد وكلمة مرور من 8 أحرف على الأقل.',
+      'من تبويبي «الباحثين» و«المشرفين» أنشئ حساباً بالاسم والبريد وكلمة مرور من 8 أحرف على الأقل.',
       'من بطاقة الحساب: تعديل البيانات، تفعيل أو إيقاف، إعادة تعيين الجهاز، وميزتا التسجيل والتشييك.',
       'للمستخدم أيضاً: نقله بين المجموعات، حد صفوف البيانات، والحذف.',
     ],
@@ -143,6 +172,8 @@ export const GUIDES: Guide[] = [
     id: 'subscriptions',
     audience: 'SuperAdmin',
     title: 'الاشتراكات',
+    subtitle: 'ثلاث طرق لتحديد مدة الاشتراك',
+    category: 'الاشتراكات والمدد',
     steps: [
       'من بطاقة الحساب اضغط «الاشتراك».',
       'شهور سريعة: +1 إلى +12، تمتد من تاريخ الانتهاء الحالي إن كان سارياً، مع معاينة التاريخ الجديد.',
@@ -154,6 +185,8 @@ export const GUIDES: Guide[] = [
     id: 'groups',
     audience: 'SuperAdmin',
     title: 'المجموعات',
+    subtitle: 'إنشاء المجموعات وتعيين مشرفيها وتوزيع أعضائها',
+    category: 'إدارة المجموعات',
     steps: [
       'أنشئ مجموعة باسمها ومشرفها من تبويب «المجموعات».',
       'من تفاصيل المجموعة: الأعضاء (إضافة وإزالة)، تغيير المشرف، حد صفوف البيانات، التفعيل والإيقاف.',
@@ -165,6 +198,8 @@ export const GUIDES: Guide[] = [
     id: 'files',
     audience: 'SuperAdmin',
     title: 'ملفات البيانات والتشييك',
+    subtitle: 'الفرق بين ملفات البيانات وملفات التشييك',
+    category: 'قواعد البيانات',
     steps: [
       'ملفات البيانات هي ما يبحث فيه الفرز؛ ملفات التشييك هي قوائم البنوك للوحات المطلوبة.',
       'يرفع المشرفون ملفات البيانات من صفحة «الفرز والإحالة»، وتُدار ملفات التشييك من صفحة «التشييك».',
@@ -174,21 +209,32 @@ export const GUIDES: Guide[] = [
     id: 'push',
     audience: 'SuperAdmin',
     title: 'الإشعارات',
+    subtitle: 'ما يصل إلى هواتف المستخدمين ومتى',
+    category: 'الإشعارات',
     steps: [
       'يرسل النظام تذكيرات الاشتراك ورسائل إدارة النظام إلى هواتف المستخدمين.',
-      'يستطيع كل مستخدم إيقاف الإشعارات أو تفعيلها من «الإعدادات».',
+      'يستطيع كل مستخدم إيقاف الإشعارات أو تفعيلها من «إعدادات التطبيق».',
     ],
   },
 ];
 
-export const HELP_FOOTER = 'لأي مساعدة تواصل مع مشرف مجموعتك أو مع إدارة النظام.';
+/** What a role reads: its own topics first, then those of the work under it. */
+const READS: Record<Role, Role[]> = { User: ['User'], Admin: ['Admin', 'User'], SuperAdmin: ['SuperAdmin', 'Admin', 'User'] };
 
-/** By audience ('all' or one role), then words in the title, steps, tip or warning. */
-export function filterGuides(guides: Guide[], audience: Role | 'all', search: string): Guide[] {
+export const guidesFor = (role: Role): Guide[] => READS[role].flatMap((audience) => GUIDES.filter((g) => g.audience === audience));
+
+/** The filters over the list: the sections when there is more than one, then every category. */
+export function guideFilters(guides: Guide[]): string[] {
+  const sections = new Set(guides.map((g) => SECTIONS[g.audience]));
+  return [...new Set([...(sections.size > 1 ? sections : []), ...guides.map((g) => g.category)])];
+}
+
+/** One section or category (null: all of them), then words anywhere in the topic. */
+export function filterGuides(guides: Guide[], filter: string | null, search: string): Guide[] {
   const term = search.trim().toLowerCase();
   return guides.filter(
     (g) =>
-      (audience === 'all' || g.audience === audience) &&
-      (!term || [g.title, ...g.steps, g.tip ?? '', g.warning ?? ''].some((t) => t.toLowerCase().includes(term))),
+      (!filter || SECTIONS[g.audience] === filter || g.category === filter) &&
+      (!term || [g.title, g.subtitle, g.category, ...g.steps, g.tip ?? '', g.warning ?? ''].some((t) => t.toLowerCase().includes(term))),
   );
 }

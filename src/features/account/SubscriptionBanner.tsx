@@ -109,14 +109,3 @@ function Notice({ tone, icon, title, about, onDismiss }: { tone: 'danger' | 'war
     </View>
   );
 }
-
-/** A one-line summary for the profile and settings. */
-export function SubscriptionSummary() {
-  const status = useSubscription();
-  if (status.kind === 'unlimited') return <AppText color="success" weight="bold">غير محدود (دائم)</AppText>;
-  if (status.kind === 'expired') return <AppText color="danger" weight="bold">{`منتهي منذ ${formatDateTime(status.expiresAt)}`}</AppText>;
-  if (status.kind === 'endingSoon') {
-    return <AppText color="warning" weight="bold">{`ينتهي خلال ${status.remaining} (${formatDateTime(status.expiresAt)})`}</AppText>;
-  }
-  return <AppText>{`ساري حتى ${formatDateTime(status.expiresAt)} • متبقٍ ${status.remaining}`}</AppText>;
-}

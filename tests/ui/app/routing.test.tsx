@@ -71,7 +71,7 @@ describe('the user shell', () => {
     expect(screen.getByLabelText('التسجيل')).toBeOnTheScreen();
   });
 
-  it('opens the side menu and goes to a page from it', async () => {
+  it('opens the settings over the page from the side menu', async () => {
     server();
     await savedSession('User');
     await renderRouter(APP);
@@ -79,8 +79,8 @@ describe('the user shell', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'القائمة' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'إعدادات التطبيق' }));
-    expect(screen).toHavePathname('/settings');
     expect(await screen.findByRole('button', { name: 'تجربة صوت التنبيه' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/user/sorting');
   });
 
   it('logs out from the side menu after confirming', async () => {

@@ -119,8 +119,10 @@ export function PersonHero({ name, email, active, children }: { name: string; em
         padding: spacing.lg,
         borderRadius: radius.xl,
         borderWidth: 1,
-        borderColor: `${colors.primary}40`,
+        borderColor: colors.border,
         backgroundColor: colors.surface,
+        // The first app's card: a raised corner fading into the card colour.
+        backgroundImage: `linear-gradient(135deg, ${colors.surfaceRaised}, ${colors.surface})`,
         boxShadow: shadows.card,
       }}
     >

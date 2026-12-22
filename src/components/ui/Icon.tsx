@@ -26,7 +26,7 @@ export function Icon({ name, size = 20, color = 'text', palette }: { name: IconN
 }
 
 /** An icon on a soft rounded square in its tone: the first app's mark in front of rows and sections. */
-export function IconTile({ name, tone = 'primary', size = 40 }: { name: IconName; tone?: Tone; size?: number }) {
+export function IconTile({ name, tone = 'primary', size = 40, round = false }: { name: IconName; tone?: Tone; size?: number; round?: boolean }) {
   const { colors, radius } = useTheme();
   const { strong, soft } = toneColors(colors, tone);
   return (
@@ -34,7 +34,7 @@ export function IconTile({ name, tone = 'primary', size = 40 }: { name: IconName
       style={{
         width: size,
         height: size,
-        borderRadius: radius.sm + 2,
+        borderRadius: round ? size / 2 : radius.sm + 2,
         backgroundColor: soft,
         alignItems: 'center',
         justifyContent: 'center',
