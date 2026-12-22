@@ -50,6 +50,8 @@ describe('alerts', () => {
     expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.countdown.steady);
     alerts.countdownPulse('end');
     expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.countdown.end);
+    alerts.sessionEnded();
+    expect(Vibration.vibrate).toHaveBeenLastCalledWith(VIBRATION.sessionEnded);
   });
 
   it('never throws when the sound cannot play', async () => {

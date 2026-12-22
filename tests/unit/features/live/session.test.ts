@@ -4,7 +4,7 @@ import { useLiveStore } from '@/features/live/store';
 
 import { fakeHub, liveDeps as deps } from '../../../utils/live';
 
-jest.mock('@/lib/alerts', () => ({ alerts: { wanted: jest.fn(async () => undefined), clean: jest.fn(), stop: jest.fn() } }));
+jest.mock('@/lib/alerts', () => ({ alerts: { wanted: jest.fn(async () => undefined), clean: jest.fn(), stop: jest.fn(), sessionEnded: jest.fn() } }));
 
 const info = { recorderName: 'خالد', district: '', street: 'التحلية', excelSheetName: '' };
 const plate = (id: number, isMatched = false) => ({
@@ -22,7 +22,7 @@ const flush = () => jest.advanceTimersByTimeAsync(1);
 
 beforeEach(() => {
   jest.useFakeTimers();
-  useLiveStore.setState({ status: 'idle', session: null, plates: [], startedAt: null, lastPlateAt: null, notice: null });
+  useLiveStore.setState({ status: 'idle', session: null, plates: [], wanted: [], startedAt: null, lastPlateAt: null, notice: null });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -87,6 +87,44 @@ describe('LiveSession', () => {
     expect(alerts.wanted).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps with each plate its session and the place typed for it', async () => {
+    const { server } = await started();
+    server.emit('PlateChecked', plate(1));
+    expect(useLiveStore.getState().plates[0]).toMatchObject({ sessionId: 's1', recorderName: 'خالد', street: 'التحلية', district: null });
+  });
+
+  it('lines wanted plates up to be shown, and takes back one the driver corrects', async () => {
+    const { server } = await started();
+    const waiting = () => useLiveStore.getState().wanted.map((p) => p.id);
+    server.emit('PlateChecked', plate(1, true));
+    server.emit('PlateChecked', plate(2, true));
+    expect(waiting()).toEqual([1, 2]);
+    server.emit('PlateChecked', plate(2));
+    expect(waiting()).toEqual([1]);
+    expect(alerts.stop).not.toHaveBeenCalled();
+    server.emit('PlateChecked', plate(1));
+    expect(waiting()).toEqual([]);
+    expect(alerts.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start while the phone is busy, and says why', async () => {
+    const server = fakeHub();
+    const session = new LiveSession(deps(server, { busy: () => 'مكالمة' }));
+    await expect(session.start(info)).rejects.toThrow('مكالمة');
+    expect(server.hub.start).not.toHaveBeenCalled();
+    expect(useLiveStore.getState().status).toBe('idle');
+  });
+
+  it('hears how loud the microphone is, and nothing once it ends', async () => {
+    const { session, d } = await started();
+    d.speak(100, 32767);
+    expect(session.level()).toBeCloseTo(1);
+    const stopping = session.stop();
+    await flush();
+    await stopping;
+    expect(session.level()).toBe(0);
+  });
+
   it('stops: mic first, the last audio, then waits for the server before closing', async () => {
     const { session, d, server } = await started();
     d.speak(100);
@@ -115,9 +153,44 @@ describe('LiveSession', () => {
     expect(server.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(2);
   });
 
-  it('keeps the plates when the AI disconnects, and says a new session can start', async () => {
+  it('opens a new session on a fresh connection when the AI disconnects, with the audio held meanwhile', async () => {
+    const first = fakeHub();
+    const second = fakeHub();
+    const hubs = [first, second];
+    const { d } = await started(first, { createHub: () => hubs.shift()!.hub });
+    first.emit('PlateChecked', plate(1));
+    first.emit('AiDisconnected', { message: 'boom' });
+    expect(useLiveStore.getState()).toMatchObject({ status: 'reconnecting', notice: { text: LIVE_MESSAGES.aiReopening } });
+    d.speak(3200);
+    // The connection left behind closes: not the end of the session.
+    first.close();
+    await flush();
+    expect(first.hub.stop).toHaveBeenCalled();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'running', notice: { text: LIVE_MESSAGES.resumed } });
+    expect(useLiveStore.getState().plates).toHaveLength(1);
+    expect(second.hub.sent.filter(([m]) => m === 'SendAudioChunk')).toHaveLength(1);
+    expect(d.audio.stop).not.toHaveBeenCalled();
+    expect(alerts.sessionEnded).not.toHaveBeenCalled();
+  });
+
+  it('ends when the AI cannot be reached again', async () => {
+    const first = fakeHub();
+    const second = fakeHub({ answerStart: false });
+    const hubs = [first, second];
+    await started(first, { createHub: () => hubs.shift()!.hub });
+    first.emit('AiDisconnected', { message: 'boom' });
+    await flush();
+    second.emit('Error', { message: 'تعذّر بدء جلسة التشييك.' });
+    await flush();
+    expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.aiDisconnected } });
+    expect(alerts.sessionEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the plates when the AI disconnects again without a plate between, and says a new session can start', async () => {
     const { server, d } = await started();
     server.emit('PlateChecked', plate(1));
+    server.emit('AiDisconnected', { message: 'boom' });
+    await flush();
     server.emit('AiDisconnected', { message: 'boom' });
     await flush();
     expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.aiDisconnected } });
@@ -129,6 +202,7 @@ describe('LiveSession', () => {
     await started();
     await jest.advanceTimersByTimeAsync(10 * 60 * 1000 + 16_000);
     expect(useLiveStore.getState()).toMatchObject({ status: 'idle', notice: { text: LIVE_MESSAGES.idleStopped } });
+    expect(alerts.sessionEnded).toHaveBeenCalledTimes(1);
   });
 
   it('says the microphone is busy when it cannot start', async () => {

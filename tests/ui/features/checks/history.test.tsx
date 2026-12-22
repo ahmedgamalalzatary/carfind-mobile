@@ -109,8 +109,8 @@ describe('CheckHistoryScreen: sessions', () => {
     server({ 'DELETE /check-sessions': () => ok(3) });
     await renderSignedIn(<CheckHistoryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'حذف الكل' }));
-    expect(await screen.findByText('حذف كل جلسات التشييك؟')).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'حذف الكل' }).at(-1)!);
+    expect(await screen.findByText('مسح كل تسجيلات التشييك')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'مسح الكل' }));
     expect(await screen.findByText('تم حذف 3 جلسة.')).toBeOnTheScreen();
   });
 });
@@ -141,13 +141,13 @@ describe('CheckHistoryScreen: plates', () => {
     await fireEvent.press(within(card).getByRole('button', { name: 'تعديل' }));
 
     await fireEvent.changeText(screen.getByLabelText('رقم اللوحة'), 'ا ب د 1234');
-    await fireEvent.press(screen.getByRole('radio', { name: 'الجلسة كاملة' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'كامل الجلسة' }));
     await fireEvent.changeText(screen.getByLabelText('الشارع'), '');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تطبيق على كامل الجلسة' }));
     expect(screen.getByText('أدخل الحي والشارع لتطبيقهما على الجلسة كاملة.')).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByLabelText('الشارع'), 'العليا');
-    await fireEvent.press(screen.getByRole('button', { name: 'حفظ' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'تطبيق على كامل الجلسة' }));
     expect(await screen.findByText('تم حفظ اللوحة وتطبيق الحي والشارع على الجلسة كاملة.')).toBeOnTheScreen();
     expect(requestOf(fetchMock, called(fetchMock, 'PUT', '/check-sessions/plates/1')).body).toEqual({
       rawPlate: 'ابد1234',
@@ -164,7 +164,7 @@ describe('CheckHistoryScreen: plates', () => {
     await fireEvent.press(await screen.findByRole('tab', { name: 'كل اللوحات' }));
     const card = await screen.findByLabelText('لوحة ا ب ج 1234');
     await fireEvent.press(within(card).getByRole('button', { name: 'حذف' }));
-    await fireEvent.press(screen.getAllByRole('button', { name: 'حذف' }).at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'حذف نهائي' }));
     expect(await screen.findByText('الجلسة لسه شغالة — أوقفها الأول قبل الحذف.')).toBeOnTheScreen();
   });
 });

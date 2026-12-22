@@ -12,6 +12,7 @@ export type ManualCheckInput = {
   recorderName?: string;
   district?: string;
   street?: string;
+  excelSheetName?: string;
   latitude: number;
   longitude: number;
 };
@@ -39,6 +40,7 @@ export const manualCheck = (client: ApiClient, input: ManualCheckInput) =>
     recorderName: blankToUndefined(input.recorderName),
     district: blankToUndefined(input.district),
     street: blankToUndefined(input.street),
+    excelSheetName: blankToUndefined(input.excelSheetName),
     latitude: input.latitude,
     longitude: input.longitude,
   });

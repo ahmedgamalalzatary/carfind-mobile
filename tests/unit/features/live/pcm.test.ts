@@ -1,4 +1,4 @@
-import { CHUNK_BYTES, PcmChunker, TARGET_RATE, toBase64, toMono16k } from '@/features/live/pcm';
+import { CHUNK_BYTES, loudness, PcmChunker, TARGET_RATE, toBase64, toMono16k } from '@/features/live/pcm';
 
 describe('toMono16k', () => {
   it('keeps 16 kHz mono as it is', () => {
@@ -20,6 +20,17 @@ describe('toMono16k', () => {
     const out = toMono16k(second, 44100, 1);
     expect(out.length).toBe(TARGET_RATE);
     expect(out.every((v) => v === 1000)).toBe(true);
+  });
+});
+
+describe('loudness', () => {
+  it('goes from 0 for silence to 1 for the loudest sound', () => {
+    expect(loudness(new Int16Array(100))).toBe(0);
+    expect(loudness(new Int16Array([0, -32768, 5]))).toBe(1);
+    const spoken = loudness(new Int16Array([0, 3277, -200]));
+    expect(spoken).toBeGreaterThan(0.5);
+    expect(spoken).toBeLessThan(0.7);
+    expect(loudness(new Int16Array())).toBe(0);
   });
 });
 

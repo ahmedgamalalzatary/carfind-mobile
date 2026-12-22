@@ -1,5 +1,5 @@
-// The answer to a manual check (contract 5), as the first app's popup: a wanted plate in green with the bank
-// and what the file says, shaking as it opens; a clean one in grey.
+// The answer to a check (contract 5), as the first app's popup: a wanted plate in green with the bank and
+// what the file says, shaking as it opens; a clean one in grey. Also a plate's details, opened from a table.
 import * as Clipboard from 'expo-clipboard';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -12,7 +12,13 @@ import { useTheme, type Tone } from '@/theme';
 
 import type { PlateResult } from './rules';
 
-export type CheckOutcome = { plate: PlateResult; district?: string; street?: string };
+export type CheckOutcome = {
+  /** Without a bank name (undefined) nothing is said about the bank: the plate comes from the history. */
+  plate: Omit<PlateResult, 'bankName' | 'vehicleTypeInCheckFile'> & { bankName?: string | null; vehicleTypeInCheckFile?: string | null };
+  district?: string | null;
+  street?: string | null;
+  recorderName?: string | null;
+};
 
 /** What the check file says about a wanted plate: large, each with its icon. */
 function FileLine({ icon, tone, label, value }: { icon: IconName; tone: Tone; label: string; value: string }) {
@@ -52,7 +58,19 @@ export function MapLinkButton({ link, label }: { link: string | null | undefined
   return <Button label={label} icon="map-outline" size="sm" variant="secondary" fullWidth onPress={() => void Linking.openURL(link.trim()).catch(() => undefined)} />;
 }
 
-export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome | null; onClose: () => void }) {
+export function CheckResultSheet({
+  outcome,
+  review = false,
+  waiting = 0,
+  onClose,
+}: {
+  outcome: CheckOutcome | null;
+  /** Opened from a table, not just found: it does not shake. */
+  review?: boolean;
+  /** Other wanted plates, shown one by one after this. */
+  waiting?: number;
+  onClose: () => void;
+}) {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   if (!outcome) return null;
@@ -73,9 +91,9 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
   return (
     <Popup
       onClose={close}
-      shake={wanted}
+      shake={wanted && !review}
       edge={wanted ? colors.primary : undefined}
-      footer={<Button label={wanted ? 'تم التحقق • إغلاق' : 'حسناً'} accessibilityLabel="تم" variant={wanted ? 'primary' : 'secondary'} onPress={close} fullWidth />}
+      footer={<Button label={waiting ? `تم التحقق • التالية (${waiting})` : wanted && !review ? 'تم التحقق • إغلاق' : 'حسناً'} accessibilityLabel="تم" variant={wanted ? 'primary' : 'secondary'} onPress={close} fullWidth />}
     >
       <View accessibilityRole="alert" style={{ alignItems: 'center', gap: spacing.sm }}>
         <View style={{ padding: spacing.sm, borderRadius: radius.pill, backgroundColor: soft }}>
@@ -84,13 +102,19 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
           </View>
         </View>
         <AppText variant="headline" weight="heavy" align="center" style={{ color: strong }}>
-          {wanted ? 'تم رصد لوحة مطابقة!' : 'مركبة غير مطلوبة'}
+          {!wanted ? 'مركبة غير مطلوبة' : review ? 'لوحة مطابقة' : 'تم رصد لوحة مطابقة!'}
         </AppText>
         <View style={{ alignItems: 'center' }}>
           <Badge text={wanted ? 'مطلوبة' : 'سليمة'} tone={wanted ? 'primary' : 'default'} />
         </View>
         <AppText variant="label" color="textMuted" align="center">
-          {wanted ? 'اللوحة موجودة في ملف التشييك النشط.' : 'غير موجودة في ملف التشييك النشط.'}
+          {review
+            ? wanted
+              ? 'كانت في ملف التشييك وقت الفحص.'
+              : 'لم تكن في ملف التشييك وقت الفحص.'
+            : wanted
+              ? 'اللوحة موجودة في ملف التشييك النشط.'
+              : 'غير موجودة في ملف التشييك النشط.'}
         </AppText>
       </View>
       <Pressable
@@ -117,7 +141,7 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
           {shown}
         </AppText>
       </Pressable>
-      {wanted ? (
+      {wanted && plate.bankName !== undefined ? (
         <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.2, borderColor: `${colors.primary}66`, backgroundColor: colors.primarySoft }}>
           <FileLine icon="bank" tone="primary" label="البنك / الجهة:" value={plate.bankName?.trim() || 'غير محدد'} />
           {plate.vehicleTypeInCheckFile?.trim() ? (
@@ -132,6 +156,7 @@ export function CheckResultSheet({ outcome, onClose }: { outcome: CheckOutcome |
         <Detail icon="car" label="النوع المشاهد:" value={plate.vehicleType} />
         <Detail icon="city" label="الحي:" value={outcome.district} />
         <Detail icon="road-variant" label="الشارع:" value={outcome.street} />
+        <Detail icon="account-outline" label="المسجل:" value={outcome.recorderName} />
         <Detail icon="clock-outline" label="وقت الفحص:" value={formatDateTime(plate.checkedAt)} />
       </View>
       <MapLinkButton link={plate.locationLink} label="عرض موقع الفحص على الخريطة" />

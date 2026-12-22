@@ -98,6 +98,10 @@ Contract: 5 (before starting, running, each plate).
   starts on a clear screen. Audio uses expo-audio's native PCM stream, resampled to 16 kHz mono in JS. Not proven
   without a device: the screen-locked behaviour, and iOS location updates while locked (iOS keeps the app running for
   the audio, but may pause GPS updates; the last position is still used).
+- Rebuilt in the first app's look 2026-12-22 (UI phase 9): one table of all plates instead of cards / table and a cleared
+  screen, a floating voice panel, the wanted popup, calls and running recordings refused before starting, and one new
+  session by itself when the AI service drops (on a fresh connection: the server clears the old one's state after it
+  has sent `AiDisconnected`, which would take a session started on the same connection with it).
 
 ## Phase 6: Recording sessions
 (Since 2026-12-22 the page follows the first app: one round button, plates typed in before or during a recording, and

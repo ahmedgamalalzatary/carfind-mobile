@@ -9,6 +9,8 @@ export const VIBRATION = {
   strong: [0, 700, 200, 700, 200, 700],
   light: 75,
   gentle: [0, 120, 120, 120],
+  /** Live check stopped by itself: the driver has to look. */
+  sessionEnded: [0, 220, 100, 220, 100, 450],
   /** The end of a recording: at 30 s left, every other second, each second, the last five, and time's up. */
   countdown: { start: [0, 220, 100, 220, 100, 300], slow: 180, steady: 220, urgent: [0, 280, 80, 180], end: [0, 500, 150, 500] },
 } as const;
@@ -70,6 +72,10 @@ export const alerts = {
   /** A soft warning, e.g. one minute of recording left. */
   gentle() {
     Vibration.vibrate([...VIBRATION.gentle]);
+  },
+  /** Live check ended without the driver ending it. */
+  sessionEnded() {
+    Vibration.vibrate([...VIBRATION.sessionEnded]);
   },
   /** The last seconds of a recording, stronger as they run out. */
   countdownPulse(kind: keyof typeof VIBRATION.countdown) {

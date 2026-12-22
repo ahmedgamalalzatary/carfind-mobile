@@ -1,6 +1,8 @@
 // Live-check audio (contract 5): PCM16, 16 kHz, mono, about 200 ms per chunk. The phone's microphone
 // may deliver another rate or stereo, so the stream is converted here before it is sent.
 
+import { levelOf } from '@/lib/voiceMeter';
+
 export const TARGET_RATE = 16_000;
 const CHUNK_MS = 200;
 const CHUNK_SAMPLES = (TARGET_RATE * CHUNK_MS) / 1000;
@@ -36,6 +38,13 @@ export function toMono16k(input: Int16Array, sampleRate: number, channels: numbe
     out[i] = clamp16(weight > 0 ? sum / weight : 0);
   }
   return out;
+}
+
+/** How loud these samples are, 0 to 1: their peak, as the phone's own recorder measures it. */
+export function loudness(samples: Int16Array): number {
+  let peak = 0;
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  return peak ? levelOf(20 * Math.log10(peak / 32768)) : 0;
 }
 
 /** Collects 16 kHz samples and hands out 200 ms chunks as little-endian bytes. */

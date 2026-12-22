@@ -32,13 +32,13 @@ export function PlateRowCard({
   };
 
   return (
-    <Card tone={row.isMatched ? 'danger' : 'default'} accessibilityLabel={`لوحة ${plate}`}>
+    <Card tone={row.isMatched ? 'success' : 'default'} accessibilityLabel={`لوحة ${plate}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-        <PlateTag plate={plate} tone={row.isMatched ? 'danger' : 'default'} />
+        <PlateTag plate={plate} tone={row.isMatched ? 'success' : 'default'} />
         <Badge
           text={row.isMatched ? 'مطلوبة' : 'سليمة'}
-          tone={row.isMatched ? 'danger' : 'success'}
-          icon={row.isMatched ? 'alert-octagon' : 'shield-check'}
+          tone={row.isMatched ? 'primary' : 'default'}
+          icon={row.isMatched ? 'check-decagram' : 'check-circle-outline'}
         />
       </View>
       <InfoChips
@@ -54,7 +54,7 @@ export function PlateRowCard({
           { label: 'نسخ اللوحة', icon: 'content-copy', onPress: () => void copy(plate, 'تم نسخ اللوحة.') },
           row.locationLink ? { label: 'الموقع', icon: 'map-marker-outline', tone: 'teal', onPress: () => void Linking.openURL(row.locationLink!) } : null,
           row.locationLink ? { label: 'نسخ الموقع', icon: 'link-variant', tone: 'info', onPress: () => void copy(row.locationLink!, 'تم نسخ رابط الموقع.') } : null,
-          { label: 'تعديل', icon: 'pencil-outline', tone: 'warning', disabled: locked, onPress: onEdit },
+          { label: 'تعديل', icon: 'playlist-edit', tone: 'teal', disabled: locked, onPress: onEdit },
           { label: 'حذف', icon: 'trash-can-outline', tone: 'danger', disabled: locked, onPress: onDelete },
         ]}
       />

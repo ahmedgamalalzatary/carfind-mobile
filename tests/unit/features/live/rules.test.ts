@@ -1,14 +1,17 @@
 import {
   AudioBacklog,
   connectionLabel,
+  countPlates,
   IDLE_STOP_MS,
   idleRemainingMs,
+  mergePlates,
   pingQuality,
   sessionInfoProblem,
   upsertPlate,
+  type LivePlate,
 } from '@/features/live/rules';
 
-import type { PlateResult } from '@/features/checks/rules';
+import type { CheckRow, CheckSessionSummary, PlateResult } from '@/features/checks/rules';
 
 const plate = (overrides: Partial<PlateResult> = {}): PlateResult => ({
   id: 1,
@@ -70,6 +73,69 @@ describe('idleRemainingMs', () => {
     expect(idleRemainingMs({ startedAt: 0, lastPlateAt: null }, 60_000)).toBe(540_000);
     expect(idleRemainingMs({ startedAt: 0, lastPlateAt: 500_000 }, 560_000)).toBe(540_000);
     expect(idleRemainingMs({ startedAt: 0, lastPlateAt: null }, 700_000)).toBe(0);
+  });
+
+  it('does not count a plate checked by hand before the session', () => {
+    expect(idleRemainingMs({ startedAt: 900_000, lastPlateAt: 100_000 }, 960_000)).toBe(540_000);
+  });
+});
+
+const live = (overrides: Partial<LivePlate> = {}): LivePlate => ({ ...plate(), at: 500, sessionId: 's1', district: 'الملز', street: 'التحلية', recorderName: 'خالد', ...overrides });
+const row = (overrides: Partial<CheckRow> = {}): CheckRow => ({
+  id: 1,
+  normalizedPlate: 'ابج1234',
+  locationLink: null,
+  checkedAt: '2026-12-05T09:00:00',
+  district: null,
+  street: null,
+  recorderName: null,
+  vehicleType: null,
+  isMatched: false,
+  ...overrides,
+});
+
+describe('mergePlates', () => {
+  it('shows the plates on the phone until the server answers', () => {
+    expect(mergePlates([live({ id: 2 }), live({ id: 1 })], [], null).map((p) => p.id)).toEqual([2, 1]);
+  });
+
+  it('puts plates newer than the server list with it, newest first, each once', () => {
+    const merged = mergePlates(
+      [live({ id: 3, checkedAt: '2026-12-05T09:02:00.5Z', at: 2_000 })],
+      [row({ id: 2, checkedAt: '2026-12-05T09:01:00' }), row({ id: 3, checkedAt: '2026-12-05T09:02:00.5' }), row({ id: 1 })],
+      1_000,
+    );
+    expect(merged.map((p) => p.id)).toEqual([3, 2, 1]);
+    expect(merged[0]).toMatchObject({ district: 'الملز', street: 'التحلية', recorderName: 'خالد' });
+  });
+
+  it('takes the server row once it was read later, keeping the bank the server list leaves out', () => {
+    const [first] = mergePlates([live({ isMatched: true, bankName: 'الراجحي', edited: true })], [row({ isMatched: true, district: 'العليا' })], 1_000);
+    expect(first).toMatchObject({ district: 'العليا', bankName: 'الراجحي', edited: true });
+    const [changed] = mergePlates([live({ bankName: 'الراجحي' })], [row({ normalizedPlate: 'ابد1234' })], 1_000);
+    expect(changed?.bankName).toBeUndefined();
+  });
+
+  it('drops a plate the later server list no longer has', () => {
+    expect(mergePlates([live()], [], 1_000)).toEqual([]);
+  });
+});
+
+describe('countPlates', () => {
+  const session = (id: string, totalPlates: number, matchedCount: number) => ({ id, totalPlates, matchedCount }) as CheckSessionSummary;
+
+  it('adds up the sessions', () => {
+    expect(countPlates([session('a', 5, 1), session('b', 3, 2)], 1_000, [])).toEqual({ total: 8, wanted: 3 });
+  });
+
+  it('counts a session from the phone while its plates are newer than the list', () => {
+    const plates = [live({ id: 1, at: 900 }), live({ id: 2, at: 2_000, isMatched: true })];
+    expect(countPlates([session('s1', 1, 0), session('b', 3, 2)], 1_000, plates)).toEqual({ total: 5, wanted: 3 });
+    expect(countPlates([session('s1', 2, 1)], 3_000, plates)).toEqual({ total: 2, wanted: 1 });
+  });
+
+  it('counts what the phone has before the list arrives', () => {
+    expect(countPlates([], null, [live({ isMatched: true })])).toEqual({ total: 1, wanted: 1 });
   });
 });
 

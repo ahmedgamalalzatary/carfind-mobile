@@ -1,13 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
 import { useMyPermissions } from '@/features/auth/queries';
 import { HOME_BY_ROLE, type Role } from '@/features/auth/types';
 import { tick } from '@/lib/haptics';
+import { useKeyboardShown } from '@/lib/keyboard';
 import { useTheme } from '@/theme';
 
 import { tabsFor, type TabSpec } from './navigation';
@@ -39,19 +39,6 @@ export function RoleTabs({ role }: { role: Role }) {
       ))}
     </Tabs>
   );
-}
-
-function useKeyboardShown(): boolean {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setShown(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setShown(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return shown;
 }
 
 /**

@@ -13,7 +13,7 @@ import { exportFileName, MIME } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-import { deleteAllSessions, deleteRow, deleteSession, exportAllPlates, exportSession, exportSessions } from './api';
+import { deleteSession, exportSession, exportSessions } from './api';
 import { ConvertSheet } from './ConvertSheet';
 import { EditRowSheet } from './EditRowSheet';
 import { PlateRowCard } from './PlateRowCard';
@@ -27,51 +27,16 @@ import {
   type CheckSessionSummary,
   type PlateFilter,
 } from './rules';
+import { useCheckActions } from './useCheckActions';
 
 type Tab = 'sessions' | 'plates';
 
 export function CheckHistoryScreen() {
   const { spacing } = useTheme();
-  const toast = useToast();
-  const confirm = useConfirm();
-  const startExport = useExport();
-  const queryClient = useQueryClient();
+  const { removeRow, removeAll, exportAll } = useCheckActions();
   const [tab, setTab] = useState<Tab>('sessions');
   const [convertOpen, setConvertOpen] = useState(false);
   const [editing, setEditing] = useState<CheckRow | null>(null);
-
-  const removeRow = (row: CheckRow) => {
-    void confirm({ title: 'حذف اللوحة؟', message: 'تُحذف هذه اللوحة من السجل نهائياً.', confirmLabel: 'حذف', destructive: true }).then(
-      async (yes) => {
-        if (!yes) return;
-        try {
-          await deleteRow(api(), row.id);
-          toast.show('تم حذف اللوحة.', 'success');
-          void refreshChecks(queryClient);
-        } catch (error) {
-          toast.show(toApiError(error).message, 'error');
-        }
-      },
-    );
-  };
-
-  const removeAll = () => {
-    void confirm({
-      title: 'حذف كل جلسات التشييك؟',
-      message: 'تُحذف كل الجلسات ولوحاتها من السجل نهائياً.',
-      confirmLabel: 'حذف الكل',
-      destructive: true,
-    }).then(async (yes) => {
-      if (!yes) return;
-      try {
-        const count = await deleteAllSessions(api());
-        toast.show(count ? `تم حذف ${formatNumber(count)} جلسة.` : 'لا توجد جلسات للحذف.', 'success');
-        void refreshChecks(queryClient);
-      } catch (error) {
-        toast.show(toApiError(error).message, 'error');
-      }
-    });
-  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -91,18 +56,18 @@ export function CheckHistoryScreen() {
               label: 'تصدير الكل',
               accessibilityLabel: 'تصدير كل اللوحات',
               icon: 'microsoft-excel',
-              onPress: () => startExport('تصدير كل لوحات التشييك', exportFileName('لوحات التشييك', 'xlsx'), (target, signal) => exportAllPlates(api(), target, signal), MIME.xlsx),
+              onPress: () => exportAll(),
             },
             { label: 'لملف بيانات', accessibilityLabel: 'تحويل إلى ملف بيانات', icon: 'database-arrow-right-outline', tone: 'info', onPress: () => setConvertOpen(true) },
-            { label: 'حذف الكل', icon: 'delete-sweep-outline', tone: 'danger', onPress: removeAll },
+            { label: 'حذف الكل', icon: 'delete-sweep-outline', tone: 'danger', onPress: () => void removeAll() },
           ]}
         />
       </View>
 
       {tab === 'sessions' ? (
-        <SessionsTab onEdit={setEditing} onDeleteRow={removeRow} />
+        <SessionsTab onEdit={setEditing} onDeleteRow={(row) => void removeRow(row)} />
       ) : (
-        <AllPlatesTab onEdit={setEditing} onDeleteRow={removeRow} />
+        <AllPlatesTab onEdit={setEditing} onDeleteRow={(row) => void removeRow(row)} />
       )}
 
       <EditRowSheet row={editing} onClose={() => setEditing(null)} />
@@ -213,7 +178,7 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
                     title={item.displayName}
                     subtitle={formatDateTime(item.startedAt)}
                     icon="shield-search"
-                    tone={item.matchedCount ? 'danger' : 'primary'}
+                    tone={item.matchedCount ? 'primary' : 'neutral'}
                     trailing={
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
                         <Badge text={status.label} tone={status.tone} />
@@ -226,8 +191,8 @@ function SessionsTab({ onEdit, onDeleteRow }: { onEdit: (row: CheckRow) => void;
               <MetricStrip
                 items={[
                   { label: 'لوحة', value: item.totalPlates },
-                  { label: 'مطلوبة', value: item.matchedCount, tone: item.matchedCount ? 'danger' : 'neutral' },
-                  { label: 'سليمة', value: item.unmatchedCount, tone: 'success' },
+                  { label: 'مطلوبة', value: item.matchedCount, tone: item.matchedCount ? 'primary' : 'neutral' },
+                  { label: 'سليمة', value: item.unmatchedCount, tone: 'neutral' },
                 ]}
               />
               <InfoChips items={[{ icon: 'account-outline', text: item.recorderName }]} />

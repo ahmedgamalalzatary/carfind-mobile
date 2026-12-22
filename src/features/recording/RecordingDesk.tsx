@@ -9,6 +9,7 @@ import { View } from 'react-native';
 
 import { useConfirm, useToast } from '@/components/ui';
 import { useGpsReady } from '@/features/live/hooks';
+import { useLiveStore } from '@/features/live/store';
 import { alerts } from '@/lib/alerts';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
@@ -97,6 +98,8 @@ export function RecordingDesk({ deps, uploads, scrollTo, onInserted }: Props) {
 
   const start = async () => {
     setProblem(null);
+    // Both need the microphone, and the end of one would stop the other in the background.
+    if (useLiveStore.getState().status !== 'idle') return setProblem('التشييك المباشر يعمل الآن. أنهِه أولاً ثم ابدأ التسجيل.');
     if (!checkInfo()) return;
     tick.heavy();
     setShowErrors(false);

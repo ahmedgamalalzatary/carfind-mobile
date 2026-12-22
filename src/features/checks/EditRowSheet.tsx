@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/api';
 import { toApiError } from '@/api/errors';
-import { AppText, Banner, Button, Choices, Sheet, TextField, useToast } from '@/components/ui';
+import { Banner, Button, Choices, Sheet, TextField, useToast } from '@/components/ui';
 import { formatPlate, parsePlate, toApiPlate } from '@/lib/plate';
 import { useTheme } from '@/theme';
 
@@ -15,8 +15,8 @@ import { refreshChecks } from './queries';
 import { editRowProblem, type CheckRow } from './rules';
 
 const SCOPES = [
-  ['one', 'هذه اللوحة فقط'],
-  ['all', 'الجلسة كاملة'],
+  ['one', 'صف واحد فقط', 'table-row'],
+  ['all', 'كامل الجلسة', 'table-multiple'],
 ] as const;
 
 export function EditRowSheet({ row, onClose }: { row: CheckRow | null; onClose: () => void }) {
@@ -64,27 +64,24 @@ function EditRowForm({ row, onClose }: { row: CheckRow; onClose: () => void }) {
   };
 
   return (
-    <Sheet visible title="تعديل اللوحة" icon="pencil-outline" iconTone="warning" onClose={onClose}>
-      <View style={{ gap: spacing.md }}>
-        <TextField label="رقم اللوحة" value={plate} onChangeText={setPlate} autoCorrect={false} />
-        <TextField label="نوع المركبة" value={vehicleType} onChangeText={setVehicleType} />
-        <TextField label="الحي" value={district} onChangeText={setDistrict} maxLength={150} />
-        <TextField label="الشارع" value={street} onChangeText={setStreet} maxLength={150} />
-        <View style={{ gap: spacing.xs }}>
-          <AppText variant="label" color="textMuted">
-            تطبيق الحي والشارع على
-          </AppText>
-          <Choices role="radio" options={SCOPES} value={wholeSession ? 'all' : 'one'} onChange={(v) => setWholeSession(v === 'all')} />
-        </View>
-        <TextField
-          label="اسم المسجل"
-          value={recorderName}
-          onChangeText={setRecorderName}
-          maxLength={200}
-          hint="يتغير على الجلسة كلها."
+    <Sheet visible title="تعديل بيانات اللوحة" subtitle="لوحة من جلسة تشييك" icon="playlist-edit" iconTone="teal" onClose={onClose}>
+      <Choices role="tab" options={SCOPES} value={wholeSession ? 'all' : 'one'} onChange={(v) => setWholeSession(v === 'all')} />
+      {wholeSession ? <Banner tone="info" message="يُطبَّق الحي والشارع على كل لوحات الجلسة، ورقم اللوحة ونوعها على هذه اللوحة فقط." /> : null}
+      <TextField label="رقم اللوحة" icon="numeric" value={plate} onChangeText={setPlate} autoCorrect={false} />
+      <TextField label="نوع السيارة" icon="car" value={vehicleType} onChangeText={setVehicleType} />
+      <TextField label="الحي" icon="city" value={district} onChangeText={setDistrict} maxLength={150} />
+      <TextField label="الشارع" icon="road-variant" value={street} onChangeText={setStreet} maxLength={150} />
+      <TextField label="اسم المسجل" icon="account" value={recorderName} onChangeText={setRecorderName} maxLength={200} hint="يتغير على الجلسة كلها." />
+      {problem ? <Banner tone="danger" message={problem} /> : null}
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Button label="إلغاء" variant="quiet" disabled={busy} onPress={onClose} style={{ flex: 2 }} />
+        <Button
+          label={wholeSession ? 'تطبيق على كامل الجلسة' : 'حفظ التعديلات'}
+          icon={wholeSession ? 'check-all' : 'check'}
+          onPress={() => void save()}
+          loading={busy}
+          style={{ flex: 4, paddingHorizontal: spacing.sm }}
         />
-        {problem ? <Banner tone="danger" message={problem} /> : null}
-        <Button label="حفظ" icon="content-save-outline" onPress={() => void save()} loading={busy} fullWidth />
       </View>
     </Sheet>
   );

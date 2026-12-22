@@ -1,33 +1,42 @@
-// Live check (contract 5): speak plates while driving; each comes back wanted or clean within
-// seconds. Locked until the GPS is on and a check file is active.
+// The live check page (contract 5), laid out as in the first app: speak plates while driving; each comes back
+// wanted or clean within seconds. The voice panel floats over the foot of the page; a wanted plate opens its
+// popup over whatever is on the screen. Locked until the GPS is on and a check file is active.
+import { useQueryClient } from '@tanstack/react-query';
 import { useAudioStream } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
-import { AppText, Badge, Banner, Card, CollapsibleCard, RoundButton, SectionHeader, TextField, useToast } from '@/components/ui';
+import { afterPopup, AvoidKeyboard, Button, ThemedRefreshControl, useToast } from '@/components/ui';
+import { CheckResultSheet } from '@/features/checks/CheckResultSheet';
+import { ConvertSheet } from '@/features/checks/ConvertSheet';
+import { EditRowSheet } from '@/features/checks/EditRowSheet';
+import { ManualCheckCard } from '@/features/checks/ManualCheckCard';
+import { refreshChecks, useCheckTotals } from '@/features/checks/queries';
 import { useCheckFiles } from '@/features/files/queries';
 import { activeCheckFile } from '@/features/files/rules';
+import { isRecordingActive } from '@/lib/alerts';
+import { tick } from '@/lib/haptics';
+import { useKeyboardShown } from '@/lib/keyboard';
 import { Latest } from '@/lib/latest';
+import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme';
 
-import { foregroundService } from '../../../modules/carfind-foreground';
-import { useGpsReady, useNetworkQuality, type GpsState } from './hooks';
+import { foregroundService, isInCall } from '../../../modules/carfind-foreground';
+import { useGpsReady, useNetworkQuality } from './hooks';
+import { CheckFilesCard, LiveGpsBanner, LiveInfoCard, LiveStrip, LiveTopBar, NetworkPopup } from './LiveCards';
+import { LiveDock } from './LiveDock';
 import { LivePlates } from './LivePlates';
 import { createLiveHub, gpsSource, micSource } from './native';
-import { sessionInfoProblem, WEAK_NETWORK_HINT, type SessionInfo } from './rules';
+import { countPlates, sessionInfoProblem, type LiveRow } from './rules';
 import { LiveSession, type LiveDeps } from './session';
-import { useLiveStore } from './store';
+import { useLiveForm, useLiveStore } from './store';
 
-export const GPS_LOCKED = 'تفعيل الـ GPS لبدء التشييك المباشر';
-export const LISTEN_HINT = 'انطق اللوحة كاملة بصوت واضح (قل «تعديل» للتصحيح)';
 const NOTIFICATION = { title: 'CARFIND: تشييك لحظي نشط', text: 'التشييك المباشر يعمل ويستمع للوحات.' };
 
-const GPS_MESSAGES: Record<Exclude<GpsState, 'ready' | 'checking'>, string> = {
-  servicesOff: 'خدمة الموقع (GPS) متوقفة. شغّلها لبدء التشييك المباشر.',
-  noPermission: 'يحتاج التشييك المباشر إذن الموقع.',
-  blocked: 'إذن الموقع مرفوض. اسمح به من إعدادات التطبيق.',
-};
+const microphoneBusy = () =>
+  isInCall() ? 'لا يمكن بدء التشييك أثناء مكالمة.' : isRecordingActive() ? 'يوجد تسجيل ميداني يعمل الآن. أنهِه أولاً ثم ابدأ التشييك.' : null;
 
 type Listener = { current: ((data: ArrayBuffer, rate: number, channels: number) => void) | null };
 
@@ -56,6 +65,7 @@ export function useLiveSession(depsOverride?: LiveDeps): LiveSession {
           location: gpsSource,
           background: { start: () => foregroundService.start(NOTIFICATION.title, NOTIFICATION.text), stop: () => foregroundService.stop() },
           keepAwake: { activate: () => activateKeepAwakeAsync('live-check'), deactivate: () => deactivateKeepAwake('live-check') },
+          busy: microphoneBusy,
         },
       ),
   );
@@ -64,33 +74,74 @@ export function useLiveSession(depsOverride?: LiveDeps): LiveSession {
   return session;
 }
 
-export function LiveCheckPanel({ deps }: { deps?: LiveDeps }) {
+type Sheet = { kind: 'network' } | { kind: 'convert' } | { kind: 'edit' | 'details'; row: LiveRow };
+type Section = 'info' | 'manual';
+
+/** `focused`: the page is the one on the screen (the network is measured only then, or while listening). */
+export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focused?: boolean }) {
   const { spacing } = useTheme();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const session = useLiveSession(deps);
   const status = useLiveStore((s) => s.status);
-  const current = useLiveStore((s) => s.session);
-  const notice = useLiveStore((s) => s.notice);
+  const plates = useLiveStore((s) => s.plates);
+  const wanted = useLiveStore((s) => s.wanted);
+  const info = useLiveForm((s) => s.info);
+  const userId = useSession((s) => s.session?.user.id);
   const gps = useGpsReady();
   const checkFiles = useCheckFiles();
-  const network = useNetworkQuality(status === 'running' || status === 'reconnecting');
-  const [info, setInfo] = useState<SessionInfo>({ recorderName: '', district: '', street: '', excelSheetName: '' });
-  const [more, setMore] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const totals = useCheckTotals();
+  const network = useNetworkQuality(focused || status !== 'idle');
+  const keyboardShown = useKeyboardShown();
+  const [open, setOpen] = useState<Section | null>(null);
+  const [search, setSearch] = useState('');
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [alarmShown, setAlarmShown] = useState(false);
+  const [dockHeight, setDockHeight] = useState(0);
+  const [pulling, setPulling] = useState(false);
+  const page = useRef<ScrollViewInstance>(null);
+  const tableY = useRef(0);
 
   const reference = checkFiles.data ? activeCheckFile(checkFiles.data) : null;
   const noReference = checkFiles.isSuccess && !reference;
   const idle = status === 'idle';
-  const running = status === 'running' || status === 'reconnecting';
+  const counts = countPlates(totals.data?.sessions ?? [], totals.data?.askedAt ?? null, plates);
+  const found = alarmShown ? wanted.at(-1) : undefined;
+  const sheetOpen = sheet !== null;
+
+  useEffect(() => {
+    if (userId) useLiveStore.getState().belongTo(userId);
+  }, [userId]);
+
+  useEffect(
+    () =>
+      useLiveStore.subscribe((now, before) => {
+        if (now.wanted.length > before.wanted.length) {
+          // A found car comes before anything else that is open.
+          Keyboard.dismiss();
+          setSheet(null);
+          if (sheetOpen) afterPopup(() => setAlarmShown(true));
+          else setAlarmShown(true);
+        }
+        if (before.status === 'connecting' && now.status === 'running') {
+          Keyboard.dismiss();
+          setOpen(null);
+          // Once the closed cards have given their room back.
+          setTimeout(() => page.current?.scrollTo({ y: tableY.current - spacing.sm, animated: true }), 100);
+        }
+        if (before.status !== 'idle' && now.status === 'idle') void refreshChecks(queryClient);
+      }),
+    [queryClient, sheetOpen, spacing.sm],
+  );
 
   const start = async () => {
+    const { setNotice } = useLiveStore.getState();
     const issue = sessionInfoProblem(info);
-    setProblem(issue);
-    if (issue) return;
+    if (issue) return setNotice({ tone: 'danger', text: issue });
     try {
       await session.start(info);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : null);
+      if (error instanceof Error) setNotice({ tone: 'danger', text: error.message });
     }
   };
 
@@ -99,94 +150,86 @@ export function LiveCheckPanel({ deps }: { deps?: LiveDeps }) {
     toast.show('انتهت الجلسة. اللوحات محفوظة في سجل التشييك.', 'success');
   };
 
-  const set = (key: keyof SessionInfo) => (value: string) => setInfo((i) => ({ ...i, [key]: value }));
+  const pull = () => {
+    setPulling(true);
+    void Promise.all([refreshChecks(queryClient), checkFiles.refetch()]).finally(() => setPulling(false));
+  };
+
+  const closeAlarm = () => {
+    if (!found) return;
+    if (wanted.length === 1) setAlarmShown(false);
+    useLiveStore.getState().seen(found.id);
+  };
+
+  const toggle = (section: Section) => () => setOpen((current) => (current === section ? null : section));
+  const close = () => setSheet(null);
+  const openFiles = () => router.push('/check-files');
+  const showNetwork = () => setSheet({ kind: 'network' });
+  const details = sheet?.kind === 'details' ? sheet.row : null;
 
   return (
-    <View style={{ gap: spacing.md }}>
-      {noReference && idle ? <Banner tone="warning" message="لا يوجد ملف تشييك نشط. فعّل ملفاً من «ملفات التشييك» أولاً." /> : null}
-      {idle && gps.state !== 'ready' && gps.state !== 'checking' ? (
-        <Banner tone="warning" message={GPS_MESSAGES[gps.state]} action={{ label: 'تشغيل', onPress: () => void gps.fix() }} />
-      ) : null}
-      {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
-
-      <Card tone={running ? 'success' : 'default'}>
-        <SectionHeader
-          title={
-            idle
-              ? 'التشييك المباشر'
-              : status === 'connecting'
-                ? 'جارٍ بدء الجلسة…'
-                : status === 'reconnecting'
-                  ? 'جارٍ إعادة الاتصال…'
-                  : status === 'stopping'
-                    ? 'ننتظر آخر اللوحات…'
-                    : `يستمع الآن${current ? ` — ${current.displayName}` : ''}`
-          }
-          subtitle={reference ? `المرجع النشط: ${reference.fileName}` : undefined}
-          icon={running ? 'waveform' : 'access-point'}
-        />
-        {/* What the check needs, at a glance. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {idle && gps.state !== 'checking' ? (
-            <Badge text={gps.state === 'ready' ? 'GPS نشط' : 'GPS غير متاح'} tone={gps.state === 'ready' ? 'success' : 'danger'} icon="map-marker" />
-          ) : null}
-          {idle && gps.state === 'ready' && reference ? <Badge text="جاهز للتشييك" tone="success" icon="check-circle" /> : null}
-          {running ? (
-            <Badge
-              text={`${network.type} • ${network.label}${network.ms !== null ? ` (${network.ms} م.ث)` : ''}`}
-              tone={network.level === 'excellent' ? 'success' : network.level === 'ok' ? 'warning' : 'danger'}
-              icon="signal"
-            />
-          ) : null}
+    <AvoidKeyboard>
+      <ScrollView
+        ref={page}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<ThemedRefreshControl refreshing={pulling} onRefresh={pull} />}
+        contentContainerStyle={{ gap: spacing.md, padding: spacing.lg, paddingBottom: dockHeight + spacing.xl }}
+      >
+        <LiveTopBar counts={counts} network={network} onNetwork={showNetwork} onSearch={setSearch} />
+        <LiveInfoCard open={open === 'info'} onToggle={toggle('info')} locked={!idle} />
+        <LiveStrip running={!idle} gps={gps.state} />
+        <LiveGpsBanner gps={gps} />
+        <ManualCheckCard open={open === 'manual'} onToggle={toggle('manual')} info={info} gps={gps} />
+        <CheckFilesCard activeFile={reference?.fileName ?? null} missing={noReference} />
+        <View onLayout={({ nativeEvent }) => (tableY.current = nativeEvent.layout.y)}>
+          <LivePlates
+            search={search}
+            total={counts.total}
+            onOpen={(row) => setSheet({ kind: 'details', row })}
+            onEdit={(row) => setSheet({ kind: 'edit', row })}
+            onConvert={() => setSheet({ kind: 'convert' })}
+          />
         </View>
-        {problem ? <Banner tone="danger" message={problem} /> : null}
-        {idle ? (
-          <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-            <RoundButton
-              label={gps.state === 'ready' ? 'بدء التشييك المباشر' : GPS_LOCKED}
-              icon="microphone"
-              onPress={() => void start()}
-              disabled={gps.state !== 'ready' || noReference}
-            />
-          </View>
-        ) : (
-          <>
-            {status === 'running' ? (
-              <AppText color="textMuted" align="center">
-                {LISTEN_HINT}
-              </AppText>
-            ) : null}
-            {running && network.level === 'weak' ? <Banner tone="warning" message={WEAK_NETWORK_HINT} /> : null}
-            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-              <RoundButton label="إنهاء" icon="stop" tone="danger" size={96} onPress={() => void stop()} loading={status === 'stopping'} disabled={status === 'connecting'} />
-            </View>
-          </>
-        )}
-      </Card>
+        <Button
+          label="سجل التشييك"
+          accessibilityHint="كل جلسة ولوحاتها، مع التصدير والحذف"
+          icon="history"
+          size="sm"
+          variant="quiet"
+          onPress={() => {
+            tick.selection();
+            router.push('/check-history');
+          }}
+        />
+      </ScrollView>
 
-      {idle ? (
-        <CollapsibleCard
-          title="بيانات جلسة التشييك"
-          subtitle="اختيارية: تُحفظ مع كل لوحة"
-          icon="tune-variant"
-          toggleLabel={more ? 'إخفاء بيانات الجلسة' : 'بيانات الجلسة (اختياري)'}
-          open={more}
-          onToggle={() => setMore((v) => !v)}
+      {keyboardShown ? null : (
+        <View
+          pointerEvents="box-none"
+          onLayout={({ nativeEvent }) => setDockHeight(nativeEvent.layout.height)}
+          style={{ position: 'absolute', start: 0, end: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}
         >
-          <TextField label="اسم المسجل" icon="account-outline" value={info.recorderName} onChangeText={set('recorderName')} maxLength={200} />
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <TextField label="الحي" value={info.district} onChangeText={set('district')} maxLength={150} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <TextField label="الشارع" value={info.street} onChangeText={set('street')} maxLength={150} />
-            </View>
-          </View>
-          <TextField label="اسم ورقة Excel" icon="table" value={info.excelSheetName} onChangeText={set('excelSheetName')} />
-        </CollapsibleCard>
-      ) : null}
+          <LiveDock
+            gps={gps}
+            noReference={noReference}
+            network={network}
+            level={session.level}
+            onStart={() => void start()}
+            onStop={() => void stop()}
+            onFiles={openFiles}
+            onNetwork={showNetwork}
+          />
+        </View>
+      )}
 
-      <LivePlates />
-    </View>
+      {found ? (
+        <CheckResultSheet outcome={{ plate: found, district: found.district, street: found.street }} waiting={wanted.length - 1} onClose={closeAlarm} />
+      ) : (
+        <CheckResultSheet outcome={details ? { plate: details, district: details.district, street: details.street, recorderName: details.recorderName } : null} review onClose={close} />
+      )}
+      {sheet?.kind === 'network' ? <NetworkPopup network={network} onClose={close} /> : null}
+      <EditRowSheet row={sheet?.kind === 'edit' ? sheet.row : null} onClose={close} />
+      <ConvertSheet visible={sheet?.kind === 'convert'} onClose={close} />
+    </AvoidKeyboard>
   );
 }

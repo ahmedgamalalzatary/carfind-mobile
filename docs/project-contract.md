@@ -127,10 +127,10 @@ Purpose: the user drives and speaks plates; each plate comes back within seconds
 
 **Before starting**
 - GPS must be on and permission granted; the start button stays locked ("تفعيل الـ GPS لبدء التشييك المباشر") until then.
-  A banner with a "تشغيل" button opens the phone settings.
-- Optional session info: recorder name (max 200 chars), district, street, Excel sheet name.
+  A banner with a "تشغيل" button, and the locked start button itself, turn it on or open the phone settings.
+- Optional session info: recorder name (max 200 chars), district, street, Excel sheet name; kept on the phone.
 - Show the active check file ("المرجع النشط: {file}"); if none, warn.
-- Microphone permission; refuse to start during a phone call.
+- Microphone permission; refuse to start during a phone call or while a field recording runs (and the other way round).
 
 **Running** (SignalR hub `/hubs/live-check`, JWT):
 - Client → server: `StartSession(recorderName, district, street, excelSheetName)`, `SendAudioChunk(bytes)`,
@@ -145,20 +145,25 @@ Purpose: the user drives and speaks plates; each plate comes back within seconds
 - Network quality pill: connection type (Wi-Fi / 4G-5G / offline) and ping to the server every ~5 s:
   < 100 ms excellent, < 250 ms OK, ≥ 250 ms weak (explain that plates may arrive late).
 - Short network loss: buffer a little audio (bounded) and reconnect automatically; tell the user.
-- `AiDisconnected`: stop, keep what was received, tell the user they can start a new session.
+- `AiDisconnected`: open one new session by itself on a fresh connection, holding the audio meanwhile, and tell the user.
+  If that fails, or the AI drops again before another plate: stop, keep what was received, say a new session can start.
 - **Auto-stop after 10 minutes with no plate**, with a message.
+- A session that ends by itself (idle, connection or AI lost) buzzes: 220, 220, 450 ms. Its message stays until dismissed.
 - Stop button "إنهاء": wait for the last plates, then show the session as completed.
 - Hint while listening: "انطق اللوحة كاملة بصوت واضح (قل «تعديل» للتصحيح)" — saying «تعديل» corrects the previous plate (handled by the server/AI).
 
-**Each plate** (card view and table view, switchable):
-- Plate, status badge (مطلوبة green / سليمة grey on every screen, as in the first app; owner, 2026-12-22; the live check and archive pages follow in their own UI phases), observed vehicle type, vehicle type in the check file, bank name,
+**Each plate** (one table as in the first app: every plate on the server, 200 at a time, the running session's on top; a
+row opens the plate's details; counters of all plates and wanted ones above it):
+- Plate, status badge (مطلوبة green / سليمة grey on every screen, as in the first app; owner, 2026-12-22), observed vehicle type, vehicle type in the check file, bank name,
   district/street, recorder, time, GPS link, "مُعدّلة" if edited.
 - **Wanted plate**: play `assets/audio/wanted-alert.m4a` ("إنتباه، سيارة مطلوبة") loudly even in silent mode, strong
-  continuous vibration, highlight the plate. Clean manual entry: one light vibration.
+  continuous vibration, and a popup with the plate's details over whatever is open; several wait in line, and one the
+  driver corrects by voice leaves it. Clean manual entry: a message and one light vibration.
 - Search box (plate letters/digits), copy plate, copy location link, open location in maps.
 - Plates of the running session survive an app restart (kept on the device until synced with the server list).
-- "Clear screen" (تفريغ شاشة الرصد) only when no session runs; data stays in history.
-- Export the plates on screen as Excel (save or share).
+- "مسح الكل" deletes every session and plate from the server after confirming, only when no session runs.
+- Edit and delete a row (not in the running session: the server refuses), convert to a data file.
+- Export all plates as Excel (save or share).
 
 **Manual check** (card on this page): plate input (see 16), optional vehicle type; needs GPS; result dialog:
 wanted (bank, vehicle type in file, observed type, district, street, time) or clean.

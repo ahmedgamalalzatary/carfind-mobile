@@ -66,8 +66,10 @@ async function ping(): Promise<number | null> {
   }
 }
 
+export type NetworkQuality = { type: string; level: PingLevel; label: string; ms: number | null };
+
 /** The network pill (contract 5): connection type and the server's ping, every 5 s while active. */
-export function useNetworkQuality(active: boolean): { type: string; level: PingLevel; label: string; ms: number | null } {
+export function useNetworkQuality(active: boolean): NetworkQuality {
   const net = useNetInfo();
   const [ms, setMs] = useState<number | null>(null);
 

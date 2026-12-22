@@ -43,7 +43,7 @@ export function fakeHub(opts: { answerStart?: boolean; answerStop?: boolean } = 
 export function liveDeps(server: ReturnType<typeof fakeHub>, overrides: Partial<LiveDeps> = {}) {
   let onBuffer: ((data: ArrayBuffer, rate: number, channels: number) => void) | null = null;
   const stopWatch = jest.fn();
-  const d: LiveDeps & { speak: (samples: number) => void; stopWatch: jest.Mock; fix: (lat: number, lng: number) => void } = {
+  const d: LiveDeps & { speak: (samples: number, value?: number) => void; stopWatch: jest.Mock; fix: (lat: number, lng: number) => void } = {
     createHub: () => server.hub,
     audio: {
       start: jest.fn(async (cb) => void (onBuffer = cb)),
@@ -57,7 +57,7 @@ export function liveDeps(server: ReturnType<typeof fakeHub>, overrides: Partial<
     },
     background: { start: jest.fn(), stop: jest.fn() },
     keepAwake: { activate: jest.fn(), deactivate: jest.fn() },
-    speak: (samples) => onBuffer?.(new Int16Array(samples).buffer, 16000, 1),
+    speak: (samples, value = 0) => onBuffer?.(new Int16Array(samples).fill(value).buffer, 16000, 1),
     stopWatch,
     fix: () => undefined,
     ...overrides,

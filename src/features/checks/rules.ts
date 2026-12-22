@@ -75,7 +75,7 @@ export function filterSessions(sessions: CheckSessionSummary[], search: string):
 
 export type PlateFilter = 'all' | 'matched' | 'clean';
 
-export function filterPlates(rows: CheckRow[], search: string, filter: PlateFilter): CheckRow[] {
+export function filterPlates<T extends CheckRow>(rows: T[], search: string, filter: PlateFilter): T[] {
   const term = search.trim().toLowerCase();
   return rows.filter((r) => {
     if (filter === 'matched' && !r.isMatched) return false;
@@ -85,7 +85,8 @@ export function filterPlates(rows: CheckRow[], search: string, filter: PlateFilt
       matchesPlate(r.normalizedPlate, term) ||
       contains(r.street, term) ||
       contains(r.district, term) ||
-      contains(r.recorderName, term)
+      contains(r.recorderName, term) ||
+      contains(r.vehicleType, term)
     );
   });
 }

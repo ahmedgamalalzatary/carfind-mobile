@@ -6,7 +6,7 @@
 import type { PlateResult } from '@/features/checks/rules';
 import { alerts } from '@/lib/alerts';
 
-import { PcmChunker, toBase64, toMono16k } from './pcm';
+import { loudness, PcmChunker, toBase64, toMono16k } from './pcm';
 import { AudioBacklog, idleRemainingMs, type SessionInfo } from './rules';
 import { useLiveStore } from './store';
 
@@ -40,6 +40,8 @@ export type LiveDeps = {
   /** Keeps the app alive with the screen locked (Android foreground service). */
   background: { start(): void; stop(): void };
   keepAwake: { activate(): Promise<void> | void; deactivate(): Promise<void> | void };
+  /** Why the microphone cannot be taken now (a call, a running recording), or null. */
+  busy?: () => string | null;
   now?: () => number;
 };
 
@@ -55,6 +57,7 @@ export const LIVE_MESSAGES = {
   reconnecting: 'انقطع الاتصال. نحاول إعادة الاتصال، والصوت محفوظ مؤقتاً.',
   resumed: 'عاد الاتصال وبدأت جلسة جديدة. الجلسة السابقة محفوظة في السجل.',
   lost: 'تعذّر إعادة الاتصال بالخادم، فتوقفت الجلسة. اللوحات التي وصلت محفوظة.',
+  aiReopening: 'انقطعت خدمة التعرف على اللوحات. نفتح جلسة جديدة تلقائياً، والصوت محفوظ مؤقتاً.',
   aiDisconnected: 'انقطعت خدمة التعرف على اللوحات. اللوحات التي وصلت محفوظة، ويمكنك بدء جلسة جديدة.',
   idleStopped: 'توقفت الجلسة تلقائياً بعد 10 دقائق بدون أي لوحة.',
 } as const;
@@ -77,6 +80,9 @@ export class LiveSession {
    * reconnect overtaken by a stop never turns resources back on or tears down a newer session.
    */
   private attempt = 0;
+  /** A session was reopened after the AI dropped and no plate came since: a second drop ends it. */
+  private reopened = false;
+  private heard = 0;
   private readonly now: () => number;
 
   constructor(private readonly deps: LiveDeps) {
@@ -87,10 +93,16 @@ export class LiveSession {
     return useLiveStore.getState();
   }
 
+  /** How loud the microphone hears now, 0 to 1. */
+  level = () => this.heard;
+
   /** Connects and starts a session. Rejects with an Arabic message when it cannot. */
   async start(info: SessionInfo): Promise<void> {
     if (this.hub) return;
+    const busy = this.deps.busy?.();
+    if (busy) throw new Error(busy);
     const mine = ++this.attempt;
+    this.reopened = false;
     const current = () => mine === this.attempt;
     this.info = info;
     const store = this.store;
@@ -151,11 +163,13 @@ export class LiveSession {
     const hub = this.hub;
     if (!hub) return;
     const mine = this.attempt;
+    // Between two sessions the server has nothing to finish.
+    const listening = this.connected && this.store.status === 'running';
     this.store.setStatus('stopping');
     this.deps.audio.stop();
     const last = this.chunker.flush();
     try {
-      if (this.connected) {
+      if (listening) {
         // SignalR keeps the order of sends, so the last audio still goes before the stop. Nothing is
         // awaited but the answer, and the timeout bounds the whole wait.
         if (last) void hub.send('SendAudioChunk', toBase64(last)).catch(() => undefined);
@@ -198,7 +212,10 @@ export class LiveSession {
     });
   }
 
+  /** Only the current connection counts: one left behind for a fresh one still closes. */
   private listen(hub: Hub) {
+    const left = () => hub !== this.hub;
+
     hub.on('SessionStarted', ((payload: { sessionId: string; displayName: string }) => {
       const waiting = this.waitingStart;
       this.waitingStart = null;
@@ -206,8 +223,18 @@ export class LiveSession {
     }) as (...args: never[]) => void);
 
     hub.on('PlateChecked', ((plate: PlateResult) => {
-      this.store.plateChecked(plate, this.now());
+      if (left()) return;
+      this.reopened = false;
+      const info = this.info;
+      const wasWanted = this.store.wanted.some((p) => p.id === plate.id);
+      this.store.plateChecked(plate, this.now(), {
+        sessionId: this.store.session?.id,
+        district: blank(info?.district ?? ''),
+        street: blank(info?.street ?? ''),
+        recorderName: blank(info?.recorderName ?? ''),
+      });
       if (plate.isMatched) void alerts.wanted();
+      else if (wasWanted && !this.store.wanted.length) alerts.stop();
     }) as (...args: never[]) => void);
 
     hub.on('SessionStopped', (() => {
@@ -216,11 +243,13 @@ export class LiveSession {
     }) as (...args: never[]) => void);
 
     hub.on('AiDisconnected', (() => {
-      this.store.setNotice({ tone: 'danger', text: LIVE_MESSAGES.aiDisconnected });
-      void this.teardown().then(() => this.store.ended());
+      if (left()) return;
+      if (this.store.status === 'running' && !this.reopened) void this.reopen();
+      else this.endWith('danger', LIVE_MESSAGES.aiDisconnected);
     }) as (...args: never[]) => void);
 
     hub.on('Error', ((payload?: { message?: string }) => {
+      if (left()) return;
       const text = payload?.message || LIVE_MESSAGES.startFailed;
       if (this.waitingStart) {
         const waiting = this.waitingStart;
@@ -232,6 +261,7 @@ export class LiveSession {
     }) as (...args: never[]) => void);
 
     hub.onreconnecting(() => {
+      if (left()) return;
       this.connected = false;
       if (this.store.status === 'running') {
         this.store.setStatus('reconnecting');
@@ -240,16 +270,14 @@ export class LiveSession {
     });
 
     hub.onreconnected(() => {
+      if (left()) return;
       this.connected = true;
       if (this.store.status !== 'reconnecting') return;
       const mine = this.attempt;
       // The server finalized the old session when the connection dropped: start a new one.
       this.startOnServer(hub).then(
         (started) => {
-          if (mine !== this.attempt) return;
-          this.store.sessionStarted({ id: started.sessionId, displayName: started.displayName }, this.now());
-          this.store.setNotice({ tone: 'info', text: LIVE_MESSAGES.resumed });
-          for (const chunk of this.backlog.drain()) void hub.send('SendAudioChunk', toBase64(chunk)).catch(() => undefined);
+          if (mine === this.attempt) this.resumeWith(hub, started);
         },
         () => {
           if (mine === this.attempt) this.lose();
@@ -258,18 +286,59 @@ export class LiveSession {
     });
 
     hub.onclose(() => {
+      if (left()) return;
       this.connected = false;
       if (this.store.status === 'running' || this.store.status === 'reconnecting') this.lose();
     });
   }
 
   private lose() {
-    this.store.setNotice({ tone: 'danger', text: LIVE_MESSAGES.lost });
+    this.endWith('danger', LIVE_MESSAGES.lost);
+  }
+
+  /** The session ended by itself: the driver, eyes on the road, feels it. */
+  private endWith(tone: 'warning' | 'danger', text: string) {
+    alerts.sessionEnded();
+    this.store.setNotice({ tone, text });
     void this.teardown().then(() => this.store.ended());
+  }
+
+  private resumeWith(hub: Hub, started: Started) {
+    this.store.sessionStarted({ id: started.sessionId, displayName: started.displayName }, this.now());
+    this.store.setNotice({ tone: 'info', text: LIVE_MESSAGES.resumed });
+    for (const chunk of this.backlog.drain()) void hub.send('SendAudioChunk', toBase64(chunk)).catch(() => undefined);
+  }
+
+  /**
+   * The AI service dropped: one new session, the microphone still running. On a fresh connection, since the
+   * server clears the old one's state a moment after it tells us, and would take the new session with it.
+   */
+  private async reopen() {
+    const mine = this.attempt;
+    const current = () => mine === this.attempt && this.store.status === 'reconnecting';
+    const old = this.hub;
+    this.reopened = true;
+    this.connected = false;
+    this.store.setStatus('reconnecting');
+    this.store.setNotice({ tone: 'warning', text: LIVE_MESSAGES.aiReopening });
+    const hub = this.deps.createHub();
+    this.hub = hub;
+    this.listen(hub);
+    void old?.stop().catch(() => undefined);
+    try {
+      await hub.start();
+      if (!current()) return void hub.stop().catch(() => undefined);
+      this.connected = true;
+      const started = await this.startOnServer(hub);
+      if (current()) this.resumeWith(hub, started);
+    } catch {
+      if (current()) this.endWith('danger', LIVE_MESSAGES.aiDisconnected);
+    }
   }
 
   private onAudio(data: ArrayBuffer, sampleRate: number, channels: number) {
     const samples = toMono16k(new Int16Array(data), sampleRate, channels);
+    this.heard = loudness(samples);
     for (const chunk of this.chunker.push(samples)) {
       if (this.connected && this.store.status === 'running') {
         void this.hub?.send('SendAudioChunk', toBase64(chunk)).catch(() => this.backlog.push(chunk));
@@ -283,6 +352,7 @@ export class LiveSession {
     const { startedAt, lastPlateAt, status } = this.store;
     if (status !== 'running' || startedAt === null) return;
     if (idleRemainingMs({ startedAt, lastPlateAt }, this.now()) === 0) {
+      alerts.sessionEnded();
       void this.stop().then(() => this.store.setNotice({ tone: 'warning', text: LIVE_MESSAGES.idleStopped }));
     }
   }
@@ -307,6 +377,7 @@ export class LiveSession {
     const hub = this.hub;
     this.hub = null;
     this.connected = false;
+    this.heard = 0;
     this.waitingStart = null;
     // A stop still waiting for the server's answer ends now.
     const waitingStop = this.waitingStop;
