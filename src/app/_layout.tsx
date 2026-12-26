@@ -54,10 +54,10 @@ function Navigation({ queryClient }: { queryClient: QueryClient }) {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Changa: require('../../assets/fonts/Changa-Regular.ttf'),
-    'Changa-SemiBold': require('../../assets/fonts/Changa-SemiBold.ttf'),
-    'Changa-Bold': require('../../assets/fonts/Changa-Bold.ttf'),
-    'Changa-ExtraBold': require('../../assets/fonts/Changa-ExtraBold.ttf'),
+    IBMPlexSansArabic: require('../../assets/fonts/IBMPlexSansArabic-Regular.ttf'),
+    'IBMPlexSansArabic-Medium': require('../../assets/fonts/IBMPlexSansArabic-Medium.ttf'),
+    'IBMPlexSansArabic-SemiBold': require('../../assets/fonts/IBMPlexSansArabic-SemiBold.ttf'),
+    'IBMPlexSansArabic-Bold': require('../../assets/fonts/IBMPlexSansArabic-Bold.ttf'),
   });
   const [queryClient] = useState(createQueryClient);
   const restore = useSession((s) => s.restore);

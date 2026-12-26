@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { afterPopup, AvoidKeyboard, Button, ThemedRefreshControl, useToast } from '@/components/ui';
+import { BRAND } from '@/config/brand';
 import { CheckResultSheet } from '@/features/checks/CheckResultSheet';
 import { ConvertSheet } from '@/features/checks/ConvertSheet';
 import { EditRowSheet } from '@/features/checks/EditRowSheet';
@@ -33,7 +34,7 @@ import { countPlates, sessionInfoProblem, type LiveRow } from './rules';
 import { LiveSession, type LiveDeps } from './session';
 import { useLiveForm, useLiveStore } from './store';
 
-const NOTIFICATION = { title: 'CARFIND: تشييك لحظي نشط', text: 'التشييك المباشر يعمل ويستمع للوحات.' };
+const NOTIFICATION = { title: `${BRAND.nameAr}: تشييك لحظي نشط`, text: 'التشييك المباشر يعمل ويستمع للوحات.' };
 
 const microphoneBusy = () =>
   isInCall() ? 'لا يمكن بدء التشييك أثناء مكالمة.' : isRecordingActive() ? 'يوجد تسجيل ميداني يعمل الآن. أنهِه أولاً ثم ابدأ التشييك.' : null;

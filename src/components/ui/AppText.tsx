@@ -13,7 +13,7 @@ export type AppTextProps = TextProps & {
 /** Sizes up to body read as small text: green ones take the deeper text green. */
 const SMALL: TypeVariant[] = ['caption', 'label', 'body'];
 
-/** All text in the app: the Changa font, the type scale and theme colours. */
+/** All text in the app: the brand font (IBM Plex Sans Arabic), the type scale and theme colours. */
 export function AppText({ variant = 'body', color = 'text', weight = 'regular', align, style, ...rest }: AppTextProps) {
   const theme = useTheme();
   const shown = color === 'primary' && SMALL.includes(variant) ? 'primaryText' : color;

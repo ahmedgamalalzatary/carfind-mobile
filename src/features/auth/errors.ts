@@ -2,6 +2,7 @@
 // account, and an account bound to another phone. The server words the last two in colloquial
 // Arabic; the app shows its own wording and the device case opens a help dialog.
 import { ApiError, toApiError } from '@/api/errors';
+import { BRAND } from '@/config/brand';
 
 export const AUTH_MESSAGES = {
   wrongCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
@@ -31,7 +32,7 @@ export function describeAuthError(error: unknown): AuthProblem {
 export function deviceResetRequest(email: string): string {
   return [
     'السلام عليكم،',
-    `أرجو إعادة تعيين الجهاز المرتبط بحسابي في تطبيق كارفايند (${email.trim()})،`,
+    `أرجو إعادة تعيين الجهاز المرتبط بحسابي في تطبيق ${BRAND.nameAr} (${email.trim()})،`,
     'حتى أتمكن من تسجيل الدخول من هاتفي الحالي. شكراً لك.',
   ].join('\n');
 }

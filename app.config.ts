@@ -3,20 +3,21 @@ import { existsSync } from 'node:fs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import withReleaseSigning from './plugins/with-release-signing.ts';
+import { BRAND } from './src/config/brand.ts';
 
 // The app's Expo config. Values that differ per build (server URL, build number, signing) come from
 // environment variables set by CI (.github/workflows) or a local .env; nothing secret lives here.
 
 /**
  * The app's identity, in one place. The id (owner's choice, 2026-12-05) is the Android package and
- * the iOS bundle id, and can never change once on a store. The store name and icon are still open
- * (contract 18).
+ * the iOS bundle id, and can never change once on a store. The name people see comes from
+ * src/config/brand.ts (rebrand, 2026-12-26); the internal name, slug and scheme stay as they were.
  */
 const REAL = {
   /** Internal name (Xcode project and scheme); people never see it. */
   name: 'CarFind',
-  /** The name under the icon. Temporary until the owner picks the store name. */
-  displayName: 'CarFind',
+  /** The name under the icon. */
+  displayName: BRAND.name,
   slug: 'carfind',
   scheme: 'carfind',
   id: 'com.bittech.carfind',
@@ -24,7 +25,7 @@ const REAL = {
 
 /** The debug app (.github/workflows/android-dev-apk.yml) installs next to the real one. Never for a store. */
 const IDENTITY =
-  process.env.APP_VARIANT === 'dev' ? { ...REAL, displayName: 'CarFind Dev', scheme: 'carfind-dev', id: `${REAL.id}.dev` } : REAL;
+  process.env.APP_VARIANT === 'dev' ? { ...REAL, displayName: `${BRAND.name} Dev`, scheme: 'carfind-dev', id: `${REAL.id}.dev` } : REAL;
 
 /**
  * "Open with" (contract 8.3): referral spreadsheets opened from another app (WhatsApp, Files, mail)
@@ -119,7 +120,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         },
       ],
       adaptiveIcon: {
-        backgroundColor: '#000000',
+        backgroundColor: '#141311',
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',
@@ -135,8 +136,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         {
           image: './assets/splash-icon.png',
           imageWidth: 160,
-          backgroundColor: '#F5F5F5',
-          dark: { image: './assets/splash-icon.png', backgroundColor: '#000000' },
+          backgroundColor: '#F6F5F2',
+          dark: { image: './assets/splash-icon.png', backgroundColor: '#0F0F0E' },
         },
       ],
       [

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useConfirm, useToast } from '@/components/ui';
+import { BRAND } from '@/config/brand';
 import { useGpsReady } from '@/features/live/hooks';
 import { useLiveStore } from '@/features/live/store';
 import { alerts } from '@/lib/alerts';
@@ -27,7 +28,7 @@ import { audioFileProblem, DEFAULT_INTERVAL_SECONDS, isWeakFix, missingInfo } fr
 import { deleteRecordingFile } from './storage';
 import { useRecorderStore, useRecordingForm } from './store';
 
-const NOTIFICATION = { title: 'CARFIND: تسجيل ميداني نشط', text: 'التسجيل الميداني يعمل.' };
+const NOTIFICATION = { title: `${BRAND.nameAr}: تسجيل ميداني نشط`, text: 'التسجيل الميداني يعمل.' };
 
 /** The controller lives as long as the screen and reads the current native recorder through a holder. */
 export function useRecordingController(depsOverride?: RecorderDeps): { controller: RecordingController; level?: () => number } {

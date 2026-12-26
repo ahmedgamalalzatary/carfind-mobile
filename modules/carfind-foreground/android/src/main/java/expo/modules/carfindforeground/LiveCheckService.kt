@@ -25,7 +25,7 @@ class LiveCheckService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val title = intent?.getStringExtra(EXTRA_TITLE) ?: "CARFIND"
+    val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Rasd"
     val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
     createChannel()
 

@@ -1,5 +1,6 @@
 // The in-app guidelines (contract 12), written fresh for each audience. Each topic has steps, and may
 // have a tip and a warning.
+import { BRAND } from '@/config/brand';
 import type { Role } from '@/features/auth/types';
 
 export type Guide = { id: string; audience: Role; title: string; subtitle: string; category: string; steps: string[]; tip?: string; warning?: string };
@@ -62,7 +63,7 @@ export const GUIDES: Guide[] = [
     subtitle: 'خطوات تمنع نظام الهاتف من إيقاف العمل أثناء القيادة',
     category: 'الأداء والبطارية',
     steps: [
-      'افتح إعدادات الهاتف ← التطبيقات ← CarFind ← البطارية.',
+      `افتح إعدادات الهاتف ← التطبيقات ← ${BRAND.name} ← البطارية.`,
       'اختر «غير مقيّد» (Unrestricted) بدلاً من «محسّن».',
       'في هواتف شاومي وهواوي وأوبو: فعّل «التشغيل التلقائي» (Autostart) للتطبيق أيضاً.',
     ],

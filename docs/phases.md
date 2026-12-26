@@ -290,6 +290,36 @@ check files, maps, account, group admin, super admin (two steps), final pass.
   values in the wanted popup, check-file details and team-location list, and back on the team map.
 - Open choice: the "resume" button is brown for easier reading; the first app's was orange.
 
+## New brand: رصد / Rasd (2026-12-26)
+
+The owner asked for a completely new brand and identity that keeps the UX, and left the choices to me. Only the look
+and the name changed: layouts, flows, sounds, vibrations and timings are as before.
+
+- Name: **رصد / Rasd** ("spotting, keeping watch"; the drawer already called the app "منظومة الرصد والفرز الميداني").
+  Wordmark RASD, tagline "RECORD • CHECK • LOCATE • SORT" and the Arabic one as before. One place: `src/config/brand.ts`,
+  read by `app.config.ts` (the name under the icon; the debug app is "Rasd Dev"), the splash, login, drawer, the
+  device-reset message, the battery help, the push channel's name, the recording and live-check notifications and the
+  map's User-Agent. Not renamed, on purpose: the package id `com.bittech.carfind` (installed apps keep updating), the
+  link scheme, the slug, the Xcode name, the push channel id `carfind_alerts`, the native module's name, and
+  `SERVER_TITLE` (the backend's own default title for broadcasts, "CarFind").
+- Look: road signage for outdoor work. Dark "asphalt" (warm near-black) with signal orange `#FF6A13` that glows a
+  little; light "concrete" (warm off-white) with a burnt orange `#C84300`, deep enough for white text. Warm stone
+  greys for text. As before, light colours are deep with white text on them and dark colours bright with near-black
+  text on them. Every text colour reaches 4.5:1 on the surfaces it sits on (checked by a script, both themes).
+- Meanings kept: green = a wanted plate in lists and success, grey = clean (owner, 2026-12-21); crimson = destructive,
+  errors and a wanted plate on the map; yellow = warning; teal, blue, purple and pink stay as accents.
+- Shape: tighter corners, like signs: 8 / 10 / 12 / 18 (were 10 / 14 / 16 / 22).
+- Font: IBM Plex Sans Arabic (SIL Open Font License, `assets/fonts/OFL.txt`) in Regular, Medium, SemiBold and Bold,
+  replacing Changa. Plex has no ExtraBold, so each weight name moved one step lighter. Plex is 1.5 em tall, so the two
+  biggest line heights grew (display 46 → 48, hero 56 → 60).
+- Mark: a scope reticle (a ring, four ticks, a centre dot) in signal orange. The icon on asphalt, the Android adaptive
+  icon with a monochrome layer, the splash (concrete in light, asphalt in dark), the favicon and the in-app logo
+  (a soft glow on dark) are all drawn by `scripts/brand_assets.py`, which can draw them again. Until now
+  the icon and splash were still Expo's default pictures.
+- Not seen on a phone yet (the phone was not connected): the new font in every screen (long Arabic lines could wrap
+  differently), the colours outdoors, and the icon on a home screen. The icon, splash and the notification's fallback
+  title need a new native build; the colours, font and names also show in the debug app through Metro.
+
 ## Order and dependencies
 
 0 → 1 → 2 → 3 → (4 → 5) → (6 → 7) → (8 → 9) → 10 → 11 → 12 → 13 → 14 → 15

@@ -1,6 +1,7 @@
-# CarFind mobile
+# Rasd (رصد) mobile
 
-The CarFind field app for Android and iOS: Expo (SDK 58), React Native, TypeScript, pnpm, turbo.
+The Rasd field app for Android and iOS: Expo (SDK 58), React Native, TypeScript, pnpm, turbo. It was called
+CarFind until 2026-12-26; the repo name, package id (`com.bittech.carfind`) and link scheme keep that name.
 What the app does is in [docs/project-contract.md](docs/project-contract.md); the build plan is in
 [docs/phases.md](docs/phases.md).
 
@@ -25,7 +26,7 @@ pnpm start                # needs a build with the app's native parts (maps, mic
 ## Builds (GitHub Actions, started by hand)
 
 - **Android APK**: installable test build. Server from the `api_url` input or the `EXPO_PUBLIC_API_URL` variable.
-- **Android debug APK**: "CarFind Dev", next to the real app; loads its screens from Metro on a PC over USB
+- **Android debug APK**: "Rasd Dev", next to the real app; loads its screens from Metro on a PC over USB
   (the commands are at the top of the workflow file).
 - **Android AAB**: signed store bundle, from `main` only; needs the upload key secrets, an https server and the
   real app id.

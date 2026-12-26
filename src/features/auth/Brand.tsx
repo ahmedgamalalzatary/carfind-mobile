@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, View } from 'react-native';
 
 import { AppText, Spinner } from '@/components/ui';
+import { BRAND } from '@/config/brand';
 import { useTheme } from '@/theme';
 
 const LOGO_DARK = require('../../../assets/images/logo.png');
 const LOGO_LIGHT = require('../../../assets/images/logo-light.png');
 
-/** The car-and-pin emblem for the current theme. */
-export function Logo({ width = 210 }: { width?: number }) {
+/** The reticle mark for the current theme (it glows a little on dark). Square. */
+export function Logo({ size = 120 }: { size?: number }) {
   const { scheme } = useTheme();
   return (
     <Image
       source={scheme === 'dark' ? LOGO_DARK : LOGO_LIGHT}
-      style={{ width, height: Math.round(width * 0.6) }}
+      style={{ width: size, height: size }}
       resizeMode="contain"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -22,17 +23,17 @@ export function Logo({ width = 210 }: { width?: number }) {
 }
 
 /**
- * The app's mark (contract 3), as in the first app: the emblem, the CAR FIND wordmark, its green
- * tagline and the Arabic one. `large` is the splash. Screen readers hear the Arabic name, كارفايند.
+ * The app's mark (contract 3): the reticle, the RASD wordmark, its orange tagline and the Arabic
+ * one. `large` is the splash. Screen readers hear the Arabic name, رصد.
  */
 export function Brand({ large = false }: { large?: boolean }) {
   const { spacing } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.xxs }}>
-      <Logo width={large ? 240 : 210} />
-      <View accessible accessibilityRole="header" accessibilityLabel="كارفايند" style={{ alignItems: 'center', marginTop: large ? spacing.xl : spacing.md }}>
-        <AppText variant={large ? 'hero' : 'display'} weight="heavy" align="center" style={{ letterSpacing: large ? 4 : 3, writingDirection: 'ltr' }}>
-          CAR FIND
+      <Logo size={large ? 150 : 120} />
+      <View accessible accessibilityRole="header" accessibilityLabel={BRAND.nameAr} style={{ alignItems: 'center', marginTop: large ? spacing.lg : spacing.sm }}>
+        <AppText variant={large ? 'hero' : 'display'} weight="heavy" align="center" style={{ letterSpacing: large ? 12 : 10, writingDirection: 'ltr' }}>
+          {BRAND.wordmark}
         </AppText>
         <AppText
           variant={large ? 'label' : 'caption'}
@@ -43,11 +44,11 @@ export function Brand({ large = false }: { large?: boolean }) {
           adjustsFontSizeToFit
           style={{ letterSpacing: 2.2, writingDirection: 'ltr' }}
         >
-          REGISTER • CHECK • LOCATION • SORT
+          {BRAND.tagline}
         </AppText>
       </View>
       <AppText variant="label" color="textMuted" align="center">
-        تسجيل • تشييك • موقع • فرز
+        {BRAND.taglineAr}
       </AppText>
     </View>
   );

@@ -94,7 +94,7 @@ describe('distancesFrom', () => {
   it('names the app to the routing server, which blocks unnamed ones', async () => {
     const fetchImpl = jest.fn(async () => Response.json({ code: 'Ok', distances: [[0, 1]], durations: [[0, 1]] }));
     await distancesFrom({ latitude: 24.7, longitude: 46.7 }, [{ key: 'a', latitude: 24.71, longitude: 46.7 }], fetchImpl as unknown as typeof fetch);
-    expect(fetchImpl).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: { 'User-Agent': expect.stringMatching(/^CarFind\//) } }));
+    expect(fetchImpl).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: { 'User-Agent': expect.stringMatching(/^Rasd\//) } }));
   });
 
   it('asks OSRM for one table and reads the road distance and time', async () => {

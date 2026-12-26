@@ -15,7 +15,8 @@ on an API detail, the backend wins; when they disagree on a feature, ask the own
 
 - Expo (SDK 58), React Native, **TypeScript** (owner, 2026-12-05: the whole app and repo), pnpm, turbo. Android + iOS. Shipped through Google Play and the App Store
   (no OTA patching). A **new app id**, separate from the old app.
-- Arabic only, right-to-left everywhere. Font: Changa (`assets/fonts/Changa-Regular.ttf`). Logos in `assets/images/`.
+- Arabic only, right-to-left everywhere. Name رصد / Rasd (rebrand, 2026-12-26; `src/config/brand.ts`). Font: IBM Plex
+  Sans Arabic (`assets/fonts/`). Logos in `assets/images/`; the icon and splash are drawn by `scripts/brand_assets.py`.
 - Dark and light themes (user switch, remembered).
 - Dates shown in Arabic 12-hour style with seconds: `الخميس، 2026/11/12 - 05:20:00 م` (ص/م). Numbers with thousands separators.
 - TDD for logic and behaviour; one phase at a time; one commit per phase; green before each commit.
@@ -80,7 +81,7 @@ or "تم تعطيل المجموعة التابع لها حسابك…" and retu
 
 ## 3. Start, login, session
 
-- **Splash**: logo + app name "كارفايند" + tagline "تسجيل • تشييك • موقع • فرز". Restore the saved session, then go to
+- **Splash**: logo + app name "رصد" (wordmark RASD) + tagline "تسجيل • تشييك • موقع • فرز". Restore the saved session, then go to
   the role's home (SuperAdmin → super-admin dashboard, Admin → admin dashboard, User → user shell) or to login.
 - **Login**: email + password, plus a stable **device id** (16–128 chars, survives reinstall where the OS allows) and a
   readable device name. Validation: both fields required.

@@ -7,6 +7,7 @@ import { Animated, Easing, I18nManager, Keyboard, Modal, Pressable, ScrollView, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Badge, Divider, Icon, IconTile } from '@/components/ui';
+import { BRAND } from '@/config/brand';
 import { hasPermission, type PermissionKey } from '@/features/account/permissions';
 import { useAccountPopup } from '@/features/account/popups';
 import { Logo } from '@/features/auth/Brand';
@@ -106,10 +107,10 @@ function DrawerBody({ user, onProfile, onOpen, onLogout }: { user: SessionUser; 
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
       <View style={{ padding: spacing.lg, paddingBottom: spacing.md, gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Logo width={48} />
+          <Logo size={40} />
           <View style={{ flex: 1 }}>
-            <AppText variant="title" weight="bold">
-              CAR FIND
+            <AppText variant="title" weight="heavy" style={{ letterSpacing: 4, writingDirection: 'ltr', alignSelf: 'flex-start' }}>
+              {BRAND.wordmark}
             </AppText>
             <AppText variant="caption" color="textMuted">
               منظومة الرصد والفرز الميداني
