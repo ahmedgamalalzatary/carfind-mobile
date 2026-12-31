@@ -30,6 +30,7 @@ import { CheckFilesCard, LiveGpsBanner, LiveInfoCard, LiveStrip, LiveTopBar, Net
 import { LiveDock } from './LiveDock';
 import { LivePlates } from './LivePlates';
 import { createLiveHub, gpsSource, micSource } from './native';
+import { liveDiagnostics, uploadPendingLogs } from './phoneLog';
 import { countPlates, sessionInfoProblem, type LiveRow } from './rules';
 import { LiveSession, type LiveDeps } from './session';
 import { useLiveForm, useLiveStore } from './store';
@@ -67,6 +68,7 @@ export function useLiveSession(depsOverride?: LiveDeps): LiveSession {
           background: { start: () => foregroundService.start(NOTIFICATION.title, NOTIFICATION.text), stop: () => foregroundService.stop() },
           keepAwake: { activate: () => activateKeepAwakeAsync('live-check'), deactivate: () => deactivateKeepAwake('live-check') },
           busy: microphoneBusy,
+          diagnostics: liveDiagnostics(),
         },
       ),
   );
@@ -155,6 +157,19 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
     toast.show('انتهت الجلسة. اللوحات محفوظة في سجل التشييك.', 'success');
   };
 
+  const [sendingLog, setSendingLog] = useState(false);
+  const sendLog = async () => {
+    setSendingLog(true);
+    try {
+      const { sent, failed } = await uploadPendingLogs(true);
+      if (failed) toast.show('تعذّر إرسال سجل التشخيص. تأكد من الاتصال وحاول مرة أخرى.', 'error');
+      else if (sent) toast.show('تم إرسال سجل التشخيص.', 'success');
+      else toast.show('لا يوجد سجل تشخيص للإرسال بعد.', 'info');
+    } finally {
+      setSendingLog(false);
+    }
+  };
+
   const pull = () => {
     setPulling(true);
     void Promise.all([refreshChecks(queryClient), checkFiles.refetch()]).finally(() => setPulling(false));
@@ -210,6 +225,16 @@ export function LiveCheckPanel({ deps, focused = true }: { deps?: LiveDeps; focu
             tick.selection();
             router.push('/check-history');
           }}
+        />
+        <Button
+          label="إرسال سجل التشخيص"
+          accessibilityHint="يرسل سجل آخر جلسة تشييك لفريق الدعم لمعرفة سبب أي مشكلة في الميكروفون أو الاتصال"
+          icon="file-upload-outline"
+          size="sm"
+          variant="quiet"
+          loading={sendingLog}
+          disabled={sendingLog || !idle}
+          onPress={() => void sendLog()}
         />
       </ScrollView>
 

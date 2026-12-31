@@ -3,10 +3,29 @@
 // Missing in Expo Go and tests, where it does nothing.
 import { requireOptionalNativeModule } from 'expo';
 
+/** Live-check diagnostics: what Android says about the mic, the app and the power limits (Android only). */
+export type NativeDiagnostics = {
+  silenced: boolean | null;
+  recorders: number;
+  source: string | null;
+  device: string | null;
+  mode: string | null;
+  saver: boolean;
+  idle: boolean;
+  thermal: number | null;
+  batteryExempt: boolean | null;
+  bucket: string | null;
+  battery: number | null;
+  charging: boolean | null;
+  screenOn: boolean | null;
+  serviceAlive: boolean;
+};
+
 type CarfindForegroundModule = {
   start(title: string, text: string): boolean;
   stop(): boolean;
   isInCall(): boolean;
+  diagnostics?(): NativeDiagnostics | null;
   ensureChannel?(id: string, name: string): boolean;
   playAlarm?(): boolean;
   stopAlarm?(): void;
@@ -54,6 +73,15 @@ export function ensureNotificationChannel(id: string, name: string): void {
     native?.ensureChannel?.(id, name);
   } catch {
     // The system's default channel still shows the notification.
+  }
+}
+
+/** The phone's view for live-check diagnostics; null where there is none (iOS, Expo Go, tests, an older build). */
+export function nativeDiagnostics(): NativeDiagnostics | null {
+  try {
+    return native?.diagnostics?.() ?? null;
+  } catch {
+    return null;
   }
 }
 

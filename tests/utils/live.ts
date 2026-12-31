@@ -16,7 +16,7 @@ export function fakeHub(opts: { answerStart?: boolean; answerStop?: boolean } = 
     start: jest.fn(async () => undefined),
     stop: jest.fn(async () => undefined),
     invoke: jest.fn(async (method: string) => {
-      if (method === 'StartSession' && opts.answerStart !== false) {
+      if ((method === 'StartSession' || method === 'StartSessionWithClient') && opts.answerStart !== false) {
         sessions += 1;
         setTimeout(() => emit('SessionStarted', { sessionId: `s${sessions}`, displayName: `جلسة ${sessions}` }), 0);
       }

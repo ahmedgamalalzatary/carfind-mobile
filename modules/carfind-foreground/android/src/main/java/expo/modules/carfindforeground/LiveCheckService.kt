@@ -24,6 +24,16 @@ import androidx.core.location.LocationManagerCompat
 class LiveCheckService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
+  override fun onCreate() {
+    super.onCreate()
+    running = true
+  }
+
+  override fun onDestroy() {
+    running = false
+    super.onDestroy()
+  }
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Rasd"
     val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
@@ -86,6 +96,8 @@ class LiveCheckService : Service() {
   }
 
   companion object {
+    /** Alive now (live-check diagnostics: Android or the phone maker may kill it while the screen is locked). */
+    @Volatile var running = false
     const val CHANNEL_ID = "carfind-live-check"
     const val NOTIFICATION_ID = 4107
     const val EXTRA_TITLE = "title"

@@ -38,7 +38,8 @@ async function started(server = fakeHub(), overrides: Partial<LiveDeps> = {}) {
 describe('LiveSession', () => {
   it('starts on the server with the session info (blanks as null), then runs mic, GPS and the background service', async () => {
     const { d, server } = await started();
-    expect(server.hub.invoke).toHaveBeenCalledWith('StartSession', 'خالد', null, 'التحلية', null);
+    // The phone's info rides along (diagnostics, 2026-12-31); session.diagnostics.test.ts covers it.
+    expect(server.hub.invoke).toHaveBeenCalledWith('StartSessionWithClient', 'خالد', null, 'التحلية', null, expect.any(String));
     expect(useLiveStore.getState()).toMatchObject({ status: 'running', session: { id: 's1', displayName: 'جلسة 1' } });
     expect(d.audio.start).toHaveBeenCalled();
     expect(d.background.start).toHaveBeenCalled();

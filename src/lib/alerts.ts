@@ -80,6 +80,10 @@ export const alerts = {
   sessionEnded() {
     Vibration.vibrate([...VIBRATION.sessionEnded]);
   },
+  /** Live check's microphone stopped hearing (a call, another app, a stopped recorder): the driver has to look. */
+  micLost() {
+    Vibration.vibrate([...VIBRATION.sessionEnded]);
+  },
   /** The last seconds of a recording, stronger as they run out. */
   countdownPulse(kind: keyof typeof VIBRATION.countdown) {
     const buzz = VIBRATION.countdown[kind];
